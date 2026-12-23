@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { authMessage } from './authErrors'
+import { NightMap } from './NightMap'
 
 export function AuthScreen() {
   const invited = useLocation().pathname === '/join'
@@ -26,6 +27,7 @@ export function AuthScreen() {
 
   return (
     <main className="auth">
+      <NightMap />
       <div className="auth-intro">
         <h1>{invited ? 'You are invited to a trip' : 'See the whole trip before you go'}</h1>
         <p>{invited ? 'Create an account or sign in to see it and join.' : 'Every day as a line on the map, planned together.'}</p>
