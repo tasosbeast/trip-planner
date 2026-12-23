@@ -60,6 +60,8 @@ export type Booking = {
   /** Where a journey starts and ends, to draw it on the map. */
   fromCoords: Coords | null
   toCoords: Coords | null
+  /** How you get from the last stop to where the journey leaves. */
+  transferMode: TravelMode | null
   address: string | null
   coords: Coords | null
   bookingRef: string | null

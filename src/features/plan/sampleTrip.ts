@@ -16,7 +16,7 @@ const LISBON = { lat: 38.77, lng: -9.1282 }
 
 const booking = (id: string, kind: Booking['kind'], title: string, start: [string, string], end: [string, string], extra: Partial<Booking>): Booking => ({
   id, kind, title, startDate: start[0], startTime: start[1], endDate: end[0], endTime: end[1],
-  from: null, to: null, fromCoords: null, toCoords: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [], ...extra,
+  from: null, to: null, fromCoords: null, toCoords: null, transferMode: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [], ...extra,
 })
 
 /** Stand-in data for the design review. Costs are invented. */
@@ -32,10 +32,10 @@ export const sampleTrip: Trip = {
   bookings: [
     booking('flight-out', 'flight', 'Athens to Lisbon', ['2027-05-12', '05:50'], ['2027-05-12', '08:20'], { from: 'Athens (ATH)', fromCoords: ATHENS, to: 'Lisbon (LIS)', toCoords: LISBON, cost: 14000, bookingRef: 'EXAMPLE' }),
     booking('hotel', 'stay', 'Guesthouse in Baixa', ['2027-05-12', '15:00'], ['2027-05-15', '11:00'], { coords: { lat: 38.7109, lng: -9.1383 }, address: 'Baixa, Lisbon, Portugal', cost: 31500 }),
-    booking('flight-home', 'flight', 'Lisbon to Athens', ['2027-05-15', '19:10'], ['2027-05-16', '01:05'], { from: 'Lisbon (LIS)', fromCoords: LISBON, to: 'Athens (ATH)', toCoords: ATHENS, cost: 12500 }),
+    booking('flight-home', 'flight', 'Lisbon to Athens', ['2027-05-15', '19:10'], ['2027-05-16', '01:05'], { from: 'Lisbon (LIS)', fromCoords: LISBON, to: 'Athens (ATH)', toCoords: ATHENS, cost: 12500, transferMode: 'taxi' }),
   ],
   items: [
-    item('castle', 0, 0, 'sight', 'São Jorge Castle', { lat: 38.7139, lng: -9.1335 }, { time: '10:00', cost: 3000, notes: 'Go early, before the queue builds' }),
+    item('castle', 0, 0, 'sight', 'São Jorge Castle', { lat: 38.7139, lng: -9.1335 }, { time: '10:00', cost: 3000, notes: 'Go early, before the queue builds', by: 'taxi' }),
     item('graca', 0, 1, 'sight', 'Miradouro da Graça', { lat: 38.7163, lng: -9.1316 }, { by: 'walk' }),
     item('alfama', 0, 2, 'food', 'Lunch in Alfama', { lat: 38.7115, lng: -9.13 }, { time: '13:30', cost: 4500, by: 'walk' }),
     item('comercio', 0, 3, 'sight', 'Praça do Comércio', { lat: 38.7075, lng: -9.1364 }, { by: 'tram' }),

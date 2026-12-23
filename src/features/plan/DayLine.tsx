@@ -1,14 +1,16 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { Fragment, useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
+import { BookingIcon } from '../bookings/BookingIcon'
 import { DayBookings } from '../bookings/BookingList'
 import type { DayBooking } from '../bookings/bookingOps'
-import { formatKm, gapHeight, legs as straightLegs } from '../../lib/geo'
+import { distanceKm, formatKm, gapHeight, legs as straightLegs } from '../../lib/geo'
 import { formatMoney } from '../../lib/money'
 import { formatMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { PlanEditor } from './editor'
 import { MealPrompt } from './MealPrompt'
 import type { MissingMeal } from './meals'
+import type { Terminal } from './transfers'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
 import { legKm, legTime, type Leg } from './useLegs'
 
@@ -30,6 +32,7 @@ export type Editing = {
   onEdit: (id: string) => void
   /** Compare the ways to get to a stop. */
   onCompare: (id: string) => void
+  onTravelBy: (leg: Leg, mode: TravelMode | null) => void
   onRemove: (id: string) => void
   onAddTo: (day: number | null) => void
   onMoveTo: (id: string, day: number | null) => void
@@ -62,8 +65,9 @@ export function DayLine({ day, title, items, legs = [], bookings = [], meals = [
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = straightLegs(items)
   const ways = items.map((item) => legs.find((l) => l.id === item.id) ?? null)
-  const totalKm = ways.reduce((sum, way) => sum + (way ? legKm(way) : 0), 0)
-  const times = ways.flatMap((way) => (way ? [way.mode && legTime(way, way.mode).minutes] : []))
+  const leaving = legs.find((l) => l.departure) ?? null
+  const totalKm = legs.reduce((sum, way) => sum + legKm(way), 0)
+  const times = legs.map((way) => way.mode && legTime(way, way.mode).minutes)
   // A total that skipped a leg would look shorter than the day really is.
   const travel = times.every((t) => t !== null) ? times.reduce<number>((sum, t) => sum + (t ?? 0), 0) : 0
   const cost = items.reduce((sum, i) => sum + (i.plannedCost ?? 0), 0)
@@ -96,7 +100,7 @@ export function DayLine({ day, title, items, legs = [], bookings = [], meals = [
             title
           )}
         </h2>
-        {color && totalKm > 0 && <span title={ways.every((way) => !way || way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>}
+        {color && totalKm > 0 && <span title={legs.every((way) => way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>}
         {color && cost > 0 && <span className="cost">{formatMoney(cost, currency)}</span>}
       </div>
       {color && travel > 0 && <p className="day-travel">About {formatMinutes(travel)} of travel</p>}
@@ -106,8 +110,9 @@ export function DayLine({ day, title, items, legs = [], bookings = [], meals = [
         <ol className="stops">
           {items.map((item, index) => (
             <Fragment key={item.id}>
+            {ways[index]?.arrival && <li><TerminalRow terminal={ways[index].arrival} onOpen={onOpenBooking} /></li>}
             {prompts(item.id).map((prompt) => (
-              <li key={prompt.key} className={`meal-gap${index > 0 ? (item.travelMode === 'walk' ? ' on-line is-walk' : ' on-line') : ''}`}>{prompt}</li>
+              <li key={prompt.key} className={`meal-gap${index > 0 || ways[index] ? ((ways[index] ?? { mode: item.travelMode }).mode === 'walk' ? ' on-line is-walk' : ' on-line') : ''}`}>{prompt}</li>
             ))}
             <Stop
               item={item}
@@ -115,7 +120,8 @@ export function DayLine({ day, title, items, legs = [], bookings = [], meals = [
               straightKm={distances[index] ?? null}
               way={ways[index] ?? null}
               onLine={!!color}
-              previous={items.slice(0, index).findLast((i) => i.coords)?.coords ?? null}
+              previous={ways[index]?.from ?? null}
+              leavesBy={(ways[index + 1] ?? (items[index + 1] ? { mode: items[index + 1]?.travelMode } : leaving))?.mode}
               next={items[index + 1] ?? null}
               afterNextId={items[index + 2]?.id ?? null}
               previousId={items[index - 1]?.id ?? null}
@@ -127,6 +133,12 @@ export function DayLine({ day, title, items, legs = [], bookings = [], meals = [
             />
             </Fragment>
           ))}
+          {leaving?.departure && (
+            <li>
+              <LegRow way={leaving} height={gapHeight(straight(leaving))} editing={editing} />
+              <TerminalRow terminal={leaving.departure} onOpen={onOpenBooking} />
+            </li>
+          )}
         </ol>
       )}
       {items.length === 0 && (
@@ -151,6 +163,8 @@ type StopProps = {
   previous: Coords | null
   previousId: string | null
   next: PlanItem | null
+  /** How you go on from here. undefined where the day ends. */
+  leavesBy: TravelMode | null | undefined
   afterNextId: string | null
   currency: string
   selected: boolean
@@ -159,7 +173,7 @@ type StopProps = {
   isDropSpot: boolean
 }
 
-function Stop({ item, index, straightKm, way, onLine, previous, previousId, next, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
+function Stop({ item, index, straightKm, way, onLine, previous, previousId, next, leavesBy, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
   const button = useRef<HTMLButtonElement>(null)
   const entry = useRef<HTMLLIElement>(null)
   const drag = useDraggable({ id: item.id, disabled: !editing })
@@ -168,7 +182,6 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
     data: { day: item.dayIndex, stop: { id: item.id, nextId: next?.id ?? null, button } } satisfies DropData,
     disabled: !editing,
   })
-  const time = way?.mode ? legTime(way, way.mode) : null
   const shouldFocus = editing?.focusId === item.id
 
   useEffect(() => {
@@ -183,36 +196,12 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
       ref={(node) => { entry.current = node; setDropRef(node) }}
       className={`${isDropSpot ? 'drop-before' : ''}${drag.isDragging ? ' is-dragging' : ''}`}
     >
-      {onLine && index > 0 && (
-        <div className={item.travelMode === 'walk' ? 'leg is-walk' : 'leg'} style={{ height: gapHeight(straightKm) }}>
-          {item.travelMode && <span className="leg-icon"><TravelIcon mode={item.travelMode} /></span>}
-          {editing ? (
-            <select
-              className="leg-pick"
-              aria-label={`How you get to ${item.title}`}
-              value={item.travelMode ?? ''}
-              onChange={(e) => editing.editor.update(item.id, { travelMode: (e.target.value || null) as TravelMode | null })}
-            >
-              <option value="">Choose transport</option>
-              {Object.entries(TRAVEL_LABELS).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
-            </select>
-          ) : (
-            item.travelMode && <span className="leg-mode">{TRAVEL_LABELS[item.travelMode]}</span>
-          )}
-          {way && editing && (
-            <button type="button" className="leg-time" title={time?.note} aria-label={`${time?.label ?? 'Compare'}: ways to get to ${item.title}`} onClick={() => editing.onCompare(item.id)}>
-              {time?.label ?? 'Compare'}
-            </button>
-          )}
-          {!editing && time && <span className="leg-time" title={time.note}>{time.label}</span>}
-          {way && <span className="leg-km">{formatKm(legKm(way))}</span>}
-        </div>
-      )}
+      {onLine && (index > 0 || way) && <LegRow item={item} way={way} height={gapHeight(straightKm ?? (way && straight(way)))} editing={editing} />}
       <button
         ref={(node) => { button.current = node; drag.setNodeRef(node) }}
         {...drag.listeners}
         type="button"
-        className={`stop${next?.travelMode === 'walk' ? ' leaves-on-foot' : ''}${editing ? ' is-draggable' : ''}`}
+        className={`stop${leavesBy === 'walk' ? ' leaves-on-foot' : ''}${editing ? ' is-draggable' : ''}`}
         aria-pressed={selected}
         onClick={() => onSelect(item.id)}
       >
@@ -225,7 +214,7 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
       </button>
 
       {selected && (
-        <div className={`stop-details${onLine && next ? ' on-line' : ''}${next?.travelMode === 'walk' ? ' leaves-on-foot' : ''}`}>
+        <div className={`stop-details${onLine && leavesBy !== undefined ? ' on-line' : ''}${leavesBy === 'walk' ? ' leaves-on-foot' : ''}`}>
           {item.address && <p>{item.address}</p>}
           <p className="stop-facts">
             {item.visitMinutes !== null && <span>{item.visitMinutes} min</span>}
@@ -262,5 +251,52 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
         </div>
       )}
     </li>
+  )
+}
+
+const straight = ({ from, to }: Leg) => distanceKm(from, to)
+
+/** The line to a stop, or to the airport, with how you travel along it. */
+function LegRow({ item, way, height, editing }: { item?: PlanItem; way: Leg | null; height: number; editing: Editing | undefined }) {
+  const mode = way ? way.mode : item?.travelMode ?? null
+  const name = way?.toName ?? item?.title ?? ''
+  const time = way && mode ? legTime(way, mode) : null
+  const choose = (next: TravelMode | null) => {
+    if (way) editing?.onTravelBy(way, next)
+    else if (item) editing?.editor.update(item.id, { travelMode: next })
+  }
+  return (
+    <div className={mode === 'walk' ? 'leg is-walk' : 'leg'} style={{ height }}>
+      {mode && <span className="leg-icon"><TravelIcon mode={mode} /></span>}
+      {editing ? (
+        <select
+          className="leg-pick"
+          aria-label={`How you get to ${name}`}
+          value={mode ?? ''}
+          onChange={(e) => choose((e.target.value || null) as TravelMode | null)}
+        >
+          <option value="">Choose transport</option>
+          {Object.entries(TRAVEL_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      ) : (
+        mode && <span className="leg-mode">{TRAVEL_LABELS[mode]}</span>
+      )}
+      {way && editing && (
+        <button type="button" className="leg-time" title={time?.note} aria-label={`${time?.label ?? 'Compare'}: ways to get to ${name}`} onClick={() => editing.onCompare(way.id)}>
+          {time?.label ?? 'Compare'}
+        </button>
+      )}
+      {!editing && time && <span className="leg-time" title={time.note}>{time.label}</span>}
+      {way && <span className="leg-km">{formatKm(legKm(way))}</span>}
+    </div>
+  )
+}
+
+function TerminalRow({ terminal, onOpen }: { terminal: Terminal; onOpen: (id: string) => void }) {
+  return (
+    <button type="button" className="stop terminal" onClick={() => onOpen(terminal.booking.id)}>
+      <span className="station" aria-hidden="true"><BookingIcon kind={terminal.booking.kind} /></span>
+      <span className="stop-text"><span className="terminal-name">{terminal.name}</span></span>
+    </button>
   )
 }

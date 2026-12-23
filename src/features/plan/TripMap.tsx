@@ -69,7 +69,8 @@ const toCoords = ([lng, lat]: [number, number]): Coords => ({ lng, lat })
 const CREDIT = 'Routes <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">FOSSGIS</a> <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a>'
 
 function addDayLayers(map: MapLibreMap) {
-  map.addSource('legs', { type: 'geojson', data: EMPTY, attribution: CREDIT })
+  // Keeps every bend, which the map would otherwise straighten when zoomed out.
+  map.addSource('legs', { type: 'geojson', data: EMPTY, attribution: CREDIT, tolerance: 0 })
   map.addSource('pulse', { type: 'geojson', data: EMPTY })
   const layout = { 'line-cap': 'round' as const, 'line-join': 'round' as const }
   map.addSource('journeys', { type: 'geojson', data: EMPTY })
@@ -102,6 +103,8 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   // Changes only when places do, so editing a note does not move the map.
   const nearby = [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)]
     .map(({ coords }) => [coords.lng, coords.lat])
+    // The way from and to the airport is part of its day, but would make the whole trip look small.
+    .concat(legs.flatMap(({ day, arrival, departure }) => (day === focusedDay ? [arrival, departure].flatMap((t) => (t ? [[t.coords.lng, t.coords.lat]] : [])) : [])))
   const date = focusedDay === null ? null : addDays(trip.startDate, focusedDay)
   const hasNearby = nearby.length > 0
   const showWay = nearby.length === 0 || (focusedDay === null && journey)
@@ -209,7 +212,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   useEffect(() => {
     if (!map || !ready || focusedDay === null || reducedMotion()) return
     const source = map.getSource<GeoJSONSource>('pulse')
-    if (!source || !located(itemsForDay(trip.items, focusedDay))[1]) return
+    if (!source || !latestLegs.current.some((l) => l.day === focusedDay)) return
     let route: Coords[] | null = null
     const start = performance.now() + 900
     let frame = requestAnimationFrame(function step(now) {

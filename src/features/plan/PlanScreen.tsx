@@ -10,7 +10,7 @@ import { bookingsOnDay, newBooking } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, tripDays } from '../../lib/dates'
-import type { Coords, Meal, PlanItem, Trip } from '../../lib/types'
+import type { Coords, Meal, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
 import { AddPlace } from './AddPlace'
@@ -24,7 +24,7 @@ import { DayPlanner } from './DayPlanner'
 import { newItem, suggestMode, type Arrangement } from './planOps'
 import { RouteChooser } from './RouteChooser'
 import { TripMap } from './TripMap'
-import { useLegs } from './useLegs'
+import { useLegs, type Leg } from './useLegs'
 
 const VIEWS = [
   { id: 'plan', label: 'Plan' },
@@ -82,6 +82,9 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   const [planned, setPlanned] = useState<{ before: Arrangement[]; count: number } | null>(null)
   const [finding, setFinding] = useState<(MissingMeal & { day: number }) | null>(null)
   const [skipped, setSkipped] = useState<{ day: number; meal: Meal } | null>(null)
+  /** Shown at once, while it is being saved. */
+  const [transfer, setTransfer] = useState<{ id: string; mode: TravelMode | null } | null>(null)
+  const [transferFailed, setTransferFailed] = useState(false)
   const [comparing, setComparing] = useState<string | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const pointerY = useRef(0)
@@ -91,8 +94,12 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
   )
 
-  const { items, bookings } = trip
-  const legs = useLegs(items)
+  const { items } = trip
+  const bookings = useMemo(
+    () => (transfer ? trip.bookings.map((b) => (b.id === transfer.id ? { ...b, transferMode: transfer.mode } : b)) : trip.bookings),
+    [trip.bookings, transfer],
+  )
+  const legs = useLegs(items, bookings, trip.startDate)
   const days = useMemo(() => tripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate])
   const dayLabels = useMemo(
     () => days.map((d) => formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')),
@@ -190,6 +197,20 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     setRemoved(null)
   }
 
+  /** How you travel a leg is kept with the stop it leads to, or with the ticket. */
+  function travelBy(leg: Leg, mode: TravelMode | null) {
+    if (!leg.departure) return editor?.update(leg.id, { travelMode: mode })
+    if (!bookingEditor) return
+    const { id } = leg.departure.booking
+    const change = { id, mode }
+    setTransfer(change)
+    setTransferFailed(false)
+    bookingEditor.setTransfer(id, mode)
+      .catch(() => setTransferFailed(true))
+      // A later choice may already have taken its place.
+      .finally(() => setTransfer((now) => (now === change ? null : now)))
+  }
+
   const place = useCallback((coords: Coords) => {
     setPlacing(false)
     setForm({ item: newItem({ title: '', type: 'sight', coords, dayIndex: safeTarget }), isNew: true })
@@ -205,6 +226,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
       if (item) setForm({ item, isNew: false })
     },
     onCompare: setComparing,
+    onTravelBy: travelBy,
     onRemove: remove,
     onFindMeal: (day, missing) => setFinding({ day, ...missing }),
     onSkipMeal: (day, meal) => {
@@ -285,7 +307,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
               title={dayLabels[index] ?? date}
               color={dayColor(index)}
               items={itemsForDay(items, index)}
-              legs={legs}
+              legs={legs.filter((l) => l.day === index)}
               bookings={bookingsOnDay(bookings, date)}
               onOpenBooking={openBooking}
               meals={missingMeals({
@@ -369,9 +391,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
         <Dialog label="Ways to get there" onClose={() => setComparing(null)}>
           <RouteChooser
             leg={compared}
-            from={itemsForDay(items, compared.day).slice(0, itemsForDay(items, compared.day).findIndex((i) => i.id === compared.id)).findLast((i) => i.coords)?.title ?? ''}
-            to={items.find((i) => i.id === compared.id)?.title ?? ''}
-            onChoose={(travelMode) => { editor.update(compared.id, { travelMode }); setComparing(null) }}
+            onChoose={(mode) => { travelBy(compared, mode); setComparing(null) }}
             onClose={() => setComparing(null)}
           />
         </Dialog>
@@ -407,6 +427,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
           <button type="button" className="link" onClick={() => { editor?.skipMeal(skipped.day, skipped.meal, false); setSkipped(null) }}>Undo</button>
         </Toast>
       )}
+      {transferFailed && <Toast onClose={() => setTransferFailed(false)}>How you get there was not saved. Try again.</Toast>}
       {removed && (
         <Toast onClose={() => setRemoved(null)}>
           Removed {removed.item.title}

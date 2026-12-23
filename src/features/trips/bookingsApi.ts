@@ -1,6 +1,6 @@
 import type { Database } from '../../lib/database.types'
 import { supabase } from '../../lib/supabase'
-import type { Booking, BookingFile, BookingKind } from '../../lib/types'
+import type { Booking, BookingFile, BookingKind, TravelMode } from '../../lib/types'
 import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor, FileChanges } from '../bookings/editor'
 
@@ -22,6 +22,7 @@ const fromRow = (row: Row & { booking_files: FileRow[] }): Booking => ({
   to: row.to_place,
   fromCoords: row.from_lat !== null && row.from_lng !== null ? { lat: row.from_lat, lng: row.from_lng } : null,
   toCoords: row.to_lat !== null && row.to_lng !== null ? { lat: row.to_lat, lng: row.to_lng } : null,
+  transferMode: row.transfer_mode as TravelMode | null,
   address: row.address,
   coords: row.lat !== null && row.lng !== null ? { lat: row.lat, lng: row.lng } : null,
   bookingRef: row.booking_ref,
@@ -110,6 +111,11 @@ export function bookingEditor(tripId: string, reload: () => Promise<unknown>): B
       const failed = await save(tripId, booking, isNew, files)
       await reload()
       return failed
+    },
+    setTransfer: async (id, mode) => {
+      const { error } = await supabase.from('bookings').update({ transfer_mode: mode }).eq('id', id).select('id').single()
+      if (error) throw error
+      await reload()
     },
     remove: async (booking) => {
       await removeBooking(booking)

@@ -36,6 +36,10 @@ export function ExampleScreen() {
       setBookings((now) => [...now.filter((b) => b.id !== booking.id), saved])
       return Promise.resolve([])
     },
+    setTransfer: (id, transferMode) => {
+      setBookings((now) => now.map((b) => (b.id === id ? { ...b, transferMode } : b)))
+      return Promise.resolve()
+    },
     remove: (booking) => {
       setBookings((now) => now.filter((b) => b.id !== booking.id))
       return Promise.resolve()

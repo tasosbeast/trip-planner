@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 const day = (page: Page) => page.getByRole('region', { name: /Wednesday 12 May/ })
@@ -29,4 +30,57 @@ test('walking, cycling and driving follow the roads, and can be compared', async
 test('when routes do not load, times are estimates', async ({ page }) => {
   await page.goto('/example')
   await expect(day(page).getByRole('button', { name: /ways to get to Miradouro da Graça/ })).toHaveText(/^about /)
+})
+
+test('the first day starts at the airport, the last one ends there, and how you travel is kept', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Your name').fill('Anna')
+  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Where to first?' })).toBeVisible()
+  const id = await page.evaluate(async () => {
+    const path = '/src/lib/supabase.ts'
+    const { supabase } = await import(path) as typeof import('../src/lib/supabase')
+    const { data } = await supabase.rpc('create_trip', { name: 'Bangkok', start_date: '2027-02-22', end_date: '2027-02-23', currency: 'EUR' })
+    const trip_id = (data as { id: string }).id
+    const flight = { trip_id, kind: 'flight' }
+    const [athens, bangkok] = [[37.94, 23.94], [13.69, 100.75]] as const
+    const results = await Promise.all([
+      supabase.from('items').insert([
+        { trip_id, type: 'sight', title: 'Grand Palace', day_index: 0, position: 0, lat: 13.75, lng: 100.49 },
+        { trip_id, type: 'sight', title: 'Wat Arun', day_index: 1, position: 0, lat: 13.744, lng: 100.489 },
+      ]),
+      supabase.from('bookings').insert([
+        { ...flight, title: 'Out', start_date: '2027-02-22', end_date: '2027-02-22', from_lat: athens[0], from_lng: athens[1], to_lat: bangkok[0], to_lng: bangkok[1], to_place: 'Bangkok (BKK)' },
+        { ...flight, title: 'Home', start_date: '2027-02-23', end_date: '2027-02-23', from_lat: bangkok[0], from_lng: bangkok[1], from_place: 'Bangkok (BKK)', to_lat: athens[0], to_lng: athens[1] },
+      ]),
+    ])
+    const error = results.find((r) => r.error)?.error
+    if (error) throw new Error(error.message)
+    return trip_id
+  })
+  await page.goto(`/trips/${id}`)
+  const first = page.getByRole('region', { name: /Monday 22 February/ })
+  const last = page.getByRole('region', { name: /Tuesday 23 February/ })
+  await expect(first.getByRole('button', { name: 'Bangkok (BKK)', exact: true })).toBeVisible()
+  await first.getByLabel('How you get to Grand Palace').selectOption('taxi')
+  await expect(first.getByRole('button', { name: /^about .* ways to get to Grand Palace/ })).toBeVisible()
+
+  // A choice that cannot be saved goes back, and says so.
+  await page.route('**/rest/v1/bookings*', (route) => (route.request().method() === 'PATCH' ? route.abort() : route.continue()))
+  const leaving = last.getByLabel('How you get to Bangkok (BKK)')
+  await leaving.selectOption('car')
+  await expect(page.getByText('How you get there was not saved. Try again.')).toBeVisible()
+  await expect(leaving).toHaveValue('')
+  await page.unroute('**/rest/v1/bookings*')
+
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/bookings'))
+  await last.getByRole('button', { name: /ways to get to Bangkok/ }).click()
+  await page.getByRole('dialog', { name: 'Ways to get there' }).getByRole('button', { name: /^Car/ }).click()
+  await saved
+  await page.reload()
+  await expect(leaving).toHaveValue('car')
+  await expect(first.getByLabel('How you get to Grand Palace')).toHaveValue('taxi')
 })

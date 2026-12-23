@@ -35,7 +35,7 @@ export function newBooking(kind: BookingKind, tripStart: string, tripEnd: string
     id: crypto.randomUUID(), kind, title: '',
     startDate: tripStart, startTime: null,
     endDate: kind === 'stay' ? (tripEnd > nextDay ? tripEnd : nextDay) : tripStart, endTime: null,
-    from: null, to: null, fromCoords: null, toCoords: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [],
+    from: null, to: null, fromCoords: null, toCoords: null, transferMode: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [],
   }
 }
 
