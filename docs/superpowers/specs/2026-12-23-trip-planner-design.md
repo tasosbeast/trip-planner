@@ -50,6 +50,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Works from the places in Ideas and the trip's length. It groups nearby places into the same day, orders each day to avoid doubling back, and fills it up to a realistic length.
 - Each place has a visit duration, with a default by type that you can change. Travel time is estimated from distance and transport mode, and the mode is suggested (walk when close).
 - Places with a set day or time stay where they are. Meals keep a gap at lunch and dinner time.
+- Long trips get a few good days out rather than one stop on each, first on the days with a hotel nearby. Days gone by are skipped only while the trip is under way; dates in the past are pointed out.
 - Whatever does not fit stays in Ideas, with the reason. You see a preview and choose whether to apply it; applying can be undone.
 - It is a calculation in the app, not AI: free, instant and repeatable. Free map data has patchy opening hours, so it does not promise a place is open.
 

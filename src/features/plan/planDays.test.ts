@@ -89,7 +89,26 @@ it('uses only the time you are there', () => {
 
 it('does not plan days that have passed', () => {
   expect(plan([make('a', at(0))], { today: '2027-05-13' }).days.map((d) => d.dayIndex)).toEqual([1])
-  expect(plan([make('a', at(0))], { today: '2027-06-01' }).left[0]?.reason).toMatch(/no free day/i)
+  // A trip that is over, or was given the wrong year, can still be planned.
+  expect(plan([make('a', at(0))], { today: '2028-06-01' }).left).toEqual([])
+})
+
+it('makes a few good days out of a long trip, on the days with a hotel close by', () => {
+  const hotel = { ...newBooking('stay', '2027-05-12', '2027-05-16'), coords: at(0) }
+  const items = Array.from({ length: 8 }, (_, i) => make(`s${i}`, at(1 + i * 0.3)))
+  const { days, left } = plan(items, { endDate: '2027-06-02', bookings: [hotel] })
+  expect(left).toEqual([])
+  expect(days.length).toBeLessThanOrEqual(3)
+  expect(Math.min(...days.map((d) => d.stops.length))).toBeGreaterThanOrEqual(2)
+  expect(Math.max(...days.map((d) => d.dayIndex))).toBeLessThanOrEqual(4)
+})
+
+it('adds nothing to a day that is already too full, and spreads it out when asked', () => {
+  const items = [...Array.from({ length: 14 }, (_, i) => make(`s${i}`, at(i * 0.2), { dayIndex: 0, position: i })), make('idea', at(0.1))]
+  const kept = plan(items, { endDate: '2027-05-16' })
+  expect(kept.days[0]).toMatchObject({ dayIndex: 0, tooFull: true })
+  expect(kept.days[0]!.stops).toHaveLength(14)
+  expect(plan(items, { endDate: '2027-05-16', rearrange: true }).days.some((d) => d.tooFull)).toBe(false)
 })
 
 it('can rearrange stops already on days, without sending any back to Ideas', () => {

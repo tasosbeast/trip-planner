@@ -18,6 +18,10 @@ const LONGEST_LEG = 150
 /** Prefers evenly filled days, but less than it dislikes travel. */
 const BALANCE = 0.15
 const WAITING = 0.05
+/** The price of using one more day, so a long trip gets a few good days out and not one stop on each. */
+const NEW_DAY = 30
+/** Stands in for the way from or to a place to sleep that is not known, when other nights have one. */
+const NO_STAY = 60
 /** Minutes per km on top of travel time, whose rounding would otherwise hide a detour. */
 const DISTANCE = 1
 
@@ -35,7 +39,7 @@ export type PlanInput = {
 
 export type PlannedStop = { id: string; title: string; /** Minutes after midnight, estimated. */ start: number; isNew: boolean }
 export type Proposal = {
-  days: { dayIndex: number; stops: PlannedStop[]; travel: number }[]
+  days: { dayIndex: number; stops: PlannedStop[]; travel: number; /** Runs past midnight. */ tooFull: boolean }[]
   left: { id: string; title: string; reason: string }[]
   /** Every stop of each day that changes, in its new order. */
   changes: Arrangement[]
@@ -49,6 +53,7 @@ type Day = {
   last: number
   morning: Coords | null
   evening: Coords | null
+  opening: number
   lunchSkipped: boolean
   stops: PlanItem[]
   /** Problems the day already had, which must not grow. */
@@ -112,7 +117,7 @@ function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
   }
   const home = here && day.evening && stops.length > 0 ? legMinutes(here, day.evening) : 0
   if (here && day.evening && stops.length > 0) km += distanceKm(here, day.evening)
-  result.cost = result.travel + home + km * DISTANCE + waiting * WAITING + (BALANCE * busy ** 2) / Math.max(60, day.to - day.from)
+  result.cost = (stops.length > 0 ? day.opening : 0) + result.travel + home + km * DISTANCE + waiting * WAITING + (BALANCE * busy ** 2) / Math.max(60, day.to - day.from)
   return result
 }
 
@@ -144,13 +149,16 @@ export function planDays(input: PlanInput): Proposal {
   }
 
   const dates = tripDays(startDate, endDate)
+  const hasStays = bookings.some((b) => b.kind === 'stay' && b.coords)
   const days = dates.flatMap((date, index): Day[] => {
-    if (date < today) return []
+    // Days gone by are skipped during a trip. A trip that is over can still be sorted out.
+    if (date < today && today <= endDate) return []
     const stay = (sleeps: (b: Booking) => boolean) => bookings.find((b) => b.kind === 'stay' && b.coords && sleeps(b))?.coords ?? null
+    const morning = stay((b) => b.startDate < date && b.endDate >= date)
+    const evening = stay((b) => b.startDate <= date && b.endDate > date)
     return [{
-      index, ...freeTime(date, input),
-      morning: stay((b) => b.startDate < date && b.endDate >= date),
-      evening: stay((b) => b.startDate <= date && b.endDate > date),
+      index, ...freeTime(date, input), morning, evening,
+      opening: NEW_DAY + (hasStays ? (morning ? 0 : NO_STAY) + (evening ? 0 : NO_STAY) : 0),
       lunchSkipped: skippedMeals.some((m) => m.dayIndex === index && m.meal === 'lunch'),
       stops: itemsForDay(items, index),
       allowed: { late: 0, over: 0, clashes: 0 },
@@ -178,7 +186,8 @@ export function planDays(input: PlanInput): Proposal {
   type Spot = { day: Day; at: number; added: number }
   /** The cheapest place for a stop in one day, if it fits at all. */
   function bestIn(day: Day, item: PlanItem): Spot | null {
-    if (day.to <= day.from) return null
+    // A day that is already too full gets nothing more.
+    if (day.to <= day.from || day.allowed.over > 0) return null
     const before = costOf(day)
     let best: Spot | null = null
     for (let at = 0; at <= day.stops.length; at++) {
@@ -284,7 +293,7 @@ export function planDays(input: PlanInput): Proposal {
   return {
     days: days.filter((d) => d.stops.length > 0).map((d) => {
       const { starts, travel } = run(d, d.stops, movable)
-      return { dayIndex: d.index, travel, stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index })) }
+      return { dayIndex: d.index, travel, tooFull: Math.max(...starts) >= clock('24:00'), stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index })) }
     }),
     left,
     changes: changed.flatMap((d) => d.stops.map((stop, position) => ({

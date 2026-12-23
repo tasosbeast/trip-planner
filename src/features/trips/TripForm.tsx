@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { daysBetween } from '../../lib/dates'
+import { daysBetween, today } from '../../lib/dates'
 import { moneyInput, parseMoney } from '../../lib/money'
 import type { TripSummary } from '../../lib/types'
 import type { TripInput } from './api'
@@ -74,6 +74,9 @@ export function TripForm({ trip, stopDays = [], hasBookings = false, onSave, onC
           <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
         </label>
       </div>
+      {endDate >= startDate && startDate > '2000' && endDate < today() && (
+        <p className="form-note is-warning" role="status">These dates are in the past. Check the year.</p>
+      )}
       {moves && <p className="form-note">The plan moves with the first day: day 1 stays day 1.</p>}
       {hasBookings && trip && (startDate !== trip.startDate || endDate !== trip.endDate) && (
         <p className="form-note">Stays and tickets keep their own dates.</p>

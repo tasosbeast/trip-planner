@@ -41,6 +41,11 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
         <h2>Plan my days</h2>
         <p className="form-note">Puts your ideas on days, close ones together, with time for travel and meals. Times are estimates.</p>
       </div>
+      {trip.endDate < today() && (
+        <p className="form-note is-warning">
+          These dates are in the past ({trip.startDate.slice(0, 4)}). If you meant another year, change it with “Edit trip”.
+        </p>
+      )}
       <label>
         Pace
         <select value={pace} onChange={(e) => setPace(e.target.value as Pace)}>
@@ -66,10 +71,15 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
         <section key={day.dayIndex} className="plan-day" style={{ '--day': dayColor(day.dayIndex) } as CSSProperties} aria-label={dayLabels[day.dayIndex]}>
           <h3>{dayLabels[day.dayIndex]}</h3>
           {day.travel > 0 && <p className="form-note">About {formatMinutes(day.travel)} of travel</p>}
+          {day.tooFull && (
+            <p className="form-note is-warning">
+              More than fits in one day.{!rearrange && ' Tick “Also rearrange” above to spread it out.'}
+            </p>
+          )}
           <ol>
             {day.stops.map((stop) => (
               <li key={stop.id} className={stop.isNew ? 'is-new' : undefined}>
-                <time>{clockText(stop.start)}</time>
+                <time>{stop.start < 24 * 60 ? clockText(stop.start) : 'Late'}</time>
                 <span>{stop.title}</span>
                 {stop.isNew && <small>{dayOf.get(stop.id) === null ? 'From Ideas' : 'Moved'}</small>}
               </li>
