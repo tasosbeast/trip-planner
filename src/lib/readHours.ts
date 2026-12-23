@@ -1,4 +1,4 @@
-import { noHours, timeOf, type OpeningHours, type Stretch } from './hours'
+import { isKnown, minutesOf, noHours, timeOf, type OpeningHours, type Stretch } from './hours'
 
 type Token =
   | { kind: 'days'; days: number[] }
@@ -10,7 +10,7 @@ type Token =
   | { kind: 'other'; text: string }
 
 const ALL = [0, 1, 2, 3, 4, 5, 6]
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** English and Greek, without accents. Monday first. */
 const DAYS = [
@@ -21,7 +21,7 @@ const DAYS = [
 const MONTH = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december|summer|winter|καλοκαιρι|χειμωνας|(ιανουαρι|φεβρουαρι|μαρτι|απριλι|μαι|ιουνι|ιουλι|αυγουστ|σεπτεμβρι|οκτωβρι|νοεμβρι|δεκεμβρι)(ος|ου))$/
 
 const CLOCK = String.raw`(\d{1,2})(?:[:.](\d{2}))?` + String.raw`(?:\s*([ap])\.?\s?m\b\.?|\s*([πμ])\.?\s?μ(?!\p{L})\.?)?`
-const DASH = String.raw`\s*(?:-|\bto\b|\buntil\b|(?<!\p{L})(?:εως|μεχρι)(?!\p{L}))\s*`
+const DASH = String.raw`\s*(?:-(?:\s?-)*|\bto\b|\buntil\b|(?<!\p{L})(?:εως|μεχρι)(?!\p{L}))\s*`
 const RANGE = new RegExp(`^${CLOCK}${DASH}${CLOCK}(?!\\d)`, 'u')
 const ONE = new RegExp(`^${CLOCK}(?!\\d)`, 'u')
 
@@ -99,6 +99,11 @@ function tokenize(text: string): Token[] {
 /** Monday to Friday, or over the end of the week, like Friday to Monday. */
 const daySpan = (from: number, to: number) => ALL.map((i) => (from + i) % 7).slice(0, ((to - from + 7) % 7) + 1)
 
+function isTangled(day: Stretch[]): boolean {
+  const spans = day.map(([a, b]) => [minutesOf(a), minutesOf(b) <= minutesOf(a) ? minutesOf(b) + 1440 : minutesOf(b)] as const).sort((a, b) => a[0] - b[0])
+  return spans.some((span, i) => i > 0 && span[0] < spans[i - 1]![1])
+}
+
 export type ReadHours = {
   hours: OpeningHours
   /** It changes with the season, so the days found may be those of another part of the year. */
@@ -120,6 +125,8 @@ export function readHours(text: string): ReadHours | null {
   let waiting: Stretch[] | null = null
   let found = false
   let hoursFirst = false
+  /** Something like hours stood after the days, but could not be read. */
+  let garbled = false
   /** Days already written by this group. More times add to them instead of replacing them. */
   let fresh = true
 
@@ -137,8 +144,11 @@ export function readHours(text: string): ReadHours | null {
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!
     const next = tokens[i + 1]
+    if (token.kind === 'other' && /\d/.test(token.text)) garbled = true
     if (token.kind === 'days') {
-      if (answered) { days = []; answered = false; fresh = true }
+      // A line that could not be read must not take the hours of the next one.
+      if (answered || (garbled && days.length > 0)) { days = []; answered = false; fresh = true }
+      garbled = false
       let named = token.days
       const end = tokens[i + 2]
       if (next?.kind === 'to' && end?.kind === 'days') {
@@ -189,7 +199,9 @@ export function readHours(text: string): ReadHours | null {
     hours.week = ALL.map(() => [...held])
     found = true
   }
-  return found ? { hours, seasonal, unread } : null
+  // Stretches that overlap are two lines mixed up.
+  hours.week = hours.week.map((day) => (day && isTangled(day) ? null : day))
+  return found && isKnown(hours) ? { hours, seasonal, unread } : null
 }
 
 /**

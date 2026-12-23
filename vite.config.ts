@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
@@ -8,9 +10,27 @@ const onlySignedIn = {
   cacheWillUpdate: async ({ response }: { response: Response }) => (response.status === 200 && (await caches.has('maps-allowed')) ? response : null),
 }
 
+// The photo reader asks for its languages by name in one folder, so they cannot be imported like other files.
+const LANGUAGES = ['eng', 'ell']
+const languageFile = (code: string) => readFileSync(`node_modules/@tesseract.js-data/${code}/4.0.0_best_int/${code}.traineddata.gz`)
+const photoLanguages: Plugin = {
+  name: 'photo-languages',
+  configureServer(server) {
+    server.middlewares.use('/photo-languages', (request, response, next) => {
+      const code = LANGUAGES.find((l) => request.url === `/${l}.traineddata.gz`)
+      if (code) response.end(languageFile(code))
+      else next()
+    })
+  },
+  generateBundle() {
+    for (const code of LANGUAGES) this.emitFile({ type: 'asset', fileName: `photo-languages/${code}.traineddata.gz`, source: languageFile(code) })
+  },
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    photoLanguages,
     VitePWA({
       // A new version waits until you choose it, so it never interrupts a half-filled form.
       registerType: 'prompt',
@@ -32,8 +52,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
-        // Reading a PDF ticket only happens while adding it, which needs a connection anyway.
-        globIgnores: ['**/pdf*'],
+        // Reading a PDF ticket or a photo only happens while adding it, which needs a connection anyway.
+        globIgnores: ['**/pdf*', '**/tesseract*', '**/worker.min*'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         clientsClaim: true,
         cleanupOutdatedCaches: true,

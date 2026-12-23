@@ -30,6 +30,12 @@ describe('reading hours from text', () => {
     expect(week('Τετάρτη 9 π.μ.–5 μ.μ.\nΠέμπτη Κλειστά')?.slice(2, 4)).toEqual(['09:00 to 17:00', 'Closed'])
   })
 
+  it('leaves a line it cannot read unknown, instead of giving it the next one', () => {
+    expect(week('Friday 53 oi 01\nSaturday 10 AM–6 PM\nSunday\nClosed')?.slice(4)).toEqual(['Not known', '10:00 to 18:00', 'Closed'])
+    expect(week('Thursday 9 AM–5 PM\n9:30–11:30 AM\nFriday 2–6 PM')?.slice(3, 5)).toEqual(['Not known', '14:00 to 18:00'])
+    expect(week('Τρίτη 9:00 π.μ.--5:00 μ.μ.')?.[1]).toBe('09:00 to 17:00')
+  })
+
   it('finds last entry and holidays, and says when hours change with the season', () => {
     expect(readHours('Daily 9:00-18:00, last entry 17:30. Closed on public holidays')).toMatchObject({ hours: { lastEntry: '17:30', note: 'Closed on public holidays' }, seasonal: false })
     expect(readHours('April to September: daily 9:00-19:00')?.seasonal).toBe(true)

@@ -23,7 +23,7 @@ test('the plan is accessible on a phone', async ({ page }) => {
   await page.getByRole('button', { name: /^Opening hours: / }).click()
   await check(page, 'hours to check')
   await page.getByRole('dialog').getByRole('button', { name: /MAAT|São Jorge/ }).first().click()
-  await page.getByLabel('Paste the hours').fill('Wed 9:00-13:00, 15:00-19:00')
+  await page.getByLabel(/^Paste the hours/).fill('Wed 9:00-13:00, 15:00-19:00')
   await expect(page.getByLabel('Wednesday opens again')).toHaveValue('15:00')
   await check(page, 'opening hours')
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()

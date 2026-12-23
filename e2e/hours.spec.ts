@@ -11,9 +11,9 @@ test('pasted hours warn about a visit and offer a time that works', async ({ pag
   await page.goto('/example')
   await expect(page.locator('.stop-warning')).toHaveCount(0)
   await openHours(page, 'MAAT museum')
-  await page.getByLabel('Paste the hours').fill('A nice museum')
+  await page.getByLabel(/^Paste the hours/).fill('A nice museum')
   await expect(page.getByText('No opening hours found')).toBeVisible()
-  await page.getByLabel('Paste the hours').fill('Thursday 10 AM–5 PM')
+  await page.getByLabel(/^Paste the hours/).fill('Thursday 10 AM–5 PM')
   await expect(page.getByLabel('Thursday closes')).toHaveValue('17:00')
   await page.getByLabel('Thursday closes').fill('16:30')
   await page.getByRole('button', { name: 'Confirm hours' }).click()
@@ -83,3 +83,34 @@ test('a new stop brings its hours from OpenStreetMap, and confirming them is sav
   await page.reload()
   await expect(tower.locator('.stop-warning')).toHaveText('Closed on Mondays')
 })
+
+// The built app too: the reader's files are loaded differently there.
+for (const origin of ['', 'http://localhost:4173']) {
+  test(`a screenshot is read on the device${origin && ', in the built app'}`, async ({ page, context }) => {
+    test.setTimeout(60_000)
+    const drawing = await context.newPage()
+    await drawing.setViewportSize({ width: 420, height: 260 })
+    await drawing.setContent(`<body style="margin:16px;font:16px Arial"><table cellpadding="5">
+      <tr><td>Thursday</td><td>10 AM-4 PM</td></tr><tr><td>Friday</td><td>Closed</td></tr>
+      <tr><td>Σάββατο</td><td>10:00 - 14:00</td></tr></table>`)
+    const buffer = await drawing.screenshot()
+    await drawing.close()
+
+    await page.goto(`${origin}/example`)
+    await openHours(page, 'MAAT museum')
+    const sent: string[] = []
+    page.on('request', (r) => { if (r.method() !== 'GET' && !r.url().startsWith('blob:')) sent.push(r.url()) })
+    await page.getByLabel('Read a photo or screenshot').setInputFiles({ name: 'hours.png', mimeType: 'image/png', buffer })
+    await expect(page.getByText('Compare each day with the photo')).toBeVisible({ timeout: 40_000 })
+    await expect(page.getByLabel('Thursday opens')).toHaveValue('10:00')
+    await expect(page.getByLabel('Thursday closes')).toHaveValue('16:00')
+    await expect(page.getByLabel('Friday: open or closed')).toHaveValue('closed')
+    await expect(page.getByLabel('Saturday closes')).toHaveValue('14:00')
+    await expect(page.getByAltText('Your photo of the opening hours')).toBeVisible()
+    expect(sent).toEqual([])
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/photo${origin ? 'b' : ''}.png` })
+
+    await page.getByLabel('Choose another photo').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('no picture') })
+    await expect(page.getByText('could not be opened')).toBeVisible()
+  })
+}
