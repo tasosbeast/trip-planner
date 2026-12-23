@@ -56,11 +56,12 @@ export function useTripEditor(tripId: string, queryKey: readonly unknown[]) {
     arrange: (places) => mutate({ apply: (i) => arrangeItems(i, places), save: () => arrangeStops(tripId, places) }),
     move: (id, day, beforeId) => {
       const now = queryClient.getQueryData<PlanItem[]>(queryKey)
-      // A stop added a moment ago is not in the list yet, and its move must still be saved.
-      if (now?.some((i) => i.id === id) && moveItem(now, id, day, beforeId) === now) return
+      // The list may not show changes made a moment ago, such as a removal that is being undone.
+      const isCurrent = queryClient.isMutating({ mutationKey: [scope] }) === 0
+      if (isCurrent && now?.some((i) => i.id === id) && moveItem(now, id, day, beforeId) === now) return
       mutate({ apply: (i) => moveItem(i, id, day, beforeId), save: () => moveItemTo(id, day, beforeId) })
     },
-  }), [mutate, queryClient, queryKey, tripId])
+  }), [mutate, queryClient, queryKey, scope, tripId])
 
   return { editor, failed, dismiss: () => setFailed(false) }
 }

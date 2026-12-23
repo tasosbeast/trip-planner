@@ -118,13 +118,14 @@ test('in a saved trip, a suggestion and an undone removal keep their place in th
     await page.getByRole('button', { name: /without a location/ }).click()
   }
   const order = ['Castle', 'Museum', 'Gallery', 'Corner Tavern', 'Sunset']
+  let moves = 0
+  page.on('response', (r) => { if (r.url().includes('move_item') && r.ok()) moves++ })
   await wednesday.getByRole('button', { name: 'Find a place for lunch' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /Corner Tavern/ }).click()
   await expect(wednesday.locator('.stop-title')).toHaveText(order)
   await wednesday.getByRole('button', { name: 'Remove' }).click()
-  const moved = page.waitForResponse((r) => r.url().includes('move_item') && r.ok())
   await page.getByRole('button', { name: 'Undo' }).click()
-  await moved
+  await expect.poll(() => moves).toBe(2)
   await expect(wednesday.locator('.stop-title')).toHaveText(order)
   await page.reload()
   await expect(wednesday.locator('.stop-title')).toHaveText(order)
