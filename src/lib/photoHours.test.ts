@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
-import { compareReadings, toRows, type Word } from './photoHours'
+import { compareReadings, textOf, toRows, type Word } from './photoHours'
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 50, y1: y + 20 } })
 
 it('joins days with the hours next to them', () => {
-  expect(toRows([word('Monday', 0, 0), word('Sunday', 0, 40), word('9-5', 200, 3), word('Closed', 200, 38)])).toBe('Monday 9-5\nSunday Closed')
+  expect(textOf(toRows([word('Monday', 0, 0), word('Sunday', 0, 40), word('9-5', 200, 3), word('Closed', 200, 38)]))).toBe('Monday 9-5\nSunday Closed')
 })
 
 it('points out days where the two readings differ', () => {

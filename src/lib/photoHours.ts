@@ -2,9 +2,11 @@ import { readHours, type ReadHours } from './readHours'
 
 export type Word = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }
 
+export type Row = { middle: number; height: number; words: Word[]; text: string }
+
 /** Puts words back in the rows they stand in: days and hours are often read as two columns. */
-export function toRows(words: Word[]): string {
-  const rows: { middle: number; height: number; words: Word[] }[] = []
+export function toRows(words: Word[]): Row[] {
+  const rows: Omit<Row, 'text'>[] = []
   for (const word of [...words].sort((a, b) => a.bbox.y0 - b.bbox.y0)) {
     const middle = (word.bbox.y0 + word.bbox.y1) / 2
     const height = word.bbox.y1 - word.bbox.y0
@@ -12,9 +14,13 @@ export function toRows(words: Word[]): string {
     if (row) row.words.push(word)
     else rows.push({ middle, height, words: [word] })
   }
-  return rows.sort((a, b) => a.middle - b.middle)
-    .map((row) => row.words.sort((a, b) => a.bbox.x0 - b.bbox.x0).map((w) => w.text).join(' ')).join('\n')
+  return rows.sort((a, b) => a.middle - b.middle).map((row) => {
+    const inOrder = row.words.sort((a, b) => a.bbox.x0 - b.bbox.x0)
+    return { ...row, words: inOrder, text: inOrder.map((w) => w.text).join(' ') }
+  })
 }
+
+export const textOf = (rows: Row[]) => rows.map((r) => r.text).join('\n')
 
 /** Greek and Latin letters that look the same get mixed up around AM and PM. */
 const tidy = (text: string) => text.normalize('NFKC')

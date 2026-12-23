@@ -92,7 +92,7 @@ for (const origin of ['', 'http://localhost:4173']) {
     await drawing.setViewportSize({ width: 420, height: 260 })
     await drawing.setContent(`<body style="margin:16px;font:16px Arial"><table cellpadding="5">
       <tr><td>Thursday</td><td>10 AM-4 PM</td></tr><tr><td>Friday</td><td>Closed</td></tr>
-      <tr><td>Σάββατο</td><td>10:00 - 14:00</td></tr></table>`)
+      <tr><td>Σάββατο</td><td>10:00 π.μ.–5:30 μ.μ.</td></tr></table>`)
     const buffer = await drawing.screenshot()
     await drawing.close()
 
@@ -105,7 +105,8 @@ for (const origin of ['', 'http://localhost:4173']) {
     await expect(page.getByLabel('Thursday opens')).toHaveValue('10:00')
     await expect(page.getByLabel('Thursday closes')).toHaveValue('16:00')
     await expect(page.getByLabel('Friday: open or closed')).toHaveValue('closed')
-    await expect(page.getByLabel('Saturday closes')).toHaveValue('14:00')
+    await expect(page.getByLabel('Saturday opens')).toHaveValue('10:00')
+    await expect(page.getByLabel('Saturday closes')).toHaveValue('17:30')
     await expect(page.getByAltText('Your photo of the opening hours')).toBeVisible()
     expect(sent).toEqual([])
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/photo${origin ? 'b' : ''}.png` })

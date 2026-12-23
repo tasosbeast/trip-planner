@@ -1,5 +1,6 @@
 import type { PSM, Worker } from 'tesseract.js'
-import { compareReadings, toRows, type PhotoHours } from '../lib/photoHours'
+import { looksGreek, mergeGreek } from '../lib/greekRows'
+import { compareReadings, textOf, toRows, type PhotoHours, type Row } from '../lib/photoHours'
 
 /** Letters are read best at about this size. Larger only takes longer. */
 const LONG_SIDE = 1800
@@ -48,12 +49,17 @@ export async function hoursFromPhoto(file: Blob): Promise<PhotoHours | null> {
   }
 }
 
-async function read(reader: Worker, picture: HTMLCanvasElement, modes: PSM[]): Promise<PhotoHours | null> {
-  const readings: string[] = []
-  for (const mode of modes) {
-    await reader.setParameters({ tessedit_pageseg_mode: mode })
+async function read(reader: Worker, picture: HTMLCanvasElement, [block, auto]: [PSM, PSM]): Promise<PhotoHours | null> {
+  const rows = async (mode: PSM, only = ''): Promise<Row[]> => {
+    await reader.setParameters({ tessedit_pageseg_mode: mode, tessedit_char_whitelist: only })
     const { data } = await reader.recognize(picture, {}, { blocks: true })
-    readings.push(toRows((data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words)))))
+    return toRows((data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words))))
   }
-  return compareReadings(readings[0] ?? '', readings[1] ?? '')
+  const [usual, again] = [await rows(block), await rows(auto)]
+  if (!looksGreek([...usual, ...again])) return compareReadings(textOf(usual), textOf(again))
+  await reader.reinitialize('eng')
+  const english = await rows(block)
+  await reader.reinitialize('ell')
+  const halves = await rows(block, '0123456789:.-–—πμ ')
+  return compareReadings(...mergeGreek({ usual, again, english, halves }))
 }
