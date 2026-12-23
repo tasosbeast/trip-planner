@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { authMessage } from './authErrors'
 
 export function AuthScreen() {
-  const [creating, setCreating] = useState(false)
+  const invited = useLocation().pathname === '/join'
+  // Someone following an invite is most likely new here.
+  const [creating, setCreating] = useState(invited)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -25,8 +27,8 @@ export function AuthScreen() {
   return (
     <main className="auth">
       <div className="auth-intro">
-        <h1>See the whole trip before you go</h1>
-        <p>Every day as a line on the map, planned together.</p>
+        <h1>{invited ? 'You are invited to a trip' : 'See the whole trip before you go'}</h1>
+        <p>{invited ? 'Create an account or sign in to see it and join.' : 'Every day as a line on the map, planned together.'}</p>
         <Link to="/example" className="button quiet">Look at an example trip</Link>
       </div>
       <form className="sheet fields" onSubmit={submit}>

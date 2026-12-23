@@ -54,6 +54,11 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Whatever does not fit stays in Ideas, with the reason. You see a preview and choose whether to apply it; applying can be undone.
 - It is a calculation in the app, not AI: free, instant and repeatable. Free map data has patchy opening hours, so it does not promise a place is open.
 
+### Sharing
+- One open invite link per trip. It lasts 14 days, and a new one replaces it. The secret sits after the `#` of the address, only its hash is stored, and it is shown once.
+- Removing someone also turns off the link. People who leave can return with a link that still works.
+- The person invited sees the trip's name, dates and who invited them before joining. After that they see and change everything, tickets and files included.
+
 ### Stays and tickets
 - Hotels, flights, trains, buses, ferries and car hire are bookings with real dates, separate from stops. Moving the trip does not move them; ones outside its dates are marked.
 - Each shows on its days, and stays also on the map. All are listed together with their total cost, which is not part of the day totals.
@@ -118,7 +123,7 @@ e2e/                    browser tests
 - Database functions handle multi-row operations atomically: create trip, join by token, change trip dates, save expense with splits.
 - People who leave lose access but stay in the expense history.
 - Attachments and covers use a private bucket with membership checks and signed URLs. Limit 10 MB; images and PDF only.
-- Live updates: triggers on child tables touch `trips.updated_at`; clients subscribe to that row and refetch.
+- Live updates: database triggers send an empty "changed" signal on a private channel per trip that only members can open. Screens then reload through the usual access rules.
 - Clear the cached offline data on sign-out.
 - Only the publishable Supabase key reaches the browser. Never commit `.env.local`.
 

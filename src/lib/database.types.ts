@@ -99,6 +99,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"trip_invites": {
+                  Row: {
+                    "created_at": string,"created_by": string,"expires_at": string,"id": string,"revoked_at": string | null,"token_hash": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"expires_at"?: string,"id"?: string,"revoked_at"?: string | null,"token_hash": string,"trip_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string,"id"?: string,"revoked_at"?: string | null,"token_hash"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_invites_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trip_members": {
                   Row: {
                     "joined_at": string,"left_at": string | null,"role": string,"trip_id": string,"user_id": string
@@ -154,6 +180,9 @@ isOneToOne: false
             "arrange_items":
 { Args: { "places": Json,"trip": string }; Returns: undefined
                            },
+"create_invite":
+{ Args: { "trip": string }; Returns: string
+                           },
 "create_trip":
 { Args: { "budget"?: number,"currency": string,"end_date": string,"name": string,"start_date": string }; Returns: {
               "budget": number | null,
@@ -173,8 +202,25 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"join_trip":
+{ Args: { "token": string }; Returns: string
+                           },
+"leave_trip":
+{ Args: { "trip": string }; Returns: undefined
+                           },
 "move_item":
 { Args: { "before_item": string,"item": string,"to_day": number }; Returns: undefined
+                           },
+"preview_invite":
+{ Args: { "token": string }; Returns: {
+              "end_date": string,"invited_by": string,"joined": boolean,"name": string,"start_date": string,"trip_id": string
+            }[]
+                           },
+"remove_member":
+{ Args: { "member": string,"trip": string }; Returns: undefined
+                           },
+"revoke_invite":
+{ Args: { "trip": string }; Returns: undefined
                            }
           }
           Enums: {

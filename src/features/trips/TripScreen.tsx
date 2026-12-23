@@ -5,12 +5,14 @@ import type { Trip } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
 import { useUser } from '../auth/session'
+import { PeopleDialog } from '../people/PeopleDialog'
 import { PlanScreen } from '../plan/PlanScreen'
 import { deleteTrip, getTrip, updateTrip } from './api'
 import { bookingEditor, listBookings } from './bookingsApi'
 import { listItems } from './itemsApi'
 import { useSkippedMeals } from './mealsApi'
 import { TripForm } from './TripForm'
+import { useLiveTrip } from './useLiveTrip'
 import { useTripEditor } from './useTripEditor'
 
 export function TripScreen() {
@@ -18,7 +20,7 @@ export function TripScreen() {
   const user = useUser()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState<'edit' | 'delete' | null>(null)
+  const [open, setOpen] = useState<'edit' | 'delete' | 'people' | null>(null)
   const [deleteFailed, setDeleteFailed] = useState(false)
   const itemsKey = useMemo(() => ['items', user.id, tripId], [user.id, tripId])
   const { editor: stopEditor, failed, dismiss } = useTripEditor(tripId, itemsKey)
@@ -30,6 +32,7 @@ export function TripScreen() {
     () => bookingEditor(tripId, () => queryClient.invalidateQueries({ queryKey: bookingsKey })),
     [tripId, queryClient, bookingsKey],
   )
+  useLiveTrip(tripId, user.id, !!summary.data)
   const meals = useSkippedMeals(user.id, tripId, !!summary.data)
   const { skippedMeals, skipMeal } = meals
   const editor = useMemo(() => ({ ...stopEditor, skipMeal }), [stopEditor, skipMeal])
@@ -77,6 +80,7 @@ export function TripScreen() {
           <>
             <Link to="/" className="button quiet">Your trips</Link>
             <button type="button" className="button quiet" onClick={() => setOpen('edit')}>Edit trip</button>
+            <button type="button" className="button quiet" onClick={() => setOpen('people')}>People</button>
             {trip.ownerId === user.id && (
               <button type="button" className="button quiet" onClick={() => setOpen('delete')}>Delete</button>
             )}
@@ -96,6 +100,19 @@ export function TripScreen() {
               void queryClient.invalidateQueries({ queryKey: ['trips'] })
               void queryClient.invalidateQueries({ queryKey: itemsKey })
               setOpen(null)
+            }}
+          />
+        </Dialog>
+      )}
+      {open === 'people' && (
+        <Dialog label="People" onClose={() => setOpen(null)}>
+          <PeopleDialog
+            trip={trip}
+            userId={user.id}
+            onClose={() => setOpen(null)}
+            onLeft={() => {
+              void queryClient.invalidateQueries({ queryKey: ['trips'] })
+              void navigate('/', { replace: true })
             }}
           />
         </Dialog>

@@ -75,6 +75,7 @@ function TripList({ trips, now }: { trips: TripSummary[]; now: string }) {
             <span className="trip-dates">
               {formatDay(trip.startDate, { day: 'numeric', month: 'short' })} to{' '}
               {formatDay(trip.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}
+              {(trip.people ?? 1) > 1 && <span>{trip.people} people</span>}
               {trip.budget !== null && <span>{formatMoney(trip.budget, trip.currency)} budget</span>}
             </span>
             {/* The trip's length in the same colours as its days. */}

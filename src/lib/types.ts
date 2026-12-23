@@ -36,6 +36,8 @@ export type TripSummary = {
   /** Integer minor units of the trip currency. */
   budget: number | null
   ownerId: string
+  /** How many people are on it, where known. */
+  people?: number
 }
 
 export type BookingKind = 'stay' | 'flight' | 'train' | 'bus' | 'ferry' | 'car'

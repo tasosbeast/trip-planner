@@ -17,9 +17,9 @@ const fromRow = (row: Row): TripSummary => ({
 })
 
 export async function listTrips(): Promise<TripSummary[]> {
-  const { data, error } = await supabase.from('trips').select().order('start_date')
+  const { data, error } = await supabase.from('trips').select('*, trip_members(count)').is('trip_members.left_at', null).order('start_date')
   if (error) throw error
-  return data.map(fromRow)
+  return data.map((row) => ({ ...fromRow(row), people: row.trip_members[0]?.count ?? 1 }))
 }
 
 /** null when the trip does not exist or this person may not see it. */
