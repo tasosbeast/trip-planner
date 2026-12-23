@@ -65,6 +65,12 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - "Who owes whom" suggests at most one payment fewer than the people involved. Recorded payments are notes: the app moves no money.
 - Money is shown only once saved, unlike stops. Everyone on the trip can add, change and delete expenses.
 
+### Front page
+- A dotted map of the world shows every trip's places and tickets with both ends placed. Pointing at a trip in the list picks it out on the map.
+- The trip you are on, or else the next one, comes first: a countdown, or today's plan, with how many days have no plan and how many nights no bed. A night on the way needs no bed.
+- Finished trips show their days, stops and flights.
+- The next trip's plan is loaded here, so it can be read offline without opening it first.
+
 ### Phone and offline
 - The app can be installed. A new version waits until you choose to reload.
 - Trips, budgets and years you opened are kept on the device and can be read offline, also after the sign-in has run out. Nothing can be changed offline. An open form stays open.

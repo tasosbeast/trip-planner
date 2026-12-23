@@ -9,7 +9,7 @@ const STORE = 'trip-planner'
 const MAPS_ALLOWED = 'maps-allowed'
 /** Every key of these is [kind, user, trip]. */
 const TRIP_KINDS = new Set<unknown>(['trip', 'items', 'bookings', 'skipped-meals', 'members', 'money'])
-const OTHER_KINDS = new Set<unknown>(['trips', 'leave', 'allowances', 'country', 'countries', 'holidays'])
+const OTHER_KINDS = new Set<unknown>(['trips', 'trip-overviews', 'leave', 'allowances', 'country', 'countries', 'holidays'])
 
 // The library assumes a connection at first, even when the app is opened without one.
 onlineManager.setOnline(navigator.onLine)

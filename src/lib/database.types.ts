@@ -360,6 +360,11 @@ isOneToOne: false
                            },
 "save_expense":
 { Args: { "amount": number,"booking"?: string,"category": string,"expense": string,"item"?: string,"paid_by": string,"shares": Json,"spent_on": string,"title": string,"trip": string }; Returns: undefined
+                           },
+"trip_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "flights": number,"journeys": Json,"places": Json,"stops": number,"trip_id": string
+            }[]
                            }
           }
           Enums: {

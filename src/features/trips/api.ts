@@ -22,6 +22,25 @@ export async function listTrips(): Promise<TripSummary[]> {
   return data.map((row) => ({ ...fromRow(row), people: row.trip_members[0]?.count ?? 1 }))
 }
 
+export type Overview = {
+  tripId: string
+  stops: number
+  flights: number
+  /** Longitude and latitude, to about 10 km. */
+  places: [number, number][]
+  /** From and to, in the same way. */
+  journeys: [number, number, number, number][]
+}
+
+export async function listOverviews(): Promise<Overview[]> {
+  const { data, error } = await supabase.rpc('trip_overview')
+  if (error) throw error
+  return data.map((row) => ({
+    tripId: row.trip_id, stops: row.stops, flights: row.flights,
+    places: row.places as Overview['places'], journeys: row.journeys as Overview['journeys'],
+  }))
+}
+
 /** null when the trip does not exist or this person may not see it. */
 export async function getTrip(id: string): Promise<TripSummary | null> {
   const { data, error } = await supabase.from('trips').select().eq('id', id).maybeSingle()

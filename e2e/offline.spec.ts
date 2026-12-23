@@ -5,13 +5,13 @@ test.use({ baseURL: 'http://localhost:4173' })
 
 const tower = { type: 'Feature', geometry: { type: 'Point', coordinates: [-9.216, 38.6916] }, properties: { osm_type: 'W', osm_id: 1, osm_key: 'tourism', osm_value: 'attraction', name: 'Belém Tower', city: 'Lisbon', country: 'Portugal' } }
 
-async function start(page: Page) {
+async function start(page: Page, email = `${randomUUID()}@example.test`, password = randomUUID()) {
   await page.route('https://photon.komoot.io/**', (route) => route.fulfill({ json: { features: [tower] } }))
   await page.goto('/')
   await page.getByRole('button', { name: 'Create an account' }).click()
   await page.getByLabel('Your name').fill('Anna')
-  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
-  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByRole('button', { name: 'New trip' }).click()
   await page.getByRole('textbox', { name: 'Name' }).fill('Lisbon')
@@ -96,6 +96,26 @@ test('typing is not lost when the connection drops, and signing out leaves nothi
   expect(await mapAreas()).toEqual([])
   await page.reload()
   await expect(page.getByLabel('Password')).toBeVisible()
+})
+
+test('the next trip can be read without a connection, even if it was never opened here', async ({ page, browser }) => {
+  const [email, password] = [`${randomUUID()}@example.test`, randomUUID()]
+  await start(page, email, password)
+
+  const other = await browser.newContext({ baseURL: 'http://localhost:4173' })
+  const phone = await other.newPage()
+  await phone.goto('/')
+  await phone.getByLabel('Email').fill(email)
+  await phone.getByLabel('Password').fill(password)
+  await phone.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(phone.getByRole('heading', { name: /days to Lisbon/ })).toBeVisible()
+  await phone.evaluate(async () => { await navigator.serviceWorker.ready })
+  await expect.poll(() => kept(phone)).toContain('Belém Tower')
+  await other.setOffline(true)
+  await phone.reload()
+  await phone.getByRole('link', { name: /Open the trip/ }).click()
+  await expect(stop(phone)).toBeVisible()
+  await other.close()
 })
 
 test('it can be installed', async ({ page, request }) => {
