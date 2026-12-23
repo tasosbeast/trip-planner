@@ -69,7 +69,7 @@ test('a trip you opened can be read, but not changed, without a connection', asy
 
 test('typing is not lost when the connection drops, and signing out leaves nothing behind', async ({ page, context }) => {
   await start(page)
-  await stop(page).click()
+  // A stop you just added is already open.
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByLabel('Notes').fill('Bring water')
   await context.setOffline(true)

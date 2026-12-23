@@ -40,6 +40,10 @@ test('choosing a stop brings out the way to it', async ({ page }) => {
   await expect(badge(/^Train/)).not.toHaveClass(/is-quiet/)
   await page.locator('.plan-panel .stop', { hasText: 'Cabo da Roca' }).click()
   await expect(badge(/^Train/)).toHaveClass(/is-quiet/)
+  // Choosing it again goes back to the overview.
+  await page.locator('.plan-panel .stop', { hasText: 'Cabo da Roca' }).click()
+  await expect(badge(/^Train/)).not.toHaveClass(/is-quiet/)
+  await page.locator('.plan-panel .stop', { hasText: 'Cabo da Roca' }).click()
   // From far away its badge would be too small to show.
   await expect(page.locator('.maplibregl-marker:not([hidden]):not(.is-quiet)', { has: page.getByRole('img', { name: /^Taxi/ }) })).toBeVisible()
 })

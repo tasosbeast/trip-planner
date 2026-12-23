@@ -25,7 +25,7 @@ You want an app for planning trips and holidays visually. Today, planning inform
 - **Sign-in is email + password, and invites are links you send yourself.** Supabase's built-in email only reaches project team members. A forgotten password is replaced through an emailed link, so going online needs an email service, and the app's address in the allowed redirects. Changing the password signs out other devices.
 - **One currency per trip.** Foreign costs are entered already converted.
 - **Everyone in a trip can edit it.** Only the owner can delete it, manage invites or remove people.
-- **Walking, cycling and driving follow the roads.** Other journeys are straight lines with approximate distances. A link to Google Maps gives public transport and traffic.
+- **The map shows straight lines, and follows the roads only on the way to the stop you choose** (walking, cycling, driving). Their times and distances are always along the roads. Other journeys are straight lines with approximate distances. A link to Google Maps gives public transport and traffic.
 - **Offline is read-only:** previously opened trips stay readable, but map tiles and attachments may not load.
 - **Simultaneous edits to the same item:** the last save wins.
 - **Leave days are private** to each person.
@@ -98,8 +98,8 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Walking, cycling and driving are measured along the roads by the FOSSGIS route service (OSRM), without traffic. Driving times therefore read "from 13 min".
 - Everything else, and any route that does not load, is estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No timetables.
 - A day you land on starts at the airport or station, and a day you leave on ends there, when the ticket has a place on the map, it is within 150 km of the stop and the times allow it.
-- Lines on the same road run side by side, on the right of the way you go, with arrows. At most four lanes.
-- Choosing a stop brings out the way to it, dims the others, and moves the map there when it is not clearly in view. An airport more than 10 km away is left out of the day's own view.
+- Lines between the same places run side by side, on the right of the way you go, with arrows. At most four lanes.
+- Choosing a stop brings out the way to it, dims the others, and moves the map there when it is not clearly in view. Choosing it again, or its day, goes back to the overview. An airport more than 10 km away is left out of the day's own view.
 - Clicking a time compares walking, cycling and driving for that leg.
 - The service is run by volunteers: at most one request per second, a minute's rest after a failure, answers kept on the device until sign-out, attribution and "Fix the map" on the map. It receives only the two positions. A public site must show a contact address.
 - An answer that starts more than 1 km from the place is dropped: the service moves places at sea to the nearest road.

@@ -144,11 +144,13 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   const [stayPins, setStayPins] = useState<StayPin[]>([])
   const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
   const journeys = useMemo(() => locatedJourneys(trip), [trip])
-  // The light along a day uses the roads known when it sets off, without starting over for each new one.
-  const latestLegs = useRef(legs)
-  useEffect(() => { latestLegs.current = legs }, [legs])
   /** The way to the chosen stop stands out. A first stop may have none. */
   const activeLeg = legs.find((l) => l.id === selectedId)?.id ?? null
+  // Straight lines give the overview. Only the chosen way follows the roads.
+  const drawn = useMemo(() => legs.map((leg) => (leg.id === activeLeg ? leg : { ...leg, route: null })), [legs, activeLeg])
+  // The light along a day and the camera use the latest lines, without starting over for each new route.
+  const latestLegs = useRef(drawn)
+  useEffect(() => { latestLegs.current = drawn }, [drawn])
   // Changes only when places do, so editing a note does not move the map.
   const nearby = [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)]
     .map(({ coords }) => [coords.lng, coords.lat])
@@ -238,16 +240,16 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   useEffect(() => {
     if (!map || !ready) return
     // Only lines you see at full strength need to make room for each other.
-    const lane = lanes(focusedDay === null ? legs : [...legs].sort((a, b) => Number(b.day === focusedDay) - Number(a.day === focusedDay)))
+    const lane = lanes(focusedDay === null ? drawn : [...drawn].sort((a, b) => Number(b.day === focusedDay) - Number(a.day === focusedDay)))
     void map.getSource<GeoJSONSource>('legs')?.setData({
       type: 'FeatureCollection',
-      features: legs.map((leg) => ({
+      features: drawn.map((leg) => ({
         type: 'Feature',
         properties: { id: leg.id, day: leg.day, mode: leg.mode, color: dayColor(leg.day), lane: lane.get(leg.id) ?? 0, offset: laneOffset(lane.get(leg.id) ?? 0) },
         geometry: { type: 'LineString', coordinates: lineOf(leg) },
       })),
     })
-  }, [map, ready, legs, focusedDay])
+  }, [map, ready, drawn, focusedDay])
 
   useEffect(() => {
     if (!map || !ready) return
@@ -284,7 +286,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     const placed = legs.flatMap((leg) => {
       if (!leg.mode) return []
       const element = document.createElement('div')
-      const middle = pointAlong(lineOf(leg).map(toCoords), 0.5) ?? leg.to
+      const middle = pointAlong(lineOf(leg.id === activeLeg ? leg : { ...leg, route: null }).map(toCoords), 0.5) ?? leg.to
       const marker = new Marker({ element }).setLngLat(middle).addTo(map)
       return [{ ...leg, mode: leg.mode, element, marker }]
     })
@@ -413,6 +415,18 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   useEffect(() => {
     if (!map) return
     map.resize()
+    const leg = latestLegs.current.find((l) => l.id === activeLeg)
+    if (leg) {
+      const { clientWidth, clientHeight } = map.getContainer()
+      const clear = clearArea()
+      const [from, to] = [map.project(leg.from), map.project(leg.to)]
+      const inView = [from, to].every(({ x, y }) => x >= clear.left - 48 && x <= clientWidth - 24 && y >= 48 && y <= clientHeight - 48)
+      if (inView && from.dist(to) >= MIN_BADGE_LEG_PX) return
+      const bounds = lineOf(leg).reduce((b, point) => b.extend(point), new LngLatBounds())
+      // Leaning over spreads out what is near, so it needs more room at the side.
+      map.fitBounds(bounds, { padding: { ...clear, right: clear.right * 1.8 }, maxZoom: 16, pitch: focusedDay === null ? map.getPitch() : TILT, duration: reducedMotion() || !ready ? 0 : 900 })
+      return
+    }
     const points = JSON.parse(area) as [number, number][]
     if (points.length === 0) return
     const bounds = points.reduce((b, point) => b.extend(point), new LngLatBounds())
@@ -423,26 +437,14 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       pitch: focusedDay !== null || close ? TILT : 0,
       duration: reducedMotion() || !ready ? 0 : 900,
     })
-  }, [map, ready, area, focusedDay, visible])
+  }, [map, ready, area, focusedDay, visible, activeLeg])
 
   useEffect(() => {
     // A move already under way is bringing the changed places into view.
-    if (!map || !selectedId || map.isMoving()) return
-    const leg = latestLegs.current.find((l) => l.id === selectedId)
-    const { clientWidth, clientHeight } = map.getContainer()
-    const clear = clearArea()
-    const inClear = ({ x, y }: { x: number; y: number }) =>
-      x >= clear.left - 48 && x <= clientWidth - 24 && y >= 48 && y <= clientHeight - 48
-    if (leg) {
-      const [from, to] = [map.project(leg.from), map.project(leg.to)]
-      if (inClear(from) && inClear(to) && from.dist(to) >= MIN_BADGE_LEG_PX) return
-      const bounds = lineOf(leg).reduce((b, point) => b.extend(point), new LngLatBounds())
-      map.fitBounds(bounds, { padding: clear, maxZoom: 16, pitch: map.getPitch(), bearing: map.getBearing(), duration: reducedMotion() ? 0 : 900 })
-      return
-    }
+    if (!map || !selectedId || activeLeg || map.isMoving()) return
     const coords = trip.items.find((i) => i.id === selectedId)?.coords
-    if (coords && !inClear(map.project(coords))) map.easeTo({ center: coords })
-  }, [map, trip, selectedId])
+    if (coords && !map.getBounds().contains(coords)) map.easeTo({ center: coords })
+  }, [map, trip, selectedId, activeLeg])
 
   useEffect(() => {
     if (!map || !onPlace) return

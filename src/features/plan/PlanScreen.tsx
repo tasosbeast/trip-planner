@@ -113,7 +113,8 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   const safeTarget = target !== null && target < days.length ? target : null
 
   const select = useCallback((id: string) => {
-    setSelectedId(id)
+    // Choosing it again goes back to the overview.
+    setSelectedId((now) => (now === id ? null : id))
     setJourney(false)
     const day = items.find((i) => i.id === id)?.dayIndex ?? null
     // Keep the overview unless a different day is in focus, which would hide the stop.
@@ -318,6 +319,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
               focused={focusedDay === index}
               onFocus={() => {
                 setFocusedDay(focusedDay === index ? null : index)
+                setSelectedId(null)
                 setTarget(index)
               }}
               selectedId={selectedId}
