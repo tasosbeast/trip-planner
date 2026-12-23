@@ -16,6 +16,7 @@ You want an app for planning trips and holidays visually. Today, planning inform
 - Year view with trips, leave days and public holidays
 - Dark, futuristic look: night-blue map with 3D buildings, luminous day lines, translucent plan panel, Geologica typeface
 - Every leg between stops shows its transport mode, as an icon in the list and on the map; walks are dotted lines
+- Every leg shows an estimated travel time, in the list and on the map, with a total per day
 
 - "Plan my days": add everything you want to do, and the app sorts it into days that make sense in time and distance
 - A reminder on any day with no place chosen for lunch or dinner
@@ -51,6 +52,10 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Places with a set day or time stay where they are. Meals keep a gap at lunch and dinner time.
 - Whatever does not fit stays in Ideas, with the reason. You see a preview and choose whether to apply it; applying can be undone.
 - It is a calculation in the app, not AI: free, instant and repeatable. Free map data has patchy opening hours, so it does not promise a place is open.
+
+### Travel time
+- Estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No outside service, no timetables, no traffic.
+- The day's total appears once every leg has a transport mode.
 
 ### Meal reminders
 - Each day checks for a food stop around lunch (12:00 to 15:30) and dinner (19:00 to 22:30). A food stop with no time counts for the first empty meal.

@@ -26,6 +26,15 @@ it('shows how you travel between stops', () => {
   expect(within(friday).getByText('Train')).toBeVisible()
   expect(within(friday).getByText('23 km')).toBeVisible()
   expect(within(friday).getByText('Taxi')).toBeVisible()
+  expect(within(friday).getByText('about 40 min')).toBeVisible()
+  expect(within(friday).getByText(/^About .* of travel$/)).toBeVisible()
+})
+
+it('leaves out the travel total while a transport choice is missing', () => {
+  const items = sampleTrip.items.map((i) => (i.id === 'roca' ? { ...i, travelMode: null } : i))
+  render(<PlanScreen trip={{ ...sampleTrip, items }} />)
+  const friday = screen.getByRole('region', { name: /Friday 14 May/ })
+  expect(within(friday).queryByText(/of travel$/)).toBeNull()
 })
 
 it('selects a stop in the list and on the map', async () => {

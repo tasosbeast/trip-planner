@@ -74,7 +74,10 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
   width: 1.75rem; height: 1.75rem; border-radius: 0.625rem; background: var(--raised); color: var(--day);
 }
 .leg-mode { color: var(--ink); }
-.leg-km { font-variant-numeric: tabular-nums; }
+/* Close to its heading, which it belongs to. */
+.day-travel { margin: -0.375rem 0 0.75rem 0.5rem; font-size: 0.875rem; color: var(--ink-soft); }
+.leg-time { color: var(--ink); white-space: nowrap; }
+.leg-km { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .stop {
   position: relative; display: grid; grid-template-columns: var(--rail) 1fr auto;
@@ -128,9 +131,11 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 .trip-map .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 .travel-badge {
-  display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.625rem;
-  background: var(--panel); color: var(--day); border: 1.5px solid var(--day);
+  display: flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 1.875rem; height: 1.875rem;
+  padding: 0 0.4375rem; border-radius: 0.625rem; background: var(--panel); color: var(--day); border: 1.5px solid var(--day);
 }
+.travel-time { color: var(--ink); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.is-short .travel-time { display: none; }
 
 .pin { z-index: 1; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; }
 .pin-dot {

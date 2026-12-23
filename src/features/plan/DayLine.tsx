@@ -2,6 +2,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
 import { formatKm, gapHeight, legs } from '../../lib/geo'
 import { formatMoney } from '../../lib/money'
+import { formatMinutes, travelMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, TravelMode } from '../../lib/types'
 import type { PlanEditor } from './editor'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
@@ -46,6 +47,12 @@ export function DayLine({ day, title, items, currency, color, focused, onFocus, 
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = legs(items)
   const totalKm = distances.reduce<number>((sum, km) => sum + (km ?? 0), 0)
+  const times = items.flatMap((item, i) => {
+    const km = distances[i]
+    return km == null ? [] : [item.travelMode && travelMinutes(km, item.travelMode)]
+  })
+  // A total that skipped a leg would look shorter than the day really is.
+  const travel = times.every((t) => t !== null) ? times.reduce<number>((sum, t) => sum + (t ?? 0), 0) : 0
   const cost = items.reduce((sum, i) => sum + (i.plannedCost ?? 0), 0)
   const drop = editing?.drop?.day === day ? editing.drop : null
 
@@ -67,6 +74,7 @@ export function DayLine({ day, title, items, currency, color, focused, onFocus, 
         {color && totalKm > 0 && <span title="Straight-line distance">{formatKm(totalKm)}</span>}
         {color && cost > 0 && <span className="cost">{formatMoney(cost, currency)}</span>}
       </div>
+      {color && travel > 0 && <p className="day-travel">About {formatMinutes(travel)} of travel</p>}
 
       {items.length > 0 && (
         <ol className="stops">
@@ -156,6 +164,11 @@ function Stop({ item, index, km, onLine, previous, previousId, next, afterNextId
             </select>
           ) : (
             item.travelMode && <span className="leg-mode">{TRAVEL_LABELS[item.travelMode]}</span>
+          )}
+          {km !== null && item.travelMode && (
+            <span className="leg-time" title="Estimated from the distance, including usual waiting time">
+              about {formatMinutes(travelMinutes(km, item.travelMode))}
+            </span>
           )}
           {km !== null && <span className="leg-km">{formatKm(km)}</span>}
         </div>

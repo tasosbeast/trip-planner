@@ -4,7 +4,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { dayColor } from '../../lib/dayColors'
-import { pointAlong } from '../../lib/geo'
+import { distanceKm, pointAlong } from '../../lib/geo'
+import { formatMinutes, travelMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 import { nightStyle } from './mapTheme'
@@ -15,6 +16,8 @@ setWorkerUrl(workerUrl)
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
 /** Below this length on screen, a transport badge would cover its own stops. */
 const MIN_BADGE_LEG_PX = 76
+/** Below this length, the badge shows only its icon. */
+const MIN_TIME_LEG_PX = 150
 const PULSE_MS = 2600
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -30,7 +33,7 @@ type Props = {
 }
 
 type Leg = { id: string; day: number; from: Coords; to: Coords; mode: TravelMode | null }
-type Badge = { id: string; element: HTMLElement; mode: TravelMode }
+type Badge = { id: string; element: HTMLElement; mode: TravelMode; time: string }
 
 const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -154,14 +157,15 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible, onPla
     const update = () => {
       for (const { element, from, to, day } of placed) {
         const length = map.project(from).dist(map.project(to))
+        element.classList.toggle('is-short', length < MIN_TIME_LEG_PX)
         element.hidden = length < MIN_BADGE_LEG_PX || (focusedDay !== null && day !== focusedDay)
       }
     }
     update()
     map.on('move', update)
-    setBadges(placed.map(({ id, element, mode, day }) => {
+    setBadges(placed.map(({ id, element, mode, day, from, to }) => {
       element.style.setProperty('--day', dayColor(day))
-      return { id, element, mode }
+      return { id, element, mode, time: formatMinutes(travelMinutes(distanceKm(from, to), mode)) }
     }))
     return () => {
       map.off('move', update)
@@ -250,10 +254,11 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible, onPla
   return (
     <div className="trip-map">
       <div ref={container} className="map-canvas" role="region" aria-label="Trip map" />
-      {badges.map(({ id, element, mode }) =>
+      {badges.map(({ id, element, mode, time }) =>
         createPortal(
-          <span className="travel-badge" role="img" aria-label={TRAVEL_LABELS[mode]} title={TRAVEL_LABELS[mode]}>
+          <span className="travel-badge" role="img" aria-label={`${TRAVEL_LABELS[mode]}, about ${time}`} title={`${TRAVEL_LABELS[mode]}, about ${time}`}>
             <TravelIcon mode={mode} />
+            <span className="travel-time">{time}</span>
           </span>,
           element,
           id,
