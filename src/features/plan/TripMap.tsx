@@ -16,6 +16,9 @@ import { TRAVEL_LABELS, TravelIcon } from './travel'
 
 setWorkerUrl(workerUrl)
 
+/** From this zoom on, the map leans over to show the buildings in 3D. */
+const CLOSE_ZOOM = 14
+const TILT = 45
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
 /** Below this length on screen, a transport badge would cover its own stops. */
 const MIN_BADGE_LEG_PX = 76
@@ -140,6 +143,38 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
       setReady(false)
     }
   }, [])
+
+  // Leans over when you zoom in close and lies flat again when you zoom out. A tilt you set yourself is kept.
+  useEffect(() => {
+    if (!map) return
+    let close = map.getZoom() >= CLOSE_ZOOM
+    let tilted = false
+    let target: number | null = null
+    const moved = map.on('moveend', (event) => {
+      if ('tilting' in event) {
+        // Scrolling on in the middle of a tilt interrupts it, and the next move finishes it.
+        if (target !== null && Math.abs(map.getPitch() - target) < 1) target = null
+        return
+      }
+      const now = map.getZoom() >= CLOSE_ZOOM
+      if (!event.originalEvent) {
+        close = now
+        tilted = false
+        target = null
+        return
+      }
+      if (now && !close && map.getPitch() < 10) {
+        tilted = true
+        target = TILT
+      } else if (!now && close && tilted) {
+        tilted = false
+        target = 0
+      }
+      close = now
+      if (target !== null) map.easeTo({ pitch: target, duration: 600 }, { tilting: true })
+    })
+    return () => moved.unsubscribe()
+  }, [map])
 
   useEffect(() => {
     if (!map || !ready) return
@@ -317,10 +352,11 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
     // On wide screens the plan floats over the left of the map.
     const panel = document.querySelector('.plan-panel')?.getBoundingClientRect()
     const wide = window.matchMedia('(min-width: 48rem)').matches
+    const fit = { padding: { top: 96, right: 72, bottom: 96, left: wide && panel ? panel.right + 72 : 56 }, maxZoom: 15 }
+    const close = (map.cameraForBounds(bounds, fit)?.zoom ?? 0) >= CLOSE_ZOOM
     map.fitBounds(bounds, {
-      padding: { top: 96, right: 72, bottom: 96, left: wide && panel ? panel.right + 72 : 56 },
-      maxZoom: 15,
-      pitch: focusedDay === null ? 0 : 45,
+      ...fit,
+      pitch: focusedDay !== null || close ? TILT : 0,
       duration: reducedMotion() || !ready ? 0 : 900,
     })
   }, [map, ready, area, focusedDay, visible])
