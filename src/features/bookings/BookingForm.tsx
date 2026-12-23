@@ -1,15 +1,21 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
+import { loadAirports } from '../../lib/airports'
 import { addDays } from '../../lib/dates'
 import { webLink } from '../../lib/links'
 import { moneyInput, parseMoney } from '../../lib/money'
 import type { Booking, BookingFile, BookingKind, Coords } from '../../lib/types'
-import { usePlaceSearch } from '../../services/usePlaceSearch'
+import { pdfText } from '../../services/pdfText'
 import { checkFile, endLabels, FILE_ACCEPT, KIND_LABELS } from './bookingOps'
 import type { FileChanges } from './editor'
+import { PlaceField } from './PlaceField'
+import { readStay, readTickets, type Found } from './readTicket'
 
 type Props = {
   heading: string
   booking: Booking
+  isNew: boolean
+  tripStart: string
+  tripEnd: string
   currency: string
   near: Coords | null
   /** Rejects when it could not be saved, which keeps the form open. */
@@ -17,29 +23,70 @@ type Props = {
   onCancel: () => void
 }
 
-export function BookingForm({ heading, booking, currency, near, onSave, onCancel }: Props) {
+const isPdf = (file: File) => file.name.toLowerCase().endsWith('.pdf')
+
+export function BookingForm({ heading, booking, isNew, tripStart, tripEnd, currency, near, onSave, onCancel }: Props) {
   const isStay = booking.kind === 'stay'
-  const [kind, setKind] = useState<BookingKind>(booking.kind)
-  const [title, setTitle] = useState(booking.title)
-  const [place, setPlace] = useState({ address: booking.address, coords: booking.coords })
-  const [query, setQuery] = useState('')
-  const [startDate, setStartDate] = useState(booking.startDate)
-  const [endDate, setEndDate] = useState(booking.endDate)
+  const [draft, setDraft] = useState(booking)
   const [added, setAdded] = useState<File[]>([])
   const [removed, setRemoved] = useState<BookingFile[]>([])
   const [refused, setRefused] = useState<string[]>([])
+  const [reading, setReading] = useState<string | null>(null)
+  const [found, setFound] = useState<{ file: string; tickets: Found[]; used: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const { places, isError } = usePlaceSearch(query, near)
+  /** What the person typed or chose, which reading a file must never replace. */
+  const touched = useRef(new Set<keyof Booking>())
+  const { kind, startDate, endDate } = draft
   const ends = endLabels(kind)
   const kept = booking.files.filter((file) => !removed.includes(file))
+  const isFlight = kind === 'flight'
+
+  function change(patch: Partial<Booking>) {
+    Object.keys(patch).forEach((key) => touched.current.add(key as keyof Booking))
+    setDraft((now) => ({ ...now, ...patch }))
+  }
+
+  function fill(ticket: Found) {
+    setDraft((now) => {
+      const free = Object.entries(ticket).filter(([key]) => {
+        const field = key as keyof Booking
+        return !touched.current.has(field) && (isNew || !booking[field])
+      })
+      return { ...now, ...Object.fromEntries(free) }
+    })
+  }
+
+  async function read(file: File) {
+    setReading(file.name)
+    setFound(null)
+    try {
+      const text = await pdfText(file)
+      const tickets = isStay
+        ? [readStay(text, tripStart, tripEnd)].filter((s) => Object.keys(s).length > 0)
+        : isFlight ? readTickets(text, await loadAirports(), tripStart, tripEnd) : []
+      setFound({ file: file.name, tickets, used: 0 })
+      if (tickets[0]) fill(tickets[0])
+    } catch {
+      setFound({ file: file.name, tickets: [], used: 0 })
+    } finally {
+      setReading(null)
+    }
+  }
+
+  function chooseFiles(files: File[]) {
+    const good = files.filter((file) => !checkFile(file))
+    setAdded([...added, ...good])
+    setRefused(files.flatMap((file) => checkFile(file) ?? []))
+    const first = good.find(isPdf)
+    if (first && (isStay || isFlight)) void read(first)
+  }
 
   function chooseStart(date: string) {
-    setStartDate(date)
-    if (!date) return
-    const earliest = isStay ? addDays(date, 1) : date
+    const earliest = date && (isStay ? addDays(date, 1) : date)
     // A day trip stays a day trip, and an end before the start is never what was meant.
-    if (endDate < earliest || (!isStay && endDate === startDate)) setEndDate(earliest)
+    const moveEnd = date && (endDate < earliest || (!isStay && endDate === startDate))
+    change({ startDate: date, ...(moveEnd && { endDate: earliest }) })
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -50,9 +97,8 @@ export function BookingForm({ heading, booking, currency, near, onSave, onCancel
     const linkText = text('link')
     const cost = costText ? parseMoney(costText, currency) : null
     const link = linkText ? webLink(linkText) : null
-    const startTime = text('startTime')
-    const endTime = text('endTime')
-    if (!title.trim()) return setError(isStay ? 'Give the place a name.' : 'Give the ticket a name, like the flight number.')
+    const tidy = (value: string | null) => value?.trim() || null
+    if (!draft.title.trim()) return setError(isStay ? 'Give the place a name.' : 'Give the ticket a name, like the flight number.')
     if (!startDate || !endDate) return setError('Choose both dates.')
     if (isStay && endDate <= startDate) return setError('Check out must be at least one day after check in.')
     if (endDate < startDate) return setError(`“${ends.end}” is before “${ends.start}”.`)
@@ -62,8 +108,8 @@ export function BookingForm({ heading, booking, currency, near, onSave, onCancel
     setError(null)
     try {
       await onSave({
-        ...booking, kind, title: title.trim(), startDate, startTime, endDate, endTime, ...place,
-        from: text('from'), to: text('to'), bookingRef: text('bookingRef'), cost, link, notes: text('notes'),
+        ...draft, title: draft.title.trim(), from: tidy(draft.from), to: tidy(draft.to), bookingRef: tidy(draft.bookingRef),
+        startTime: draft.startTime || null, endTime: draft.endTime || null, cost, link, notes: text('notes'),
       }, { add: added, remove: removed })
     } catch {
       setError('This was not saved. Check your connection, then try again.')
@@ -71,77 +117,133 @@ export function BookingForm({ heading, booking, currency, near, onSave, onCancel
     }
   }
 
+  const files = (
+    <div className="file-field">
+      {(kept.length > 0 || added.length > 0) && (
+        <ul className="file-list" aria-label="Files">
+          {kept.map((file) => (
+            <li key={file.id}>
+              <span>{file.name}</span>
+              <button type="button" className="link" aria-label={`Remove ${file.name}`} onClick={() => setRemoved([...removed, file])}>Remove</button>
+            </li>
+          ))}
+          {added.map((file, i) => (
+            <li key={`${i}${file.name}`}>
+              <span>{file.name}</span>
+              <button type="button" className="link" aria-label={`Remove ${file.name}`} onClick={() => setAdded(added.filter((f) => f !== file))}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="button quiet file-button">
+        Add files
+        <input
+          type="file"
+          multiple
+          accept={FILE_ACCEPT}
+          onChange={(e) => {
+            chooseFiles([...(e.target.files ?? [])])
+            e.target.value = ''
+          }}
+        />
+      </label>
+      <p className="form-note">
+        PDF or photo, up to 10 MB each.{(isStay || isFlight) && ' Details found in a PDF are filled in for you. It is read on this device.'}
+      </p>
+      {refused.length > 0 && <p className="form-error" role="alert">{refused.join(' ')}</p>}
+      <div className="found" role="status">
+        {reading && <p>Reading {reading}</p>}
+        {found && found.tickets.length === 0 && <p>No details found in {found.file}. The file is still added, so fill in the rest yourself.</p>}
+        {found && found.tickets.length > 0 && <p>Filled in from {found.file}. Check it against your {isStay ? 'booking' : 'ticket'} before saving.</p>}
+      </div>
+      {found && found.tickets.length > 1 && (
+        <div className="found-flights" role="group" aria-label="Flights in this file">
+          <p className="form-note">This file holds {found.tickets.length} flights. Save each as its own ticket.</p>
+          {found.tickets.map((ticket, i) => (
+            <button
+              key={ticket.title}
+              type="button"
+              className="button quiet"
+              aria-pressed={i === found.used}
+              onClick={() => {
+                // Clear what the other flight filled in, so the two never mix.
+                const other = found.tickets[found.used] ?? {}
+                const blank = Object.fromEntries(Object.keys(other).map((key) => [key, booking[key as keyof Booking]]))
+                fill({ ...blank, ...ticket })
+                setFound({ ...found, used: i })
+              }}
+            >
+              {ticket.title}{ticket.from && ticket.to && `, ${ticket.from} to ${ticket.to}`}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <form className="fields" onSubmit={submit} noValidate>
       <h2>{heading}</h2>
+      {/* First on a new booking, because a PDF can save most of the typing. */}
+      {isNew && files}
       {!isStay && (
         <label>
           Kind
-          <select value={kind} onChange={(e) => setKind(e.target.value as BookingKind)}>
+          <select value={kind} onChange={(e) => change({ kind: e.target.value as BookingKind })}>
             {Object.entries(KIND_LABELS).filter(([k]) => k !== 'stay').map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
         </label>
       )}
-      <div className="name-search">
-        <label>
-          {isStay ? 'Hotel or place' : 'Name or number'}
-          <input
-            value={title}
-            maxLength={200}
-            autoFocus
-            autoComplete="off"
-            onChange={(e) => {
-              setTitle(e.target.value)
-              if (isStay) setQuery(e.target.value.trim())
-            }}
+      {isStay ? (
+        <>
+          <PlaceField
+            label="Hotel or place"
+            value={draft.title}
+            near={near}
+            onType={(title) => change({ title })}
+            onChoose={({ name, detail, coords }) => change({ title: name.slice(0, 200), address: detail.slice(0, 300) || null, coords })}
           />
-        </label>
-        {query && places && places.length > 0 && (
-          <ul className="place-results" aria-label="Places found">
-            {places.map((found) => (
-              <li key={found.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTitle(found.name.slice(0, 200))
-                    setPlace({ address: found.address.slice(0, 300) || null, coords: found.coords })
-                    setQuery('')
-                  }}
-                >
-                  <span>{found.name}</span>
-                  {found.address && <small>{found.address}</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {isStay && (
           <p className="form-note" role="status">
-            {place.coords
-              ? `On the map${place.address ? `: ${place.address}` : ''}`
-              : isError ? 'Place search is not answering. You can still save the stay by name.' : 'Choose it from the search to see it on the map.'}
+            {draft.coords ? `On the map${draft.address ? `: ${draft.address}` : ''}` : 'Choose it from the search to see it on the map.'}
           </p>
-        )}
-      </div>
-      {!isStay && (
-        <div className="field-row">
-          <label>From<input name="from" defaultValue={booking.from ?? ''} maxLength={200} /></label>
-          <label>To<input name="to" defaultValue={booking.to ?? ''} maxLength={200} /></label>
-        </div>
+        </>
+      ) : (
+        <>
+          <label>
+            Name or number
+            <input value={draft.title} maxLength={200} autoComplete="off" onChange={(e) => change({ title: e.target.value })} />
+          </label>
+          <PlaceField
+            key={`from ${isFlight}`} label="From" airports={isFlight} near={near} value={draft.from ?? ''}
+            onType={(from) => change({ from, fromCoords: null })}
+            onChoose={({ name, coords }) => change({ from: name.slice(0, 200), fromCoords: coords })}
+          />
+          <PlaceField
+            key={`to ${isFlight}`} label="To" airports={isFlight} near={near} value={draft.to ?? ''}
+            onType={(to) => change({ to, toCoords: null })}
+            onChoose={({ name, coords }) => change({ to: name.slice(0, 200), toCoords: coords })}
+          />
+          <p className="form-note" role="status">
+            {draft.fromCoords && draft.toCoords ? 'The journey is drawn on the map.' : `Choose both ${isFlight ? 'airports' : 'places'} from the lists to draw the journey on the map.`}
+          </p>
+        </>
       )}
       <fieldset className="field-row">
         <legend>{ends.start}</legend>
         <label>Date<input type="date" value={startDate} onChange={(e) => chooseStart(e.target.value)} /></label>
-        <label>Time<input name="startTime" type="time" defaultValue={booking.startTime ?? ''} /></label>
+        <label>Time<input type="time" value={draft.startTime ?? ''} onChange={(e) => change({ startTime: e.target.value })} /></label>
       </fieldset>
       <fieldset className="field-row">
         <legend>{ends.end}</legend>
-        <label>Date<input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} /></label>
-        <label>Time<input name="endTime" type="time" defaultValue={booking.endTime ?? ''} /></label>
+        <label>Date<input type="date" value={endDate} min={startDate} onChange={(e) => change({ endDate: e.target.value })} /></label>
+        <label>Time<input type="time" value={draft.endTime ?? ''} onChange={(e) => change({ endTime: e.target.value })} /></label>
       </fieldset>
       {!isStay && <p className="form-note">Use the local time at each place, as on the ticket.</p>}
       <div className="field-row">
-        <label>Booking reference<input name="bookingRef" defaultValue={booking.bookingRef ?? ''} maxLength={200} autoComplete="off" /></label>
+        <label>
+          Booking reference
+          <input value={draft.bookingRef ?? ''} maxLength={200} autoComplete="off" onChange={(e) => change({ bookingRef: e.target.value })} />
+        </label>
         <label>
           Cost, {currency}
           <input name="cost" inputMode="decimal" defaultValue={booking.cost === null ? '' : moneyInput(booking.cost, currency)} />
@@ -149,46 +251,12 @@ export function BookingForm({ heading, booking, currency, near, onSave, onCancel
       </div>
       <label>Link<input name="link" inputMode="url" defaultValue={booking.link ?? ''} maxLength={2000} /></label>
       <label>Notes<textarea name="notes" rows={2} defaultValue={booking.notes ?? ''} maxLength={4000} /></label>
-
-      <div className="file-field">
-        {(kept.length > 0 || added.length > 0) && (
-          <ul className="file-list" aria-label="Files">
-            {kept.map((file) => (
-              <li key={file.id}>
-                <span>{file.name}</span>
-                <button type="button" className="link" aria-label={`Remove ${file.name}`} onClick={() => setRemoved([...removed, file])}>Remove</button>
-              </li>
-            ))}
-            {added.map((file, i) => (
-              <li key={`${i}${file.name}`}>
-                <span>{file.name}</span>
-                <button type="button" className="link" aria-label={`Remove ${file.name}`} onClick={() => setAdded(added.filter((f) => f !== file))}>Remove</button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <label className="button quiet file-button">
-          Add files
-          <input
-            type="file"
-            multiple
-            accept={FILE_ACCEPT}
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])]
-              setAdded([...added, ...files.filter((file) => !checkFile(file))])
-              setRefused(files.flatMap((file) => checkFile(file) ?? []))
-              e.target.value = ''
-            }}
-          />
-        </label>
-        <p className="form-note">PDF or photo, up to 10 MB each.</p>
-        {refused.length > 0 && <p className="form-error" role="alert">{refused.join(' ')}</p>}
-      </div>
+      {!isNew && files}
 
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="button quiet" onClick={onCancel}>Cancel</button>
-        <button className="button primary" disabled={busy}>{busy ? 'Saving' : isStay ? 'Save stay' : 'Save ticket'}</button>
+        <button className="button primary" disabled={busy || reading !== null}>{busy ? 'Saving' : isStay ? 'Save stay' : 'Save ticket'}</button>
       </div>
     </form>
   )

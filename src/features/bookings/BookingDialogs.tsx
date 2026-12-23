@@ -39,6 +39,9 @@ export function BookingDialogs({ trip, near, open, onOpen, editor }: Props) {
           <BookingForm
             heading={heading(open.booking, open.isNew)}
             booking={open.booking}
+            isNew={open.isNew}
+            tripStart={trip.startDate}
+            tripEnd={trip.endDate}
             currency={trip.currency}
             near={near}
             onCancel={close}
