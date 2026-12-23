@@ -3,7 +3,7 @@ import { formatDay } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
 import type { Booking, BookingFile } from '../../lib/types'
 import { directionsUrl } from '../plan/travel'
-import { endLabels, KIND_LABELS } from './bookingOps'
+import { endLabels, flightStatusUrl, KIND_LABELS } from './bookingOps'
 import type { BookingEditor } from './editor'
 
 type Props = {
@@ -21,6 +21,7 @@ export function BookingDetails({ booking, currency, editor, onEdit, onClose }: P
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ends = endLabels(booking.kind)
+  const status = flightStatusUrl(booking)
   const route = [booking.from, booking.to].filter(Boolean).join(' to ')
 
   async function open(file: BookingFile) {
@@ -77,9 +78,10 @@ export function BookingDetails({ booking, currency, editor, onEdit, onClose }: P
           ))}
         </ul>
       )}
-      {(booking.coords || booking.link) && (
+      {(booking.coords || booking.link || status) && (
         <div className="stop-actions">
           {booking.coords && <a href={directionsUrl(null, booking.coords, null)} target="_blank" rel="noreferrer">Directions</a>}
+          {status && <a href={status} target="_blank" rel="noreferrer">Check flight status</a>}
           {booking.link && <a href={booking.link} target="_blank" rel="noreferrer">Website</a>}
         </div>
       )}

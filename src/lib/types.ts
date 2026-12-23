@@ -55,6 +55,9 @@ export type Booking = {
   endTime: string | null
   from: string | null
   to: string | null
+  /** Where a journey starts and ends, to draw it on the map. */
+  fromCoords: Coords | null
+  toCoords: Coords | null
   address: string | null
   coords: Coords | null
   bookingRef: string | null

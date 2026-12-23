@@ -6,9 +6,10 @@ import { createPortal } from 'react-dom'
 import { BookingIcon } from '../bookings/BookingIcon'
 import { addDays } from '../../lib/dates'
 import { dayColor } from '../../lib/dayColors'
-import { distanceKm, pointAlong } from '../../lib/geo'
+import { distanceKm, flightArc, pointAlong } from '../../lib/geo'
+import { KIND_LABELS, sortBookings } from '../bookings/bookingOps'
 import { formatMinutes, travelMinutes } from '../../lib/travelTime'
-import type { Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
+import type { BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 import { nightStyle } from './mapTheme'
 import { TRAVEL_LABELS, TravelIcon } from './travel'
@@ -29,6 +30,9 @@ type Props = {
   selectedId: string | null
   onSelect: (id: string) => void
   onOpenBooking: (id: string) => void
+  /** Show the whole way there and back instead of only the destination. */
+  journey: boolean
+  onJourney: (show: boolean) => void
   /** On a phone the map starts hidden and must be measured again when shown. */
   visible: boolean
   /** While set, the next click on the map reports where it was. */
@@ -37,6 +41,7 @@ type Props = {
 
 type Leg = { id: string; day: number; from: Coords; to: Coords; mode: TravelMode | null }
 type StayPin = { id: string; title: string; element: HTMLElement; away: boolean }
+type JourneyPin = { id: string; kind: BookingKind; label: string; title: string; element: HTMLElement }
 type Badge = { id: string; element: HTMLElement; mode: TravelMode; time: string }
 
 const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
@@ -48,6 +53,11 @@ const locatedStays = (trip: Trip, focusedDay: number | null) => {
   return trip.bookings.flatMap(({ id, kind, title, coords, startDate, endDate }) =>
     kind === 'stay' && coords ? [{ id, title, coords, away: date !== null && (date < startDate || date > endDate) }] : [])
 }
+
+/** Tickets with both ends placed. The way back is drawn over the way there, so one label serves both. */
+const locatedJourneys = (trip: Trip) =>
+  sortBookings(trip.bookings).flatMap(({ id, kind, title, from, to, fromCoords, toCoords, startDate, endDate }) =>
+    fromCoords && toCoords ? [{ id, kind, title, from, to, startDate, endDate, arc: flightArc(fromCoords, toCoords) }] : [])
 
 function tripLegs(trip: Trip): Leg[] {
   const days = [...new Set(trip.items.flatMap((i) => (i.dayIndex === null ? [] : [i.dayIndex])))]
@@ -64,6 +74,11 @@ function addDayLayers(map: MapLibreMap) {
   map.addSource('legs', { type: 'geojson', data: EMPTY })
   map.addSource('pulse', { type: 'geojson', data: EMPTY })
   const layout = { 'line-cap': 'round' as const, 'line-join': 'round' as const }
+  map.addSource('journeys', { type: 'geojson', data: EMPTY })
+  const strong = (on: number, off: number) => ['case', ['get', 'active'], on, off] as never
+  map.addLayer({ id: 'journeys-glow', type: 'line', source: 'journeys', layout, paint: { 'line-color': '#eef2ff', 'line-width': 12, 'line-blur': 12, 'line-opacity': strong(0.35, 0) } })
+  map.addLayer({ id: 'journeys', type: 'line', source: 'journeys', layout, paint: { 'line-color': '#eef2ff', 'line-width': 2.5, 'line-opacity': strong(1, 0.2) } })
+  map.addLayer({ id: 'journey-ends', type: 'circle', source: 'journeys', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#080d24', 'circle-radius': 4.5, 'circle-stroke-color': '#eef2ff', 'circle-stroke-width': 2.5, 'circle-stroke-opacity': strong(1, 0.2), 'circle-opacity': strong(1, 0.2) } })
   map.addLayer({ id: 'legs-glow', type: 'line', source: 'legs', layout, paint: { 'line-color': ['get', 'color'], 'line-width': 16, 'line-blur': 14 } })
   map.addLayer({ id: 'legs-ride', type: 'line', source: 'legs', layout, filter: ['!=', ['get', 'mode'], 'walk'], paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } })
   map.addLayer({ id: 'legs-walk', type: 'line', source: 'legs', layout, filter: ['==', ['get', 'mode'], 'walk'], paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-dasharray': [0.1, 2.2] } })
@@ -71,7 +86,7 @@ function addDayLayers(map: MapLibreMap) {
   map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
 
-export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking, visible, onPlace }: Props) {
+export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking, journey, onJourney, visible, onPlace }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const focusedPin = useRef<string | null>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
@@ -79,12 +94,20 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
   const [failed, setFailed] = useState(false)
   const [badges, setBadges] = useState<Badge[]>([])
   const [stayPins, setStayPins] = useState<StayPin[]>([])
+  const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
+  const journeys = useMemo(() => locatedJourneys(trip), [trip])
   const legs = useMemo(() => tripLegs(trip), [trip])
   // Changes only when places do, so editing a note does not move the map.
-  const area = JSON.stringify(
-    [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)]
-      .map(({ coords }) => [coords.lng, coords.lat]).sort(),
-  )
+  const nearby = [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)]
+    .map(({ coords }) => [coords.lng, coords.lat])
+  const date = focusedDay === null ? null : addDays(trip.startDate, focusedDay)
+  const hasNearby = nearby.length > 0
+  const showWay = nearby.length === 0 || (focusedDay === null && journey)
+  const area = JSON.stringify([
+    ...nearby.sort(),
+    ...journeys.filter((j) => showWay && (date === null || (date >= j.startDate && date <= j.endDate)))
+      .flatMap((j) => j.arc.filter((_, i) => i % 8 === 0).map((p) => [p.lng, p.lat])),
+  ]  )
 
   useEffect(() => {
     if (!container.current) return
@@ -227,6 +250,51 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
   }, [map, trip, focusedDay, selectedId, onSelect])
 
   useEffect(() => {
+    if (!map || !ready) return
+    void map.getSource<GeoJSONSource>('journeys')?.setData({
+      type: 'FeatureCollection',
+      features: journeys.flatMap(({ arc, startDate, endDate }) => {
+        const properties = { active: date === null || (date >= startDate && date <= endDate) }
+        const line = arc.map((p) => [p.lng, p.lat])
+        return [
+          { type: 'Feature' as const, properties, geometry: { type: 'LineString' as const, coordinates: line } },
+          ...[line[0], line.at(-1)].flatMap((end) => (end ? [{ type: 'Feature' as const, properties, geometry: { type: 'Point' as const, coordinates: end } }] : [])),
+        ]
+      }),
+    })
+  }, [map, ready, journeys, date])
+
+  useEffect(() => {
+    if (!map) return
+    const placed = journeys.flatMap(({ id, kind, title, from, to, arc, startDate, endDate }) => {
+      const [first, middle, last] = [arc[0], arc[Math.floor(arc.length / 2)], arc.at(-1)]
+      if (!first || !middle || !last || (date !== null && (date < startDate || date > endDate))) return []
+      const element = document.createElement('div')
+      element.className = 'journey-marker'
+      const label = `${title}${from && to ? `, ${from} to ${to}` : ''}`
+      return [{ id, kind, title, label, element, first, middle, last, marker: new Marker({ element }).setLngLat(middle).addTo(map) }]
+    })
+    const update = () => {
+      const shown: { x: number; y: number }[] = []
+      for (const { element, first, middle, last } of placed) {
+        const at = map.project(middle)
+        // A return flight has the same middle, where the first label already stands.
+        const covered = shown.some((p) => Math.abs(p.x - at.x) < 90 && Math.abs(p.y - at.y) < 30)
+        element.hidden = covered || map.project(first).dist(map.project(last)) < MIN_TIME_LEG_PX
+        if (!element.hidden) shown.push(at)
+      }
+    }
+    update()
+    map.on('move', update)
+    setJourneyPins(placed.map(({ id, kind, title, label, element }) => ({ id, kind, title, label, element })))
+    return () => {
+      map.off('move', update)
+      setJourneyPins([])
+      placed.forEach(({ marker }) => marker.remove())
+    }
+  }, [map, journeys, date])
+
+  useEffect(() => {
     if (!map) return
     const placed = locatedStays(trip, focusedDay).map(({ coords, ...stay }) => {
       const element = document.createElement('div')
@@ -290,6 +358,22 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
           element,
           id,
         ),
+      )}
+      {journeyPins.map(({ id, kind, title, label, element }) =>
+        createPortal(
+          <button type="button" className="journey-pin" aria-label={`${KIND_LABELS[kind]}: ${label}`} title={label} onClick={() => onOpenBooking(id)}>
+            <BookingIcon kind={kind} />
+            <span>{title}</span>
+          </button>,
+          element,
+          id,
+        ),
+      )}
+      {journeys.length > 0 && hasNearby && focusedDay === null && (
+        <div className="journey-switch" role="group" aria-label="Map area">
+          <button type="button" aria-pressed={journey} onClick={() => onJourney(true)}>Whole journey</button>
+          <button type="button" aria-pressed={!journey} onClick={() => onJourney(false)}>Destination</button>
+        </div>
       )}
       {stayPins.map(({ id, title, element, away }) =>
         createPortal(

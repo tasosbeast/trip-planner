@@ -20,6 +20,8 @@ const fromRow = (row: Row & { booking_files: FileRow[] }): Booking => ({
   endTime: row.end_time?.slice(0, 5) ?? null,
   from: row.from_place,
   to: row.to_place,
+  fromCoords: row.from_lat !== null && row.from_lng !== null ? { lat: row.from_lat, lng: row.from_lng } : null,
+  toCoords: row.to_lat !== null && row.to_lng !== null ? { lat: row.to_lat, lng: row.to_lng } : null,
   address: row.address,
   coords: row.lat !== null && row.lng !== null ? { lat: row.lat, lng: row.lng } : null,
   bookingRef: row.booking_ref,
@@ -33,6 +35,7 @@ const toRow = (b: Booking) => ({
   kind: b.kind, title: b.title,
   start_date: b.startDate, start_time: b.startTime, end_date: b.endDate, end_time: b.endTime,
   from_place: b.from, to_place: b.to, address: b.address, lat: b.coords?.lat ?? null, lng: b.coords?.lng ?? null,
+  from_lat: b.fromCoords?.lat ?? null, from_lng: b.fromCoords?.lng ?? null, to_lat: b.toCoords?.lat ?? null, to_lng: b.toCoords?.lng ?? null,
   booking_ref: b.bookingRef, cost: b.cost, link: b.link, notes: b.notes,
 })
 

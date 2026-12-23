@@ -59,6 +59,11 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Files (PDF, JPEG, PNG, WebP, HEIC, up to 10 MB) are private to the trip's members and open through links that last 5 minutes.
 - Bookings are shown only once saved, unlike stops, because people rely on them while travelling.
 
+- Journeys with both ends placed are drawn on the map along the shortest path over the globe. The map switches between the whole journey and the destination; choosing a stop goes to the destination.
+- Airports come from a list inside the app (see NOTICE.md). Stations and ports come from the place search.
+- A PDF added to a new flight or stay is read in the browser to fill in flight number, airports, dates, times and booking reference. Only fields the person has not touched are filled, and what is not found is left alone. Photos and scans are not read.
+- Flight status is a web search link. Live delays need an outside service with a key and are undecided.
+
 ### Travel time
 - Estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No outside service, no timetables, no traffic.
 - The day's total appears once every leg has a transport mode.

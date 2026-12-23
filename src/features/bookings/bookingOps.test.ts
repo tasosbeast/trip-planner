@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Booking } from '../../lib/types'
-import { bookingsOnDay, checkFile, isOutsideTrip, newBooking, storedFile } from './bookingOps'
+import { bookingsOnDay, checkFile, flightStatusUrl, isOutsideTrip, newBooking, storedFile } from './bookingOps'
 
 const stay = { ...newBooking('stay', '2027-05-12', '2027-05-14'), id: 'stay', title: 'Hotel', startTime: '15:00', endTime: '11:00' }
 const flight = { ...newBooking('flight', '2027-05-12', '2027-05-14'), id: 'flight', title: 'A3 750', startTime: '07:10', endTime: '09:30' }
@@ -55,6 +55,12 @@ it('accepts tickets and photos up to 10 MB and explains a refusal', () => {
   expect(checkFile(file('page.html', 'text/html'))).toMatch(/page\.html.*PDF/)
   expect(checkFile(file('big.pdf', 'application/pdf', 10 * 1024 * 1024 + 1))).toMatch(/10 MB/)
   expect(checkFile(file('none.pdf', 'application/pdf', 0))).toMatch(/empty/)
+})
+
+it('offers a status search only for something that looks like a flight number', () => {
+  expect(flightStatusUrl({ ...flight, title: 'a3 750 to Lisbon' })).toBe('https://www.google.com/search?q=A3+750+flight+status')
+  expect(flightStatusUrl({ ...flight, title: 'Home' })).toBeNull()
+  expect(flightStatusUrl({ ...flight, kind: 'train', title: 'IC 20' })).toBeNull()
 })
 
 it('never uses the original file name as the storage path', () => {

@@ -35,7 +35,7 @@ export function newBooking(kind: BookingKind, tripStart: string, tripEnd: string
     id: crypto.randomUUID(), kind, title: '',
     startDate: tripStart, startTime: null,
     endDate: kind === 'stay' ? (tripEnd > nextDay ? tripEnd : nextDay) : tripStart, endTime: null,
-    from: null, to: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [],
+    from: null, to: null, fromCoords: null, toCoords: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [],
   }
 }
 
@@ -46,6 +46,13 @@ export const sortBookings = (bookings: Booking[]) =>
 /** A stay must fit inside the trip. A ticket may cross its first or last midnight. */
 export const isOutsideTrip = ({ kind, startDate, endDate }: Booking, tripStart: string, tripEnd: string) =>
   kind === 'stay' ? startDate < tripStart || endDate > tripEnd : endDate < tripStart || startDate > tripEnd
+
+/** A search for how a flight is doing. Only its number is sent, and only when someone follows the link. */
+export function flightStatusUrl({ kind, title }: Booking): string | null {
+  const number = kind === 'flight' && /(?<![A-Z\d])(?:[A-Z]{2}|[A-Z]\d|\d[A-Z])\s?\d{1,4}(?!\d)/.exec(title.toUpperCase())?.[0]
+  if (!number) return null
+  return `https://www.google.com/search?${new URLSearchParams({ q: `${number} flight status` }).toString()}`
+}
 
 const FILE_TYPES: Record<string, string> = {
   pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic',

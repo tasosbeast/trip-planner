@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "address": string | null,"booking_ref": string | null,"cost": number | null,"created_at": string,"end_date": string,"end_time": string | null,"from_place": string | null,"id": string,"kind": string,"lat": number | null,"link": string | null,"lng": number | null,"notes": string | null,"start_date": string,"start_time": string | null,"title": string,"to_place": string | null,"trip_id": string,"updated_at": string
+                    "address": string | null,"booking_ref": string | null,"cost": number | null,"created_at": string,"end_date": string,"end_time": string | null,"from_lat": number | null,"from_lng": number | null,"from_place": string | null,"id": string,"kind": string,"lat": number | null,"link": string | null,"lng": number | null,"notes": string | null,"start_date": string,"start_time": string | null,"title": string,"to_lat": number | null,"to_lng": number | null,"to_place": string | null,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"booking_ref"?: string | null,"cost"?: number | null,"created_at"?: string,"end_date": string,"end_time"?: string | null,"from_place"?: string | null,"id"?: string,"kind": string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"start_date": string,"start_time"?: string | null,"title": string,"to_place"?: string | null,"trip_id": string,"updated_at"?: string
+                    "address"?: string | null,"booking_ref"?: string | null,"cost"?: number | null,"created_at"?: string,"end_date": string,"end_time"?: string | null,"from_lat"?: number | null,"from_lng"?: number | null,"from_place"?: string | null,"id"?: string,"kind": string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"start_date": string,"start_time"?: string | null,"title": string,"to_lat"?: number | null,"to_lng"?: number | null,"to_place"?: string | null,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"booking_ref"?: string | null,"cost"?: number | null,"created_at"?: string,"end_date"?: string,"end_time"?: string | null,"from_place"?: string | null,"id"?: string,"kind"?: string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"start_date"?: string,"start_time"?: string | null,"title"?: string,"to_place"?: string | null,"trip_id"?: string,"updated_at"?: string
+                    "address"?: string | null,"booking_ref"?: string | null,"cost"?: number | null,"created_at"?: string,"end_date"?: string,"end_time"?: string | null,"from_lat"?: number | null,"from_lng"?: number | null,"from_place"?: string | null,"id"?: string,"kind"?: string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"start_date"?: string,"start_time"?: string | null,"title"?: string,"to_lat"?: number | null,"to_lng"?: number | null,"to_place"?: string | null,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

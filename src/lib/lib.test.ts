@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_COLORS, dayColor } from './dayColors'
 import { tripDays, tripStatus } from './dates'
-import { distanceKm, gapHeight, legs, pointAlong } from './geo'
+import { distanceKm, flightArc, gapHeight, legs, pointAlong } from './geo'
 import { formatMoney, parseMoney } from './money'
 import type { Coords, PlanItem } from './types'
 
@@ -103,4 +103,25 @@ describe('parseMoney', () => {
     }
     expect(parseMoney('12.5', 'JPY')).toBeNull()
   })
+})
+
+it('curves a long flight the way it is flown', () => {
+  const athens = { lat: 37.94, lng: 23.95 }
+  const bangkok = { lat: 13.69, lng: 100.75 }
+  const arc = flightArc(athens, bangkok)
+  expect(arc[0]?.lng).toBeCloseTo(athens.lng)
+  expect(arc.at(-1)?.lat).toBeCloseTo(bangkok.lat)
+  // Halfway, the great circle runs north of the straight line on the map.
+  expect(arc[Math.floor(arc.length / 2)]!.lat).toBeGreaterThan((athens.lat + bangkok.lat) / 2 + 3)
+})
+
+it('crosses the date line without a jump around the world', () => {
+  const arc = flightArc({ lat: 35.55, lng: 139.78 }, { lat: 21.32, lng: -157.92 })
+  arc.slice(1).forEach((p, i) => expect(Math.abs(p.lng - arc[i]!.lng)).toBeLessThan(20))
+  expect(arc.at(-1)?.lng).toBeCloseTo(202.08)
+})
+
+it('draws nothing odd between identical places', () => {
+  const here = { lat: 1, lng: 2 }
+  flightArc(here, here).forEach((p) => expect([p.lat, p.lng]).toEqual([1, 2]))
 })

@@ -11,9 +11,12 @@ const item = (
   address: null, visitMinutes: null, link: null, bookingRef: null,
 })
 
+const ATHENS = { lat: 37.9363, lng: 23.9465 }
+const LISBON = { lat: 38.77, lng: -9.1282 }
+
 const booking = (id: string, kind: Booking['kind'], title: string, start: [string, string], end: [string, string], extra: Partial<Booking>): Booking => ({
   id, kind, title, startDate: start[0], startTime: start[1], endDate: end[0], endTime: end[1],
-  from: null, to: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [], ...extra,
+  from: null, to: null, fromCoords: null, toCoords: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [], ...extra,
 })
 
 /** Stand-in data for the design review. Costs are invented. */
@@ -26,9 +29,9 @@ export const sampleTrip: Trip = {
   budget: null,
   ownerId: 'sample',
   bookings: [
-    booking('flight-out', 'flight', 'Athens to Lisbon', ['2027-05-12', '05:50'], ['2027-05-12', '08:20'], { cost: 14000, bookingRef: 'EXAMPLE' }),
+    booking('flight-out', 'flight', 'Athens to Lisbon', ['2027-05-12', '05:50'], ['2027-05-12', '08:20'], { from: 'Athens (ATH)', fromCoords: ATHENS, to: 'Lisbon (LIS)', toCoords: LISBON, cost: 14000, bookingRef: 'EXAMPLE' }),
     booking('hotel', 'stay', 'Guesthouse in Baixa', ['2027-05-12', '15:00'], ['2027-05-15', '11:00'], { coords: { lat: 38.7109, lng: -9.1383 }, address: 'Baixa, Lisbon, Portugal', cost: 31500 }),
-    booking('flight-home', 'flight', 'Lisbon to Athens', ['2027-05-15', '19:10'], ['2027-05-16', '01:05'], { cost: 12500 }),
+    booking('flight-home', 'flight', 'Lisbon to Athens', ['2027-05-15', '19:10'], ['2027-05-16', '01:05'], { from: 'Lisbon (LIS)', fromCoords: LISBON, to: 'Athens (ATH)', toCoords: ATHENS, cost: 12500 }),
   ],
   items: [
     item('castle', 0, 0, 'sight', 'São Jorge Castle', { lat: 38.7139, lng: -9.1335 }, { time: '10:00', cost: 3000, notes: 'Go early, before the queue builds' }),

@@ -68,6 +68,8 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
   const [drop, setDrop] = useState<DropSpot | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [removed, setRemoved] = useState<{ item: PlanItem; beforeId: string | null } | null>(null)
+  /** The map shows either the whole way there and back, or only the destination. */
+  const [journey, setJourney] = useState(true)
   const [booking, setBooking] = useState<OpenBooking | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const pointerY = useRef(0)
@@ -83,12 +85,16 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
     () => days.map((d) => formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')),
     [days],
   )
-  const near = useMemo(() => middle([...items, ...bookings]), [items, bookings])
+  const near = useMemo(
+    () => middle([...items, ...bookings]) ?? bookings.find((b) => b.toCoords)?.toCoords ?? null,
+    [items, bookings],
+  )
   // Shortening the trip can remove the chosen day.
   const safeTarget = target !== null && target < days.length ? target : null
 
   const select = useCallback((id: string) => {
     setSelectedId(id)
+    setJourney(false)
     const day = items.find((i) => i.id === id)?.dayIndex ?? null
     // Keep the overview unless a different day is in focus, which would hide the stop.
     setFocusedDay((current) => (current === null ? null : day))
@@ -107,6 +113,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
     const mode = item.dayIndex === null ? null : suggestMode(before?.coords ?? null, item.coords)
     editor.add({ ...item, travelMode: mode })
     setSelectedId(item.id)
+    setJourney(false)
     setFocusedDay((current) => (current === null ? null : item.dayIndex))
   }
 
@@ -192,7 +199,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
               onTarget={setTarget}
               near={near}
               onAdd={add}
-              onPin={() => { setPlacing(true); setView('map') }}
+              onPin={() => { setPlacing(true); setJourney(false); setView('map') }}
               inputRef={search}
             />
           )}
@@ -249,6 +256,8 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
         selectedId={selectedId}
         onSelect={select}
         onOpenBooking={openBooking}
+        journey={journey}
+        onJourney={setJourney}
         visible={view === 'map'}
         onPlace={placing ? place : undefined}
       />

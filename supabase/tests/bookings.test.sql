@@ -1,7 +1,7 @@
 -- Runs beside real local data, so checks made as the database owner are limited to these people.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(21);
 
 create function pg_temp.act_as(who uuid) returns void language plpgsql as $$
 begin
@@ -25,6 +25,9 @@ select throws_ok($$ insert into public.bookings (trip_id, kind, title, start_dat
 select throws_ok($$ insert into public.bookings (trip_id, kind, title, start_date, end_date) values (pg_temp.trip(), 'flight', 'X', '2027-05-10', '2027-05-09') $$, '23514', null, 'nothing ends before it starts');
 select throws_ok($$ update public.bookings set link = 'javascript:alert(1)' $$, '23514', null, 'only web links are accepted');
 select throws_ok($$ update public.bookings set trip_id = current_setting('test.other')::uuid $$, '42501', null, 'a booking cannot be moved to another trip');
+
+select lives_ok($$ update public.bookings set from_lat = 37.9, from_lng = 23.9, to_lat = 13.7, to_lng = 100.8 where kind = 'flight' $$, 'a member places both ends of a flight');
+select throws_ok($$ update public.bookings set to_lng = null where kind = 'flight' $$, '23514', null, 'half a position is refused');
 
 select lives_ok($$ insert into storage.objects (bucket_id, name) values ('trip-files', pg_temp.trip() || '/ticket.pdf') $$, 'a member uploads a file');
 select lives_ok($$ insert into public.booking_files (booking_id, trip_id, path, name, size) values ('00000000-0000-0000-0000-0000000000b2', pg_temp.trip(), pg_temp.trip() || '/ticket.pdf', 'Εισιτήριο.pdf', 1000) $$, 'and attaches it');
