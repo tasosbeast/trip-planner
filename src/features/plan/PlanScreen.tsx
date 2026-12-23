@@ -1,9 +1,20 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import {
+  closestCenter, DndContext, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors,
+  type CollisionDetection, type Over,
+} from '@dnd-kit/core'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, tripDays } from '../../lib/dates'
-import type { Trip } from '../../lib/types'
-import { DayLine } from './DayLine'
+import type { Coords, PlanItem, Trip } from '../../lib/types'
+import { Dialog } from '../../ui/Dialog'
+import { Toast } from '../../ui/Toast'
+import { AddPlace } from './AddPlace'
+import { DayLine, type DropData, type DropSpot, type Editing } from './DayLine'
+import type { PlanEditor } from './editor'
 import { itemsForDay } from './groupItems'
+import { ItemForm } from './ItemForm'
+import { newItem, suggestMode } from './planOps'
 import { TripMap } from './TripMap'
 
 const VIEWS = [
@@ -11,56 +22,223 @@ const VIEWS = [
   { id: 'map', label: 'Map' },
 ] as const
 
-export function PlanScreen({ trip, actions }: { trip: Trip; actions?: ReactNode }) {
+type Props = {
+  trip: Trip
+  actions?: ReactNode
+  editor?: PlanEditor
+}
+
+/** A stop under the pointer wins over the day around it. */
+const stopsFirst: CollisionDetection = (args) => {
+  const hits = pointerWithin(args)
+  const stop = hits.find(({ id }) => String(id).startsWith('stop:'))
+  return stop ? [stop] : hits.length ? hits : closestCenter(args)
+}
+
+function dropSpot(over: Over | null, pointerY: number): DropSpot | null {
+  const data = over?.data.current as DropData | undefined
+  if (!data) return null
+  if (!data.stop) return { day: data.day, beforeId: null }
+  // Measured on the stop itself: its list entry also holds the leg above it and any open details.
+  const target = data.stop.button.current?.getBoundingClientRect()
+  const isBelow = !!target && pointerY > target.top + target.height / 2
+  return { day: data.day, beforeId: isBelow ? data.stop.nextId : data.stop.id }
+}
+
+function middle(items: PlanItem[]): Coords | null {
+  const points = items.flatMap((i) => (i.coords ? [i.coords] : []))
+  if (points.length === 0) return null
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
+  return { lat: mean(points.map((p) => p.lat)), lng: mean(points.map((p) => p.lng)) }
+}
+
+export function PlanScreen({ trip, actions, editor }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusedDay, setFocusedDay] = useState<number | null>(null)
   const [view, setView] = useState<'plan' | 'map'>('plan')
-  const days = useMemo(() => tripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate])
-  const ideas = itemsForDay(trip.items, null)
+  const [target, setTarget] = useState<number | null>(null)
+  const [placing, setPlacing] = useState(false)
+  const [form, setForm] = useState<{ item: PlanItem; isNew: boolean } | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [drop, setDrop] = useState<DropSpot | null>(null)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const [removed, setRemoved] = useState<{ item: PlanItem; beforeId: string | null } | null>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const pointerY = useRef(0)
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    // A short hold, so swiping still scrolls the list.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  )
 
-  function select(id: string) {
+  const { items } = trip
+  const days = useMemo(() => tripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate])
+  const dayLabels = useMemo(
+    () => days.map((d) => formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')),
+    [days],
+  )
+  const near = useMemo(() => middle(items), [items])
+  // Shortening the trip can remove the chosen day.
+  const safeTarget = target !== null && target < days.length ? target : null
+
+  const select = useCallback((id: string) => {
     setSelectedId(id)
-    const day = trip.items.find((i) => i.id === id)?.dayIndex ?? null
+    const day = items.find((i) => i.id === id)?.dayIndex ?? null
     // Keep the overview unless a different day is in focus, which would hide the stop.
     setFocusedDay((current) => (current === null ? null : day))
+  }, [items])
+
+  function showDrop({ over }: { over: Over | null }) {
+    const next = dropSpot(over, pointerY.current)
+    setDrop((now) => (now?.day === next?.day && now?.beforeId === next?.beforeId ? now : next))
   }
+
+  function add(item: PlanItem) {
+    if (!editor) return
+    const before = itemsForDay(items, item.dayIndex).findLast((i) => i.coords)
+    const mode = item.dayIndex === null ? null : suggestMode(before?.coords ?? null, item.coords)
+    editor.add({ ...item, travelMode: mode })
+    setSelectedId(item.id)
+    setFocusedDay((current) => (current === null ? null : item.dayIndex))
+  }
+
+  function remove(id: string) {
+    const item = items.find((i) => i.id === id)
+    if (!editor || !item) return
+    const day = itemsForDay(items, item.dayIndex)
+    editor.remove(id)
+    setSelectedId(null)
+    setRemoved({ item, beforeId: day[day.indexOf(item) + 1]?.id ?? null })
+  }
+
+  function undoRemove() {
+    if (!editor || !removed) return
+    editor.add(removed.item)
+    if (removed.beforeId) editor.move(removed.item.id, removed.item.dayIndex, removed.beforeId)
+    setSelectedId(removed.item.id)
+    setRemoved(null)
+  }
+
+  const place = useCallback((coords: Coords) => {
+    setPlacing(false)
+    setForm({ item: newItem({ title: '', type: 'sight', coords, dayIndex: safeTarget }), isNew: true })
+  }, [safeTarget])
+
+  const editing: Editing | undefined = editor && {
+    editor,
+    days: dayLabels,
+    drop,
+    focusId,
+    onEdit: (id) => {
+      const item = items.find((i) => i.id === id)
+      if (item) setForm({ item, isNew: false })
+    },
+    onRemove: remove,
+    onAddTo: (day) => {
+      setTarget(day)
+      search.current?.focus()
+      search.current?.scrollIntoView?.({ block: 'center' })
+    },
+    onMoveTo: (id, day) => {
+      editor.move(id, day, null)
+      setFocusedDay((current) => (current === null ? null : day))
+      setFocusId(id)
+    },
+  }
+  const dragged = items.find((i) => i.id === dragId)
 
   return (
     <main className="plan-screen" data-view={view}>
-      <div className="plan-panel">
-        <header className="trip-header">
-          {actions && <div className="trip-actions">{actions}</div>}
-          <h1>{trip.name}</h1>
-          <p>
-            {formatDay(trip.startDate, { day: 'numeric', month: 'long' })} to{' '}
-            {formatDay(trip.endDate, { day: 'numeric', month: 'long', year: 'numeric' })}
-          </p>
-        </header>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={(args) => {
+          pointerY.current = args.pointerCoordinates?.y ?? 0
+          return stopsFirst(args)
+        }}
+        onDragStart={({ active }) => { setDragId(String(active.id)); setFocusId(null) }}
+        // Move reports the pointer, over reports a new target. Either can come last.
+        onDragMove={showDrop}
+        onDragOver={showDrop}
+        onDragCancel={() => { setDragId(null); setDrop(null) }}
+        onDragEnd={(event) => {
+          const spot = dropSpot(event.over, pointerY.current)
+          if (dragId && spot) editor?.move(dragId, spot.day, spot.beforeId)
+          setDragId(null)
+          setDrop(null)
+        }}
+      >
+        <div className="plan-panel">
+          <header className="trip-header">
+            {actions && <div className="trip-actions">{actions}</div>}
+            <h1>{trip.name}</h1>
+            <p>
+              {formatDay(trip.startDate, { day: 'numeric', month: 'long' })} to{' '}
+              {formatDay(trip.endDate, { day: 'numeric', month: 'long', year: 'numeric' })}
+            </p>
+          </header>
 
-        {days.map((date, index) => (
+          {editor && (
+            <AddPlace
+              days={dayLabels}
+              target={safeTarget}
+              onTarget={setTarget}
+              near={near}
+              onAdd={add}
+              onPin={() => { setPlacing(true); setView('map') }}
+              inputRef={search}
+            />
+          )}
+
+          {days.map((date, index) => (
+            <DayLine
+              key={date}
+              day={index}
+              title={dayLabels[index] ?? date}
+              color={dayColor(index)}
+              items={itemsForDay(items, index)}
+              currency={trip.currency}
+              focused={focusedDay === index}
+              onFocus={() => {
+                setFocusedDay(focusedDay === index ? null : index)
+                setTarget(index)
+              }}
+              selectedId={selectedId}
+              onSelect={select}
+              editing={editing}
+            />
+          ))}
+
           <DayLine
-            key={date}
-            title={formatDay(date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}
-            color={dayColor(index)}
-            items={itemsForDay(trip.items, index)}
+            day={null}
+            title="Ideas"
+            items={itemsForDay(items, null)}
             currency={trip.currency}
-            focused={focusedDay === index}
-            onFocus={() => setFocusedDay(focusedDay === index ? null : index)}
             selectedId={selectedId}
             onSelect={select}
+            editing={editing}
           />
-        ))}
+        </div>
+        {/* Outside the panel, whose blur would otherwise offset it from the pointer. */}
+        {createPortal(
+          <DragOverlay dropAnimation={null}>{dragged && <div className="drag-chip">{dragged.title}</div>}</DragOverlay>,
+          document.body,
+        )}
+      </DndContext>
 
-        <DayLine
-          title="Ideas"
-          items={ideas}
-          currency={trip.currency}
-          selectedId={selectedId}
-          onSelect={select}
-        />
-      </div>
-
-      <TripMap trip={trip} focusedDay={focusedDay} selectedId={selectedId} onSelect={select} visible={view === 'map'} />
+      <TripMap
+        trip={trip}
+        focusedDay={focusedDay}
+        selectedId={selectedId}
+        onSelect={select}
+        visible={view === 'map'}
+        onPlace={placing ? place : undefined}
+      />
+      {placing && (
+        <div className="placing-hint" role="status">
+          Click the map where it is
+          <button type="button" className="link" onClick={() => setPlacing(false)}>Cancel</button>
+        </div>
+      )}
 
       <div className="view-switch" role="group" aria-label="View">
         {VIEWS.map(({ id, label }) => (
@@ -69,6 +247,28 @@ export function PlanScreen({ trip, actions }: { trip: Trip; actions?: ReactNode 
           </button>
         ))}
       </div>
+
+      {form && editor && (
+        <Dialog label={form.isNew ? 'New stop' : 'Edit stop'} onClose={() => setForm(null)}>
+          <ItemForm
+            heading={form.isNew ? 'New stop' : 'Edit stop'}
+            item={form.item}
+            currency={trip.currency}
+            onCancel={() => setForm(null)}
+            onSave={(patch) => {
+              if (form.isNew) add({ ...form.item, ...patch })
+              else editor.update(form.item.id, patch)
+              setForm(null)
+            }}
+          />
+        </Dialog>
+      )}
+      {removed && (
+        <Toast onClose={() => setRemoved(null)}>
+          Removed {removed.item.title}
+          <button type="button" className="link" onClick={undoRemove}>Undo</button>
+        </Toast>
+      )}
     </main>
   )
 }

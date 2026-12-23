@@ -17,6 +17,10 @@ export type PlanItem = {
   /** How you get here from the previous stop. */
   travelMode: TravelMode | null
   coords: Coords | null
+  address: string | null
+  visitMinutes: number | null
+  link: string | null
+  bookingRef: string | null
   notes: string | null
   /** Integer minor units of the trip currency. */
   plannedCost: number | null

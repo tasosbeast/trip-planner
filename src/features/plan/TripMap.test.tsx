@@ -15,6 +15,6 @@ vi.mock('maplibre-gl', () => ({
 
 it('keeps the plan usable and explains when the map cannot start', () => {
   render(<PlanScreen trip={sampleTrip} />)
-  expect(screen.getByRole('status')).toHaveTextContent('The map could not load')
+  expect(screen.getByText(/The map could not load/)).toHaveAttribute('role', 'status')
   expect(screen.getByRole('button', { name: /São Jorge Castle/ })).toBeVisible()
 })

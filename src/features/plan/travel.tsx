@@ -2,7 +2,7 @@ import {
   Bike, Bus, CarFront, CarTaxiFront, Footprints, Plane, Ship, TrainFront, TrainFrontTunnel, TramFront,
   type LucideIcon,
 } from 'lucide-react'
-import type { TravelMode } from '../../lib/types'
+import type { Coords, TravelMode } from '../../lib/types'
 
 export const TRAVEL_LABELS: Record<TravelMode, string> = {
   walk: 'Walk', bike: 'Bike', metro: 'Metro', tram: 'Tram', bus: 'Bus',
@@ -17,4 +17,18 @@ const ICONS: Record<TravelMode, LucideIcon> = {
 export function TravelIcon({ mode }: { mode: TravelMode }) {
   const Icon = ICONS[mode]
   return <Icon size={16} strokeWidth={2.25} aria-hidden="true" />
+}
+
+const GOOGLE_MODES: Record<TravelMode, string | null> = {
+  walk: 'walking', bike: 'bicycling', metro: 'transit', tram: 'transit', bus: 'transit',
+  train: 'transit', car: 'driving', taxi: 'driving', ferry: 'transit', plane: null,
+}
+
+export function directionsUrl(from: Coords | null, to: Coords, mode: TravelMode | null): string {
+  const url = new URL('https://www.google.com/maps/dir/?api=1')
+  const googleMode = mode && GOOGLE_MODES[mode]
+  if (from) url.searchParams.set('origin', `${from.lat},${from.lng}`)
+  url.searchParams.set('destination', `${to.lat},${to.lng}`)
+  if (googleMode) url.searchParams.set('travelmode', googleMode)
+  return url.href
 }

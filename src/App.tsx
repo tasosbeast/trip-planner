@@ -1,14 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, useContext } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { AuthScreen } from './features/auth/AuthScreen'
 import { UserContext } from './features/auth/session'
-import { sampleTrip } from './features/plan/sampleTrip'
 import { TripsScreen } from './features/trips/TripsScreen'
 
 // The map library is large, so it loads only when a trip is opened.
-const PlanScreen = lazy(() => import('./features/plan/PlanScreen').then((m) => ({ default: m.PlanScreen })))
+const ExampleScreen = lazy(() => import('./features/plan/ExampleScreen').then((m) => ({ default: m.ExampleScreen })))
 const TripScreen = lazy(() => import('./features/trips/TripScreen').then((m) => ({ default: m.TripScreen })))
 
 const queryClient = new QueryClient()
@@ -31,7 +30,7 @@ function Screens() {
   const user = useContext(UserContext)
   return (
     <Routes>
-      <Route path="/example" element={<PlanScreen trip={sampleTrip} actions={<Link to="/" className="button quiet">Leave the example</Link>} />} />
+      <Route path="/example" element={<ExampleScreen />} />
       {user === undefined ? (
         <Route path="*" element={null} />
       ) : user === null ? (

@@ -6,4 +6,6 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5173', channel: 'msedge', trace: 'retain-on-failure' },
   webServer: { command: 'npm run dev', url: 'http://localhost:5173', reuseExistingServer: true },
   timeout: 30_000,
+  fullyParallel: true,
+  workers: 3,
 })

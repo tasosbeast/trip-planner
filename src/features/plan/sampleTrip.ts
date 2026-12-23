@@ -8,6 +8,7 @@ const item = (
 ): PlanItem => ({
   id, dayIndex, position, type, title, coords,
   time: time ?? null, notes: notes ?? null, plannedCost: cost ?? null, travelMode: by ?? null,
+  address: null, visitMinutes: null, link: null, bookingRef: null,
 })
 
 /** Stand-in data for the design review. Costs are invented. */

@@ -6,11 +6,13 @@ import type { TripInput } from './api'
 
 type Props = {
   trip?: TripSummary
+  /** The day of each planned stop, to say what a change of dates does to them. */
+  stopDays?: number[]
   onSave: (input: TripInput) => Promise<unknown>
   onCancel: () => void
 }
 
-export function TripForm({ trip, onSave, onCancel }: Props) {
+export function TripForm({ trip, stopDays = [], onSave, onCancel }: Props) {
   const [name, setName] = useState(trip?.name ?? '')
   const [startDate, setStartDate] = useState(trip?.startDate ?? '')
   const [endDate, setEndDate] = useState(trip?.endDate ?? '')
@@ -24,6 +26,10 @@ export function TripForm({ trip, onSave, onCancel }: Props) {
     const names = new Intl.DisplayNames('en', { type: 'currency' })
     return Intl.supportedValuesOf('currency').map((code) => ({ code, name: names.of(code) ?? code }))
   }, [])
+
+  const lastDay = startDate && endDate && endDate >= startDate ? daysBetween(startDate, endDate) : null
+  const cutOff = lastDay === null ? 0 : stopDays.filter((day) => day > lastDay).length
+  const moves = !!trip && !!startDate && startDate !== trip.startDate && stopDays.length > 0
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -67,6 +73,12 @@ export function TripForm({ trip, onSave, onCancel }: Props) {
           <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
         </label>
       </div>
+      {moves && <p className="form-note">The plan moves with the first day: day 1 stays day 1.</p>}
+      {cutOff > 0 && (
+        <p className="form-note" role="status">
+          {cutOff === 1 ? '1 stop is' : `${cutOff} stops are`} on days you are removing. {cutOff === 1 ? 'It moves' : 'They move'} to Ideas.
+        </p>
+      )}
       <div className="field-row">
         <label>
           Budget (optional)

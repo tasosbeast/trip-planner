@@ -6,9 +6,9 @@ import { formatDay, today, tripDays, tripStatus } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
 import { supabase } from '../../lib/supabase'
 import type { TripSummary } from '../../lib/types'
+import { Dialog } from '../../ui/Dialog'
 import { useUser } from '../auth/session'
 import { createTrip, listTrips } from './api'
-import { Dialog } from './Dialog'
 import { TripForm } from './TripForm'
 
 export function TripsScreen() {

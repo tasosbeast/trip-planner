@@ -2,11 +2,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { Trip } from '../../lib/types'
+import { Dialog } from '../../ui/Dialog'
+import { Toast } from '../../ui/Toast'
 import { useUser } from '../auth/session'
 import { PlanScreen } from '../plan/PlanScreen'
 import { deleteTrip, getTrip, updateTrip } from './api'
-import { Dialog } from './Dialog'
+import { listItems } from './itemsApi'
 import { TripForm } from './TripForm'
+import { useTripEditor } from './useTripEditor'
 
 export function TripScreen() {
   const { tripId = '' } = useParams()
@@ -15,19 +18,21 @@ export function TripScreen() {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState<'edit' | 'delete' | null>(null)
   const [deleteFailed, setDeleteFailed] = useState(false)
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['trip', user.id, tripId],
-    queryFn: () => getTrip(tripId),
-  })
-  // Stops are stored in the next build step.
-  const trip = useMemo<Trip | null>(() => (data ? { ...data, items: [] } : null), [data])
+  const itemsKey = useMemo(() => ['items', user.id, tripId], [user.id, tripId])
+  const { editor, failed, dismiss } = useTripEditor(tripId, itemsKey)
+  const summary = useQuery({ queryKey: ['trip', user.id, tripId], queryFn: () => getTrip(tripId) })
+  const items = useQuery({ queryKey: itemsKey, queryFn: () => listItems(tripId), enabled: !!summary.data })
+  const trip = useMemo<Trip | null>(
+    () => (summary.data && items.data ? { ...summary.data, items: items.data } : null),
+    [summary.data, items.data],
+  )
 
-  if (isPending) return <p className="page-message" role="status">Opening the trip</p>
-  if (isError) {
+  if (summary.isPending || (summary.data && items.isPending)) return <p className="page-message" role="status">Opening the trip</p>
+  if (!trip && (summary.isError || items.isError)) {
     return (
       <p className="page-message" role="alert">
         The trip could not load.{' '}
-        <button type="button" className="link" onClick={() => void refetch()}>Try again</button>
+        <button type="button" className="link" onClick={() => void queryClient.refetchQueries({ queryKey: summary.isError ? ['trip'] : ['items'] })}>Try again</button>
       </p>
     )
   }
@@ -55,6 +60,7 @@ export function TripScreen() {
     <>
       <PlanScreen
         trip={trip}
+        editor={editor}
         actions={
           <>
             <Link to="/" className="button quiet">Your trips</Link>
@@ -65,14 +71,17 @@ export function TripScreen() {
           </>
         }
       />
+      {failed && <Toast onClose={dismiss}>That change was not saved, so it was undone. Check your connection, then try again.</Toast>}
       {open === 'edit' && (
         <Dialog label="Edit trip" onClose={() => setOpen(null)}>
           <TripForm
             trip={trip}
+            stopDays={trip.items.flatMap((i) => (i.dayIndex === null ? [] : [i.dayIndex]))}
             onCancel={() => setOpen(null)}
             onSave={async (input) => {
               queryClient.setQueryData(['trip', user.id, tripId], await updateTrip(tripId, input))
               void queryClient.invalidateQueries({ queryKey: ['trips'] })
+              void queryClient.invalidateQueries({ queryKey: itemsKey })
               setOpen(null)
             }}
           />

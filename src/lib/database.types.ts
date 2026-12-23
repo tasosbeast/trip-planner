@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "profiles": {
+            "items": {
+                  Row: {
+                    "address": string | null,"booking_ref": string | null,"created_at": string,"day_index": number | null,"id": string,"lat": number | null,"link": string | null,"lng": number | null,"notes": string | null,"planned_cost": number | null,"position": number,"time": string | null,"title": string,"travel_mode": string | null,"trip_id": string,"type": string,"updated_at": string,"visit_minutes": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"booking_ref"?: string | null,"created_at"?: string,"day_index"?: number | null,"id"?: string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"planned_cost"?: number | null,"position": number,"time"?: string | null,"title": string,"travel_mode"?: string | null,"trip_id": string,"type": string,"updated_at"?: string,"visit_minutes"?: number | null
+                  }
+                  Update: {
+                    "address"?: string | null,"booking_ref"?: string | null,"created_at"?: string,"day_index"?: number | null,"id"?: string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"planned_cost"?: number | null,"position"?: number,"time"?: string | null,"title"?: string,"travel_mode"?: string | null,"trip_id"?: string,"type"?: string,"updated_at"?: string,"visit_minutes"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "items_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "country_code": string | null,"created_at": string,"display_name": string,"id": string
                   }
@@ -89,7 +109,10 @@ isOneToOne: false
         to: "trips"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"move_item":
+{ Args: { "before_item": string,"item": string,"to_day": number }; Returns: undefined
+                           }
           }
           Enums: {
             [_ in never]: never

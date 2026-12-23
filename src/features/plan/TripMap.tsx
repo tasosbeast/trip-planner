@@ -25,6 +25,8 @@ type Props = {
   onSelect: (id: string) => void
   /** On a phone the map starts hidden and must be measured again when shown. */
   visible: boolean
+  /** While set, the next click on the map reports where it was. */
+  onPlace?: ((coords: Coords) => void) | undefined
 }
 
 type Leg = { id: string; day: number; from: Coords; to: Coords; mode: TravelMode | null }
@@ -55,7 +57,7 @@ function addDayLayers(map: MapLibreMap) {
   map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
 
-export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Props) {
+export function TripMap({ trip, focusedDay, selectedId, onSelect, visible, onPlace }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const focusedPin = useRef<string | null>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
@@ -63,6 +65,10 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Pro
   const [failed, setFailed] = useState(false)
   const [badges, setBadges] = useState<Badge[]>([])
   const legs = useMemo(() => tripLegs(trip), [trip])
+  // Changes only when places do, so editing a note does not move the map.
+  const area = JSON.stringify(
+    located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)).map((i) => [i.coords.lng, i.coords.lat]).sort(),
+  )
 
   useEffect(() => {
     if (!container.current) return
@@ -206,9 +212,9 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Pro
   useEffect(() => {
     if (!map) return
     map.resize()
-    const shown = located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay))
-    if (shown.length === 0) return
-    const bounds = shown.reduce((b, i) => b.extend(i.coords), new LngLatBounds())
+    const points = JSON.parse(area) as [number, number][]
+    if (points.length === 0) return
+    const bounds = points.reduce((b, point) => b.extend(point), new LngLatBounds())
     // On wide screens the plan floats over the left of the map.
     const panel = document.querySelector('.plan-panel')?.getBoundingClientRect()
     const wide = window.matchMedia('(min-width: 48rem)').matches
@@ -218,13 +224,28 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Pro
       pitch: focusedDay === null ? 0 : 45,
       duration: reducedMotion() || !ready ? 0 : 900,
     })
-  }, [map, ready, trip, focusedDay, visible])
+  }, [map, ready, area, focusedDay, visible])
 
   useEffect(() => {
-    if (!map || !selectedId) return
+    // A move already under way is bringing the changed places into view.
+    if (!map || !selectedId || map.isMoving()) return
     const coords = trip.items.find((i) => i.id === selectedId)?.coords
     if (coords && !map.getBounds().contains(coords)) map.easeTo({ center: coords })
   }, [map, trip, selectedId])
+
+  useEffect(() => {
+    if (!map || !onPlace) return
+    const canvas = map.getCanvas()
+    canvas.style.cursor = 'crosshair'
+    const click = map.on('click', ({ lngLat }) => {
+      const { lat, lng } = lngLat.wrap()
+      onPlace({ lat, lng })
+    })
+    return () => {
+      canvas.style.cursor = ''
+      click.unsubscribe()
+    }
+  }, [map, onPlace])
 
   return (
     <div className="trip-map">
