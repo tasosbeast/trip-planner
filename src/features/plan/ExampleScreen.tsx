@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import type { Booking, PlanItem } from '../../lib/types'
+import type { Booking, PlanItem, SkippedMeal } from '../../lib/types'
 import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import type { PlanEditor } from './editor'
@@ -12,12 +12,17 @@ import { sampleTrip } from './sampleTrip'
 export function ExampleScreen() {
   const [items, setItems] = useState<PlanItem[]>(sampleTrip.items)
   const [bookings, setBookings] = useState<Booking[]>(sampleTrip.bookings)
-  const trip = useMemo(() => ({ ...sampleTrip, items, bookings }), [items, bookings])
+  const [skippedMeals, setSkippedMeals] = useState<SkippedMeal[]>([])
+  const trip = useMemo(() => ({ ...sampleTrip, items, bookings, skippedMeals }), [items, bookings, skippedMeals])
   const editor = useMemo<PlanEditor>(() => ({
     add: (item) => setItems((now) => addItem(now, item)),
     update: (id, patch) => setItems((now) => updateItem(now, id, patch)),
     remove: (id) => setItems((now) => removeItem(now, id)),
     move: (id, day, beforeId) => setItems((now) => moveItem(now, id, day, beforeId)),
+    skipMeal: (dayIndex, meal, skipped) => setSkippedMeals((now) => {
+      const others = now.filter((m) => m.dayIndex !== dayIndex || m.meal !== meal)
+      return skipped ? [...others, { dayIndex, meal }] : others
+    }),
   }), [])
   const bookingEditor = useMemo<BookingEditor>(() => ({
     save: (booking, _isNew, { add, remove }) => {

@@ -79,6 +79,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"skipped_meals": {
+                  Row: {
+                    "day_index": number,"meal": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day_index": number,"meal": string,"trip_id": string
+                  }
+                  Update: {
+                    "day_index"?: number,"meal"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "skipped_meals_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trip_members": {
                   Row: {
                     "joined_at": string,"left_at": string | null,"role": string,"trip_id": string,"user_id": string

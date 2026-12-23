@@ -71,6 +71,9 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 ### Meal reminders
 - Each day checks for a food stop around lunch (12:00 to 15:30) and dinner (19:00 to 22:30). A food stop with no time counts for the first empty meal.
 - If one is missing, the day shows a gentle prompt in the right place on its line, with "Find a place nearby". A meal can be dismissed ("not needed").
+- Days without stops stay quiet, and so do meals that fall before you land, during a journey or after you leave, going by the times on tickets.
+- "Find a place nearby" offers food places from Ideas and restaurants and cafes within about 1 km, nearest first, with a link to reviews. The chosen place is added at 13:30 or 20:00, in its place on the line.
+- The nearby search sends the stop's position rounded to about 100 m, and nothing else.
 
 ## Technical approach
 

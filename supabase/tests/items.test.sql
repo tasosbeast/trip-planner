@@ -1,7 +1,7 @@
 -- Runs beside real local data, so checks made as the database owner are limited to these people.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(23);
 
 create function pg_temp.act_as(who uuid) returns void language plpgsql as $$
 begin
@@ -59,6 +59,20 @@ select is_empty($$ delete from public.items returning id $$, 'an outsider cannot
 
 select set_config('request.jwt.claims', '', true), set_config('role', 'anon', true);
 select throws_ok($$ select id from public.items $$, '42501', null, 'a visitor cannot read stops');
+
+reset role;
+select set_config('request.jwt.claims', '', true);
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000003a', 'meals-owner@example.test'),
+  ('00000000-0000-0000-0000-00000000003b', 'meals-outsider@example.test');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000003a","role":"authenticated"}', true), set_config('role', 'authenticated', true);
+select set_config('test.meals_trip', (public.create_trip('Meals', '2027-05-10', '2027-05-12', 'EUR')).id::text, true);
+select lives_ok($$ insert into public.skipped_meals values (current_setting('test.meals_trip')::uuid, 0, 'lunch') $$, 'a member skips a meal');
+select throws_ok($$ insert into public.skipped_meals values (current_setting('test.meals_trip')::uuid, 0, 'tea') $$, '23514', null, 'only lunch and dinner are meals');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000003b","role":"authenticated"}', true);
+select is_empty($$ select meal from public.skipped_meals $$, 'an outsider sees no skipped meals');
+select throws_ok($$ insert into public.skipped_meals values (current_setting('test.meals_trip')::uuid, 1, 'lunch') $$, '42501', null, 'an outsider cannot skip meals');
+reset role;
 
 select * from finish();
 rollback;

@@ -28,6 +28,7 @@ export const sampleTrip: Trip = {
   currency: 'EUR',
   budget: null,
   ownerId: 'sample',
+  skippedMeals: [],
   bookings: [
     booking('flight-out', 'flight', 'Athens to Lisbon', ['2027-05-12', '05:50'], ['2027-05-12', '08:20'], { from: 'Athens (ATH)', fromCoords: ATHENS, to: 'Lisbon (LIS)', toCoords: LISBON, cost: 14000, bookingRef: 'EXAMPLE' }),
     booking('hotel', 'stay', 'Guesthouse in Baixa', ['2027-05-12', '15:00'], ['2027-05-15', '11:00'], { coords: { lat: 38.7109, lng: -9.1383 }, address: 'Baixa, Lisbon, Portugal', cost: 31500 }),

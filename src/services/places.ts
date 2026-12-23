@@ -42,6 +42,18 @@ export function parsePlaces(json: unknown): Place[] {
   })
 }
 
+/** Restaurants and cafes within about a kilometre. */
+export async function nearbyFood(at: Coords, signal: AbortSignal): Promise<Place[]> {
+  const url = new URL('https://photon.komoot.io/reverse')
+  url.search = new URLSearchParams([
+    ['lat', String(at.lat)], ['lon', String(at.lng)], ['radius', '1'], ['limit', '12'], ['lang', 'en'],
+    ['osm_tag', 'amenity:restaurant'], ['osm_tag', 'amenity:cafe'],
+  ]).toString()
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error(`Nearby search failed: ${response.status}`)
+  return parsePlaces(await response.json())
+}
+
 /** Searches OpenStreetMap through Photon, preferring places near the trip. */
 export async function searchPlaces(query: string, near: Coords | null, signal: AbortSignal): Promise<Place[]> {
   const url = new URL('https://photon.komoot.io/api/')

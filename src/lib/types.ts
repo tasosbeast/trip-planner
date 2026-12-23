@@ -68,4 +68,7 @@ export type Booking = {
   files: BookingFile[]
 }
 
-export type Trip = TripSummary & { items: PlanItem[]; bookings: Booking[] }
+export type Meal = 'lunch' | 'dinner'
+export type SkippedMeal = { dayIndex: number; meal: Meal }
+
+export type Trip = TripSummary & { items: PlanItem[]; bookings: Booking[]; skippedMeals: SkippedMeal[] }

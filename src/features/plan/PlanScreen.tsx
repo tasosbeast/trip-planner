@@ -10,7 +10,7 @@ import { bookingsOnDay, newBooking } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, tripDays } from '../../lib/dates'
-import type { Coords, PlanItem, Trip } from '../../lib/types'
+import type { Coords, Meal, PlanItem, Trip } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
 import { AddPlace } from './AddPlace'
@@ -18,6 +18,8 @@ import { DayLine, type DropData, type DropSpot, type Editing } from './DayLine'
 import type { PlanEditor } from './editor'
 import { itemsForDay } from './groupItems'
 import { ItemForm } from './ItemForm'
+import { MealFinder, type FoodChoice } from './MealFinder'
+import { MEALS, missingMeals, type MissingMeal } from './meals'
 import { newItem, suggestMode } from './planOps'
 import { TripMap } from './TripMap'
 
@@ -71,6 +73,8 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
   /** The map shows either the whole way there and back, or only the destination. */
   const [journey, setJourney] = useState(true)
   const [booking, setBooking] = useState<OpenBooking | null>(null)
+  const [finding, setFinding] = useState<(MissingMeal & { day: number }) | null>(null)
+  const [skipped, setSkipped] = useState<{ day: number; meal: Meal } | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const pointerY = useRef(0)
   const sensors = useSensors(
@@ -117,6 +121,39 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
     setFocusedDay((current) => (current === null ? null : item.dayIndex))
   }
 
+  /** The nearest located stop around a meal, or where you sleep that night. */
+  function aroundMeal({ day, beforeId }: { day: number; beforeId: string | null }) {
+    const stops = itemsForDay(items, day)
+    const at = beforeId === null ? stops.length : stops.findIndex((i) => i.id === beforeId)
+    const place = stops.slice(0, at).findLast((i) => i.coords) ?? stops.slice(at).find((i) => i.coords)
+      ?? bookingsOnDay(bookings, days[day] ?? '').find((b) => b.booking.coords)?.booking
+    return place?.coords ? { title: place.title, coords: place.coords } : null
+  }
+
+  function placeMeal(save: (travelMode: PlanItem['travelMode'], time: string) => string, coords: Coords | null) {
+    if (!editor || !finding) return
+    const { day, beforeId, meal } = finding
+    const stops = itemsForDay(items, day)
+    const before = stops.slice(0, beforeId === null ? undefined : stops.findIndex((i) => i.id === beforeId)).findLast((i) => i.coords)
+    const id = save(suggestMode(before?.coords ?? null, coords), MEALS[meal].time)
+    editor.move(id, day, beforeId)
+    setSelectedId(id)
+    setJourney(false)
+    setFocusedDay((current) => (current === null ? null : day))
+    setFinding(null)
+  }
+
+  const addMeal = ({ title, address, coords }: FoodChoice) => placeMeal((travelMode, time) => {
+    const item = newItem({ title, address, coords, type: 'food', dayIndex: finding?.day ?? null, travelMode, time })
+    editor?.add(item)
+    return item.id
+  }, coords)
+
+  const moveIdea = (id: string) => placeMeal((travelMode, time) => {
+    editor?.update(id, { travelMode, time })
+    return id
+  }, items.find((i) => i.id === id)?.coords ?? null)
+
   function remove(id: string) {
     const item = items.find((i) => i.id === id)
     if (!editor || !item) return
@@ -149,6 +186,11 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
       if (item) setForm({ item, isNew: false })
     },
     onRemove: remove,
+    onFindMeal: (day, missing) => setFinding({ day, ...missing }),
+    onSkipMeal: (day, meal) => {
+      editor.skipMeal(day, meal, true)
+      setSkipped({ day, meal })
+    },
     onAddTo: (day) => {
       setTarget(day)
       search.current?.focus()
@@ -220,6 +262,10 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
               items={itemsForDay(items, index)}
               bookings={bookingsOnDay(bookings, date)}
               onOpenBooking={openBooking}
+              meals={missingMeals({
+                date, tripStart: trip.startDate, tripEnd: trip.endDate, items: itemsForDay(items, index), bookings,
+                skipped: trip.skippedMeals.flatMap((m) => (m.dayIndex === index ? [m.meal] : [])),
+              })}
               currency={trip.currency}
               focused={focusedDay === index}
               onFocus={() => {
@@ -292,6 +338,26 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
         </Dialog>
       )}
       <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} editor={bookingEditor} />
+      {finding && editor && (
+        <Dialog label={`Find a place for ${finding.meal}`} onClose={() => setFinding(null)}>
+          <MealFinder
+            meal={finding.meal}
+            dayTitle={dayLabels[finding.day] ?? ''}
+            near={aroundMeal(finding)}
+            ideas={itemsForDay(items, null).filter((i) => i.type === 'food')}
+            time={MEALS[finding.meal].time}
+            onAdd={addMeal}
+            onUseIdea={moveIdea}
+            onClose={() => setFinding(null)}
+          />
+        </Dialog>
+      )}
+      {skipped && (
+        <Toast key={`${skipped.day}${skipped.meal}`} onClose={() => setSkipped(null)}>
+          No more reminders for {skipped.meal} on {dayLabels[skipped.day]}
+          <button type="button" className="link" onClick={() => { editor?.skipMeal(skipped.day, skipped.meal, false); setSkipped(null) }}>Undo</button>
+        </Toast>
+      )}
       {removed && (
         <Toast onClose={() => setRemoved(null)}>
           Removed {removed.item.title}

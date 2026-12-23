@@ -49,7 +49,7 @@ export function useTripEditor(tripId: string, queryKey: readonly unknown[]) {
     },
   })
 
-  const editor = useMemo<PlanEditor>(() => ({
+  const editor = useMemo<Omit<PlanEditor, 'skipMeal'>>(() => ({
     add: (item) => mutate({ apply: (i) => addItem(i, item), save: () => insertItem(tripId, item) }),
     update: (id, patch) => mutate({ apply: (i) => updateItem(i, id, patch), save: () => saveItem(id, patch) }),
     remove: (id) => mutate({ apply: (i) => removeItem(i, id), save: () => deleteItem(id) }),

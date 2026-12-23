@@ -1,12 +1,14 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
+import { Fragment, useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
 import { DayBookings } from '../bookings/BookingList'
 import type { DayBooking } from '../bookings/bookingOps'
 import { formatKm, gapHeight, legs } from '../../lib/geo'
 import { formatMoney } from '../../lib/money'
 import { formatMinutes, travelMinutes } from '../../lib/travelTime'
-import type { Coords, PlanItem, TravelMode } from '../../lib/types'
+import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { PlanEditor } from './editor'
+import { MealPrompt } from './MealPrompt'
+import type { MissingMeal } from './meals'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
 
 export type DropSpot = { day: number | null; beforeId: string | null }
@@ -28,6 +30,8 @@ export type Editing = {
   onRemove: (id: string) => void
   onAddTo: (day: number | null) => void
   onMoveTo: (id: string, day: number | null) => void
+  onFindMeal: (day: number, missing: MissingMeal) => void
+  onSkipMeal: (day: number, meal: Meal) => void
 }
 
 type Props = {
@@ -37,6 +41,8 @@ type Props = {
   items: PlanItem[]
   /** Stays and tickets on this date. */
   bookings?: DayBooking[]
+  /** Meals with no place yet. */
+  meals?: MissingMeal[]
   onOpenBooking?: (id: string) => void
   currency: string
   color?: string
@@ -47,7 +53,7 @@ type Props = {
   editing?: Editing | undefined
 }
 
-export function DayLine({ day, title, items, bookings = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
+export function DayLine({ day, title, items, bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
   const headingId = useId()
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = legs(items)
@@ -59,6 +65,18 @@ export function DayLine({ day, title, items, bookings = [], onOpenBooking = () =
   // A total that skipped a leg would look shorter than the day really is.
   const travel = times.every((t) => t !== null) ? times.reduce<number>((sum, t) => sum + (t ?? 0), 0) : 0
   const cost = items.reduce((sum, i) => sum + (i.plannedCost ?? 0), 0)
+  const prompts = (beforeId: string | null) =>
+    editing && day !== null
+      ? meals.filter((m) => m.beforeId === beforeId).map((missing) => (
+          <MealPrompt
+            key={missing.meal}
+            meal={missing.meal}
+            dayTitle={title}
+            onFind={() => editing.onFindMeal(day, missing)}
+            onSkip={() => editing.onSkipMeal(day, missing.meal)}
+          />
+        ))
+      : []
   const drop = editing?.drop?.day === day ? editing.drop : null
 
   return (
@@ -85,8 +103,11 @@ export function DayLine({ day, title, items, bookings = [], onOpenBooking = () =
       {items.length > 0 && (
         <ol className="stops">
           {items.map((item, index) => (
+            <Fragment key={item.id}>
+            {prompts(item.id).map((prompt) => (
+              <li key={prompt.key} className={`meal-gap${index > 0 ? (item.travelMode === 'walk' ? ' on-line is-walk' : ' on-line') : ''}`}>{prompt}</li>
+            ))}
             <Stop
-              key={item.id}
               item={item}
               index={index}
               km={distances[index] ?? null}
@@ -101,12 +122,14 @@ export function DayLine({ day, title, items, bookings = [], onOpenBooking = () =
               editing={editing}
               isDropSpot={drop?.beforeId === item.id}
             />
+            </Fragment>
           ))}
         </ol>
       )}
       {items.length === 0 && (
         <p className="empty">{color ? 'Nothing planned yet' : 'Places you like but have not given a day'}</p>
       )}
+      {items.length > 0 && prompts(null)}
       {editing && (
         <button type="button" className="add-stop" aria-label={`Add a stop to ${title}`} onClick={() => editing.onAddTo(day)}>
           Add a stop

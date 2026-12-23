@@ -1,4 +1,4 @@
-import type { PlanItem } from '../../lib/types'
+import type { Meal, PlanItem } from '../../lib/types'
 
 export type ItemPatch = Partial<Omit<PlanItem, 'id' | 'dayIndex' | 'position'>>
 
@@ -8,4 +8,5 @@ export type PlanEditor = {
   update: (id: string, patch: ItemPatch) => void
   remove: (id: string) => void
   move: (id: string, toDay: number | null, beforeId: string | null) => void
+  skipMeal: (day: number, meal: Meal, skipped: boolean) => void
 }

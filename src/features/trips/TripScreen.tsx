@@ -9,6 +9,7 @@ import { PlanScreen } from '../plan/PlanScreen'
 import { deleteTrip, getTrip, updateTrip } from './api'
 import { bookingEditor, listBookings } from './bookingsApi'
 import { listItems } from './itemsApi'
+import { useSkippedMeals } from './mealsApi'
 import { TripForm } from './TripForm'
 import { useTripEditor } from './useTripEditor'
 
@@ -20,7 +21,7 @@ export function TripScreen() {
   const [open, setOpen] = useState<'edit' | 'delete' | null>(null)
   const [deleteFailed, setDeleteFailed] = useState(false)
   const itemsKey = useMemo(() => ['items', user.id, tripId], [user.id, tripId])
-  const { editor, failed, dismiss } = useTripEditor(tripId, itemsKey)
+  const { editor: stopEditor, failed, dismiss } = useTripEditor(tripId, itemsKey)
   const summary = useQuery({ queryKey: ['trip', user.id, tripId], queryFn: () => getTrip(tripId) })
   const items = useQuery({ queryKey: itemsKey, queryFn: () => listItems(tripId), enabled: !!summary.data })
   const bookingsKey = useMemo(() => ['bookings', user.id, tripId], [user.id, tripId])
@@ -29,12 +30,15 @@ export function TripScreen() {
     () => bookingEditor(tripId, () => queryClient.invalidateQueries({ queryKey: bookingsKey })),
     [tripId, queryClient, bookingsKey],
   )
+  const meals = useSkippedMeals(user.id, tripId, !!summary.data)
+  const { skippedMeals, skipMeal } = meals
+  const editor = useMemo(() => ({ ...stopEditor, skipMeal }), [stopEditor, skipMeal])
   const trip = useMemo<Trip | null>(
-    () => (summary.data && items.data && bookings.data ? { ...summary.data, items: items.data, bookings: bookings.data } : null),
-    [summary.data, items.data, bookings.data],
+    () => (summary.data && items.data && bookings.data ? { ...summary.data, items: items.data, bookings: bookings.data, skippedMeals: skippedMeals ?? [] } : null),
+    [summary.data, items.data, bookings.data, skippedMeals],
   )
 
-  if (summary.isPending || (summary.data && (items.isPending || bookings.isPending))) return <p className="page-message" role="status">Opening the trip</p>
+  if (summary.isPending || (summary.data && (items.isPending || bookings.isPending || meals.isLoading))) return <p className="page-message" role="status">Opening the trip</p>
   if (!trip && (summary.isError || items.isError || bookings.isError)) {
     return (
       <p className="page-message" role="alert">
@@ -79,7 +83,7 @@ export function TripScreen() {
           </>
         }
       />
-      {failed && <Toast onClose={dismiss}>That change was not saved, so it was undone. Check your connection, then try again.</Toast>}
+      {(failed || meals.failed) && <Toast onClose={() => { dismiss(); meals.dismiss() }}>That change was not saved, so it was undone. Check your connection, then try again.</Toast>}
       {open === 'edit' && (
         <Dialog label="Edit trip" onClose={() => setOpen(null)}>
           <TripForm
