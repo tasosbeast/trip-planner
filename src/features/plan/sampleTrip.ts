@@ -1,0 +1,39 @@
+import type { Coords, ItemType, PlanItem, Trip } from '../../lib/types'
+
+type Extra = { time?: string; notes?: string; cost?: number }
+
+const item = (
+  id: string, dayIndex: number | null, position: number, type: ItemType,
+  title: string, coords: Coords | null, { time, notes, cost }: Extra = {},
+): PlanItem => ({
+  id, dayIndex, position, type, title, coords,
+  time: time ?? null, notes: notes ?? null, plannedCost: cost ?? null,
+})
+
+/** Stand-in data for the design review. Costs are invented. */
+export const sampleTrip: Trip = {
+  id: 'sample',
+  name: 'Lisbon in May',
+  startDate: '2027-05-12',
+  endDate: '2027-05-15',
+  currency: 'EUR',
+  items: [
+    item('castle', 0, 0, 'sight', 'São Jorge Castle', { lat: 38.7139, lng: -9.1335 }, { time: '10:00', cost: 3000, notes: 'Go early, before the queue builds' }),
+    item('graca', 0, 1, 'sight', 'Miradouro da Graça', { lat: 38.7163, lng: -9.1316 }),
+    item('alfama', 0, 2, 'food', 'Lunch in Alfama', { lat: 38.7115, lng: -9.13 }, { time: '13:30', cost: 4500 }),
+    item('comercio', 0, 3, 'sight', 'Praça do Comércio', { lat: 38.7075, lng: -9.1364 }),
+    item('jeronimos', 1, 0, 'sight', 'Jerónimos Monastery', { lat: 38.6979, lng: -9.2068 }, { time: '09:30', cost: 3600 }),
+    item('pasteis', 1, 1, 'food', 'Pastéis de Belém', { lat: 38.6975, lng: -9.2033 }, { cost: 1200 }),
+    item('tower', 1, 2, 'sight', 'Belém Tower', { lat: 38.6916, lng: -9.216 }),
+    item('maat', 1, 3, 'sight', 'MAAT museum', { lat: 38.6959, lng: -9.1949 }, { time: '16:00', cost: 2200 }),
+    item('rossio', 2, 0, 'transport', 'Train from Rossio', { lat: 38.7143, lng: -9.1407 }, { time: '08:40', cost: 1000 }),
+    item('pena', 2, 1, 'sight', 'Pena Palace', { lat: 38.7876, lng: -9.3906 }, { time: '10:30', cost: 4000, notes: 'Timed entry' }),
+    item('regaleira', 2, 2, 'sight', 'Quinta da Regaleira', { lat: 38.7963, lng: -9.396 }, { cost: 3000 }),
+    item('roca', 2, 3, 'sight', 'Cabo da Roca at sunset', { lat: 38.7804, lng: -9.4989 }),
+    item('gulbenkian', 3, 0, 'sight', 'Gulbenkian Museum', { lat: 38.7372, lng: -9.1545 }, { time: '10:00', cost: 2800 }),
+    item('timeout', 3, 1, 'food', 'Time Out Market', { lat: 38.707, lng: -9.146 }, { cost: 4000 }),
+    item('oceanario', null, 0, 'sight', 'Oceanário', { lat: 38.7635, lng: -9.0937 }, { notes: 'If it rains' }),
+    item('lx', null, 1, 'other', 'LX Factory', { lat: 38.7035, lng: -9.1788 }),
+    item('fado', null, 2, 'other', 'A fado night somewhere', null),
+  ],
+}

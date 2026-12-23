@@ -1,0 +1,16 @@
+const DAY_MS = 86_400_000
+
+/** Every date from start to end, inclusive. UTC maths, so clock changes cannot shift a day. */
+export function tripDays(start: string, end: string): string[] {
+  const first = Date.parse(`${start}T00:00:00Z`)
+  const count = Math.round((Date.parse(`${end}T00:00:00Z`) - first) / DAY_MS) + 1
+  return Array.from({ length: Math.max(count, 0) }, (_, i) =>
+    new Date(first + i * DAY_MS).toISOString().slice(0, 10),
+  )
+}
+
+export function formatDay(date: string, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  )
+}

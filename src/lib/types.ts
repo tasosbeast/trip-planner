@@ -1,0 +1,28 @@
+export type Coords = { lat: number; lng: number }
+
+export type ItemType = 'sight' | 'food' | 'stay' | 'transport' | 'other'
+
+export type PlanItem = {
+  id: string
+  type: ItemType
+  title: string
+  /** Days from the trip start; null means it is still an idea. */
+  dayIndex: number | null
+  position: number
+  /** Local time at the destination, HH:MM. */
+  time: string | null
+  coords: Coords | null
+  notes: string | null
+  /** Integer minor units of the trip currency. */
+  plannedCost: number | null
+}
+
+export type Trip = {
+  id: string
+  name: string
+  /** YYYY-MM-DD */
+  startDate: string
+  endDate: string
+  currency: string
+  items: PlanItem[]
+}

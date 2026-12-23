@@ -1,0 +1,115 @@
+# Trip planner: design and build plan
+
+## Context
+
+You want an app for planning trips and holidays visually. Today, planning information is scattered, routes are hard to judge, trip cost is unclear, and there is no view of holidays across the year. The project folder is empty, so this is a new build.
+
+**Success:** you and your travel companions open one trip on a computer or phone, see each day on a map, find every booking there, know the cost and who owes whom, and see how trips fit your year.
+
+### What you decided
+- Main screen: map + day-by-day plan
+- Several people edit the same trip
+- Computer and phone matter equally
+- Web app + Supabase, chosen over an offline-first app (complex sync) and a phone app + website (two interfaces)
+- Free OpenStreetMap-based maps, chosen over Google Maps (richer, but needs a payment card)
+- Budget with totals and who owes whom
+- Year view with trips, leave days and public holidays
+
+### My calls: please check these
+- **Sign-in is email + password, and invites are links you send yourself.** Supabase's built-in email only reaches project team members. Consequence: no "forgot password" email until an email service is added.
+- **One currency per trip.** Foreign costs are entered already converted.
+- **Everyone in a trip can edit it.** Only the owner can delete it, manage invites or remove people.
+- **Route lines are straight**, with approximate distances. An "Open directions" link gives the real route.
+- **Offline is read-only:** previously opened trips stay readable, but map tiles and attachments may not load.
+- **Simultaneous edits to the same item:** the last save wins.
+- **Leave days are private** to each person.
+
+### Not in this version
+Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, chat, splitting costs with people who have no account.
+
+## What you'll see
+
+1. **Trips:** cards with cover, dates, countdown and people. Create a trip or join by link.
+2. **Trip > Plan:** days on the left, map on the right. On a phone, a Plan/Map switch.
+   - Search for a place or click the map, then add it to a day or to Ideas.
+   - Drag to reorder or move between days; a "Move to" menu does the same for touch and keyboard.
+   - Numbered pins and lines use the day's colour. Selecting a stop highlights its pin, and vice versa.
+   - Each day shows its approximate distance and planned cost.
+   - Item types: sight, food, stay, transport, other. Fields: time, notes, link, booking reference, planned cost, files. Stays can span nights; transport has a start and an end.
+3. **Trip > Budget:** budget against planned and actual spending, by category and day. Record who paid and how it is split (equal or custom), with suggested settle-up payments.
+4. **Trip > People:** members, create/copy/revoke invite link.
+5. **Year:** 12 months with trip bars, leave days, public holidays and remaining allowance. Country and allowance are set in Settings.
+
+## Technical approach
+
+**Stack:** Vite, React, TypeScript, React Router, TanStack Query, Supabase JS, MapLibre GL, dnd-kit, date-fns, vite-plugin-pwa. Tests: Vitest, Testing Library, pgTAP, Playwright. Node 24 and Docker are already installed; run the Supabase CLI through `npx`. Check current library docs when installing.
+
+**External services**
+- Map: OpenFreeMap (no key; keep attribution visible)
+- Search: Photon (no key; fair use). Debounce 350 ms, minimum 3 characters, cancel stale requests, cache results. On failure, still allow dropping a pin.
+- Holidays: Nager.Date `/api/v4/Holidays/{country}/{year}`. Cache results; if unavailable, show the year view without them.
+- Only search text and approximate map position go to Photon, never trip or user details.
+
+**Structure**
+```
+supabase/migrations/    tables, access rules, functions
+supabase/tests/         access-rule tests
+src/lib/                supabase client, money, dates, geo, settle-up
+src/services/           places.ts, holidays.ts
+src/features/           auth, trips, plan, map, budget, people, year, settings
+e2e/                    browser tests
+```
+
+**Data**
+
+| Table | Main contents |
+|---|---|
+| `profiles` | display name, country code |
+| `trips` | name, start/end date, currency, budget, cover path, owner, `updated_at` |
+| `trip_members` | trip, user, role (owner/editor), `left_at` |
+| `trip_invites` | trip, hashed token, expiry (14 days), revoked flag |
+| `items` | trip, type, title, `day_index` (null = Ideas), `end_day_index`, position, time, place, destination, notes, link, booking ref, planned cost |
+| `attachments` | item, storage path, filename |
+| `expenses`, `expense_splits` | payer, amount, category, date, optional item; each person's share |
+| `settlements` | from, to, amount, date |
+| `leave_days`, `leave_allowances` | user, date, full/half day; user, year, days |
+
+**Rules that matter**
+- Store money as integer minor units, respecting each currency's decimals. Splits must sum exactly; assign rounding remainders deterministically.
+- Store calendar dates as date-only values, never timestamps.
+- `day_index` is relative to the start, so moving a trip moves its plan. If shortening it cuts days off, warn first, then move those items to Ideas.
+- Row-level security on every table: only active members can access a trip; leave data is visible only to its owner. Use security-definer helpers with a fixed `search_path` to avoid recursive policies.
+- Database functions handle multi-row operations atomically: create trip, join by token, change trip dates, save expense with splits.
+- People who leave lose access but stay in the expense history.
+- Attachments and covers use a private bucket with membership checks and signed URLs. Limit 10 MB; images and PDF only.
+- Live updates: triggers on child tables touch `trips.updated_at`; clients subscribe to that row and refetch.
+- Clear the cached offline data on sign-out.
+- Only the publishable Supabase key reaches the browser. Never commit `.env.local`.
+
+## Build steps
+
+Follow test-first development for logic and access rules. Commit after each step.
+
+1. **Foundation:** initialise git; save this design to `docs/superpowers/specs/2026-12-23-trip-planner-design.md`; expand the steps into a task-level plan with the writing-plans skill; scaffold the app, tests and local Supabase.
+2. **Visual direction:** use the frontend-design skill for type, colour, day palette and layout. Show you the Plan screen on computer and phone before styling the rest.
+3. **Accounts and trips:** schema, access rules with tests, sign-up/in, trip list, create/edit/delete.
+4. **Plan and map:** items, Ideas, place search, pins and lines, drag and drop, distances, item details. *First genuinely useful version; pause for your feedback.*
+5. **Sharing:** invite links, members, live updates.
+6. **Bookings in one place:** stays, transport, file attachments, covers.
+7. **Budget:** planned/actual totals, expenses, splits, settle-up.
+8. **Year view:** trips, leave, allowance, holidays.
+9. **Phone and offline:** touch polish, installable app, read-only offline mode, accessibility pass.
+10. **Go live:** README and deployment setup. You create the Supabase account and project and enter any passwords or keys yourself. I'll ask before anything is published.
+
+Supabase's free plan currently allows 2 active projects and 1 GB of files, and pauses projects after a week without activity (you can resume them).
+
+## Verification
+
+- **Unit:** date shifts, distances, ordering, currency rounding, uneven splits, settle-up balances summing to zero.
+- **Access rules:** outsiders, removed members and signed-out visitors cannot read or change trips or files; editors cannot perform owner actions; expired and revoked invites fail.
+- **Browser, two users:** A creates a trip and adds three stops; B joins by link; B moves a stop and A sees it without refreshing; B records a shared expense and both see the same balance.
+- **Dates:** move a trip, then shorten it, and confirm no items are lost.
+- **Year:** a trip crossing New Year appears correctly in both years.
+- **Failure cases:** search down, holiday service down, connection lost, upload too large.
+- **Visual:** check at 375 px and 1440 px in the built-in browser, including keyboard-only item moves.
+- Run `npm run lint`, `npm run typecheck`, `npm test`, `npx supabase test db`, `npx playwright test` and `npm run build` before calling a step complete.
