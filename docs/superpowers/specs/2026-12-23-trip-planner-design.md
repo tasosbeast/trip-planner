@@ -14,6 +14,8 @@ You want an app for planning trips and holidays visually. Today, planning inform
 - Free OpenStreetMap-based maps, chosen over Google Maps (richer, but needs a payment card)
 - Budget with totals and who owes whom
 - Year view with trips, leave days and public holidays
+- Dark, futuristic look: night-blue map with 3D buildings, luminous day lines, translucent plan panel, Geologica typeface
+- Every leg between stops shows its transport mode, as an icon in the list and on the map; walks are dotted lines
 
 ### My calls: please check these
 - **Sign-in is email + password, and invites are links you send yourself.** Supabase's built-in email only reaches project team members. Consequence: no "forgot password" email until an email service is added.
@@ -68,7 +70,7 @@ e2e/                    browser tests
 | `trips` | name, start/end date, currency, budget, cover path, owner, `updated_at` |
 | `trip_members` | trip, user, role (owner/editor), `left_at` |
 | `trip_invites` | trip, hashed token, expiry (14 days), revoked flag |
-| `items` | trip, type, title, `day_index` (null = Ideas), `end_day_index`, position, time, place, destination, notes, link, booking ref, planned cost |
+| `items` | trip, type, title, `day_index` (null = Ideas), `end_day_index`, position, time, place, destination, travel mode from the previous stop, notes, link, booking ref, planned cost |
 | `attachments` | item, storage path, filename |
 | `expenses`, `expense_splits` | payer, amount, category, date, optional item; each person's share |
 | `settlements` | from, to, amount, date |

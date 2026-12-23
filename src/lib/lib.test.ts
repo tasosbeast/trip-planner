@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_COLORS, dayColor } from './dayColors'
 import { tripDays } from './dates'
-import { distanceKm, gapHeight, legs } from './geo'
+import { distanceKm, gapHeight, legs, pointAlong } from './geo'
 import { formatMoney } from './money'
 import type { Coords, PlanItem } from './types'
 
 const stop = (coords: Coords | null): PlanItem => ({
   id: 'x', type: 'sight', title: 'x', dayIndex: 0, position: 0,
-  time: null, coords, notes: null, plannedCost: null,
+  time: null, travelMode: null, coords, notes: null, plannedCost: null,
 })
 
 describe('tripDays', () => {
@@ -39,10 +39,17 @@ describe('distances', () => {
     expect(result[2]).toBeCloseTo(distanceKm(athens, thessaloniki))
   })
   it('makes longer legs taller, within limits', () => {
-    expect(gapHeight(null)).toBe(20)
-    expect(gapHeight(0)).toBe(20)
+    expect(gapHeight(null)).toBe(48)
+    expect(gapHeight(0)).toBe(48)
     expect(gapHeight(1)).toBeLessThan(gapHeight(10))
-    expect(gapHeight(5000)).toBe(110)
+    expect(gapHeight(5000)).toBe(138)
+  })
+  it('finds a point part-way along a route', () => {
+    const route = [{ lat: 0, lng: 0 }, { lat: 0, lng: 1 }, { lat: 0, lng: 4 }]
+    expect(pointAlong(route, 0)).toEqual(route[0])
+    expect(pointAlong(route, 0.5)?.lng).toBeCloseTo(2)
+    expect(pointAlong(route, 1)).toEqual(route[2])
+    expect(pointAlong([], 0.5)).toBeNull()
   })
 })
 
@@ -58,7 +65,7 @@ describe('dayColor', () => {
   it('repeats when there are more days than colours', () => {
     expect(dayColor(DAY_COLORS.length)).toBe(dayColor(0))
   })
-  it('keeps white text readable on every colour', () => {
+  it('stays readable on the dark panel, and behind dark pin numbers', () => {
     const luminance = (hex: string) => {
       const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
         const c = parseInt(hex.slice(i, i + 2), 16) / 255
@@ -66,6 +73,8 @@ describe('dayColor', () => {
       })
       return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
-    for (const c of DAY_COLORS) expect(1.05 / (luminance(c) + 0.05), c).toBeGreaterThanOrEqual(4.5)
+    for (const c of DAY_COLORS) {
+      expect((luminance(c) + 0.05) / (luminance('#0D1533') + 0.05), c).toBeGreaterThanOrEqual(6)
+    }
   })
 })

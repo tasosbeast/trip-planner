@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type CSSProperties } from 'react'
 import { formatKm, gapHeight, legs } from '../../lib/geo'
 import { formatMoney } from '../../lib/money'
 import type { PlanItem } from '../../lib/types'
+import { TRAVEL_LABELS, TravelIcon } from './travel'
 
 type Props = {
   title: string
@@ -23,7 +24,7 @@ export function DayLine({ title, items, currency, color, focused, onFocus, selec
 
   return (
     <section
-      className={color ? 'day' : 'day ideas'}
+      className={`day${color ? '' : ' ideas'}${focused ? ' is-focused' : ''}`}
       style={color ? ({ '--day': color } as CSSProperties) : undefined}
       aria-labelledby={headingId}
     >
@@ -48,12 +49,19 @@ export function DayLine({ title, items, currency, color, focused, onFocus, selec
             return (
               <li key={item.id}>
                 {color && index > 0 && (
-                  <div className="leg" style={{ height: gapHeight(km) }}>
-                    {km !== null && <span>{formatKm(km)}</span>}
+                  <div className={item.travelMode === 'walk' ? 'leg is-walk' : 'leg'} style={{ height: gapHeight(km) }}>
+                    {item.travelMode && (
+                      <>
+                        <span className="leg-icon"><TravelIcon mode={item.travelMode} /></span>
+                        <span className="leg-mode">{TRAVEL_LABELS[item.travelMode]}</span>
+                      </>
+                    )}
+                    {km !== null && <span className="leg-km">{formatKm(km)}</span>}
                   </div>
                 )}
                 <Stop
                   item={item}
+                  leavesOnFoot={items[index + 1]?.travelMode === 'walk'}
                   number={color ? index + 1 : null}
                   selected={item.id === selectedId}
                   onSelect={onSelect}
@@ -69,19 +77,20 @@ export function DayLine({ title, items, currency, color, focused, onFocus, selec
 
 type StopProps = {
   item: PlanItem
+  leavesOnFoot: boolean
   number: number | null
   selected: boolean
   onSelect: (id: string) => void
 }
 
-function Stop({ item, number, selected, onSelect }: StopProps) {
+function Stop({ item, leavesOnFoot, number, selected, onSelect }: StopProps) {
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' })
   }, [selected])
 
   return (
-    <button ref={ref} type="button" className="stop" aria-pressed={selected} onClick={() => onSelect(item.id)}>
+    <button ref={ref} type="button" className={leavesOnFoot ? 'stop leaves-on-foot' : 'stop'} aria-pressed={selected} onClick={() => onSelect(item.id)}>
       <span className="station" aria-hidden="true">{number}</span>
       <span className="stop-text">
         <span className="stop-title">{item.title}</span>

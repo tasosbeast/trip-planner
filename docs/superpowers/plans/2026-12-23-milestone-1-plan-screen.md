@@ -16,7 +16,7 @@ Later build steps each get their own plan when reached, so they can absorb feedb
 - Money is integer minor units. Calendar dates are `YYYY-MM-DD` strings, never timestamps.
 - `dayIndex` is relative to the trip start; `null` means Ideas.
 - OpenFreeMap attribution stays visible. Works at 375 px and 1440 px.
-- Day colours have at least 4.5:1 contrast with white.
+- Day colours have at least 6:1 contrast with the dark panel.
 
 ## Review Focus
 - Item without a location: listed, but skipped by pins and distances (Task 1)
@@ -32,7 +32,7 @@ Later build steps each get their own plan when reached, so they can absorb feedb
 - `tripDays(start: string, end: string): string[]`
 - `distanceKm(a: Coords, b: Coords): number`
 - `legs(items: PlanItem[]): (number | null)[]`: distance from the previous located item; null for the first or unlocated
-- `gapHeight(km: number | null): number`: grows with distance, 20 to 110 px
+- `gapHeight(km: number | null): number`: grows with distance, 48 to 138 px
 - `formatMoney(minor: number, currency: string): string`
 - `dayColor(index: number): string`
 

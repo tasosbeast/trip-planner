@@ -1,4 +1,4 @@
-import '@fontsource-variable/commissioner/full.css'
+import '@fontsource-variable/geologica/full.css'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './styles.css'
 import { StrictMode } from 'react'

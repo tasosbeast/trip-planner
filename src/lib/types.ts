@@ -2,6 +2,9 @@ export type Coords = { lat: number; lng: number }
 
 export type ItemType = 'sight' | 'food' | 'stay' | 'transport' | 'other'
 
+export type TravelMode =
+  | 'walk' | 'bike' | 'metro' | 'tram' | 'bus' | 'train' | 'car' | 'taxi' | 'ferry' | 'plane'
+
 export type PlanItem = {
   id: string
   type: ItemType
@@ -11,6 +14,8 @@ export type PlanItem = {
   position: number
   /** Local time at the destination, HH:MM. */
   time: string | null
+  /** How you get here from the previous stop. */
+  travelMode: TravelMode | null
   coords: Coords | null
   notes: string | null
   /** Integer minor units of the trip currency. */

@@ -1,14 +1,22 @@
+import type { FeatureCollection } from 'geojson'
 import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import type { FeatureCollection } from 'geojson'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { dayColor } from '../../lib/dayColors'
-import type { PlanItem, Trip } from '../../lib/types'
+import { pointAlong } from '../../lib/geo'
+import type { Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { itemsForDay } from './groupItems'
+import { nightStyle } from './mapTheme'
+import { TRAVEL_LABELS, TravelIcon } from './travel'
 
 setWorkerUrl(workerUrl)
 
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
+/** Below this length on screen, a transport badge would cover its own stops. */
+const MIN_BADGE_LEG_PX = 76
+const PULSE_MS = 2600
+const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type Props = {
   trip: Trip
@@ -19,19 +27,32 @@ type Props = {
   visible: boolean
 }
 
-const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
+type Leg = { id: string; day: number; from: Coords; to: Coords; mode: TravelMode | null }
+type Badge = { id: string; element: HTMLElement; mode: TravelMode }
 
-function dayLines(trip: Trip): FeatureCollection {
+const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function tripLegs(trip: Trip): Leg[] {
   const days = [...new Set(trip.items.flatMap((i) => (i.dayIndex === null ? [] : [i.dayIndex])))]
-  return {
-    type: 'FeatureCollection',
-    features: days.flatMap((day) => {
-      const coordinates = located(itemsForDay(trip.items, day)).map(({ coords }) => [coords.lng, coords.lat])
-      return coordinates.length < 2
-        ? []
-        : [{ type: 'Feature' as const, properties: { day, color: dayColor(day) }, geometry: { type: 'LineString' as const, coordinates } }]
-    }),
-  }
+  return days.flatMap((day) => {
+    const stops = located(itemsForDay(trip.items, day))
+    return stops.flatMap((to, i) => {
+      const from = stops[i - 1]
+      return from ? [{ id: to.id, day, from: from.coords, to: to.coords, mode: to.travelMode }] : []
+    })
+  })
+}
+
+function addDayLayers(map: MapLibreMap) {
+  map.addSource('legs', { type: 'geojson', data: EMPTY })
+  map.addSource('pulse', { type: 'geojson', data: EMPTY })
+  const layout = { 'line-cap': 'round' as const, 'line-join': 'round' as const }
+  map.addLayer({ id: 'legs-glow', type: 'line', source: 'legs', layout, paint: { 'line-color': ['get', 'color'], 'line-width': 16, 'line-blur': 14 } })
+  map.addLayer({ id: 'legs-ride', type: 'line', source: 'legs', layout, filter: ['!=', ['get', 'mode'], 'walk'], paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } })
+  map.addLayer({ id: 'legs-walk', type: 'line', source: 'legs', layout, filter: ['==', ['get', 'mode'], 'walk'], paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-dasharray': [0.1, 2.2] } })
+  map.addLayer({ id: 'pulse-glow', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 16, 'circle-blur': 1, 'circle-opacity': 0.7 } })
+  map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
 
 export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Props) {
@@ -40,32 +61,33 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Pro
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [badges, setBadges] = useState<Badge[]>([])
+  const legs = useMemo(() => tripLegs(trip), [trip])
 
   useEffect(() => {
     if (!container.current) return
     let instance: MapLibreMap
     try {
-      instance = new MapLibreMap({ container: container.current, style: STYLE_URL, center: [0, 30], zoom: 1 })
+      instance = new MapLibreMap({ container: container.current, center: [0, 30], zoom: 1, maxPitch: 65 })
     } catch {
       setFailed(true)
       return
     }
-    instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    instance.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
     let loaded = false
+    // Fires before the tiles arrive, so the day lines do not wait for a slow map service.
+    instance.once('style.load', () => {
+      addDayLayers(instance)
+      setReady(true)
+    })
     instance.on('load', () => {
       loaded = true
-      if (instance.getLayer('water')) instance.setPaintProperty('water', 'fill-color', '#c3dbe4')
-      const source = { type: 'geojson' as const, data: { type: 'FeatureCollection' as const, features: [] } }
-      instance.addSource('days', source)
-      const layout = { 'line-cap': 'round' as const, 'line-join': 'round' as const }
-      instance.addLayer({ id: 'days-casing', type: 'line', source: 'days', layout, paint: { 'line-color': '#fff', 'line-width': 9 } })
-      instance.addLayer({ id: 'days', type: 'line', source: 'days', layout, paint: { 'line-color': ['get', 'color'], 'line-width': 5 } })
       setFailed(false)
-      setReady(true)
     })
     instance.on('error', () => {
       if (!loaded) setFailed(true)
     })
+    instance.setStyle(STYLE_URL, { transformStyle: (_previous, next) => nightStyle(next) })
     setMap(instance)
     return () => {
       instance.remove()
@@ -76,15 +98,71 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Pro
 
   useEffect(() => {
     if (!map || !ready) return
-    void map.getSource<GeoJSONSource>('days')?.setData(dayLines(trip))
-  }, [map, ready, trip])
+    void map.getSource<GeoJSONSource>('legs')?.setData({
+      type: 'FeatureCollection',
+      features: legs.map(({ day, from, to, mode }) => ({
+        type: 'Feature',
+        properties: { day, mode, color: dayColor(day) },
+        geometry: { type: 'LineString', coordinates: [[from.lng, from.lat], [to.lng, to.lat]] },
+      })),
+    })
+  }, [map, ready, legs])
 
   useEffect(() => {
     if (!map || !ready) return
-    const opacity = focusedDay === null ? 1 : (['case', ['==', ['get', 'day'], focusedDay], 1, 0.2] as never)
-    map.setPaintProperty('days', 'line-opacity', opacity)
-    map.setPaintProperty('days-casing', 'line-opacity', opacity)
+    const opacity = (on: number, off: number) =>
+      focusedDay === null ? on : (['case', ['==', ['get', 'day'], focusedDay], on, off] as never)
+    map.setPaintProperty('legs-ride', 'line-opacity', opacity(1, 0.2))
+    map.setPaintProperty('legs-walk', 'line-opacity', opacity(1, 0.2))
+    map.setPaintProperty('legs-glow', 'line-opacity', opacity(0.45, 0))
   }, [map, ready, focusedDay])
+
+  // Focusing a day sends one light along its route, to show the order and direction.
+  useEffect(() => {
+    if (!map || !ready || focusedDay === null || reducedMotion()) return
+    const source = map.getSource<GeoJSONSource>('pulse')
+    const route = located(itemsForDay(trip.items, focusedDay)).map((i) => i.coords)
+    if (!source || route.length < 2) return
+    const start = performance.now() + 900
+    let frame = requestAnimationFrame(function step(now) {
+      const t = (now - start) / PULSE_MS
+      const at = t >= 0 && t <= 1 ? pointAlong(route, t) : null
+      void source.setData(at ? { type: 'Point', coordinates: [at.lng, at.lat] } : EMPTY)
+      if (t <= 1) frame = requestAnimationFrame(step)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      if (map.getStyle()) void source.setData(EMPTY)
+    }
+  }, [map, ready, trip, focusedDay])
+
+  useEffect(() => {
+    if (!map) return
+    const placed = legs.flatMap((leg) => {
+      if (!leg.mode) return []
+      const element = document.createElement('div')
+      const middle = { lng: (leg.from.lng + leg.to.lng) / 2, lat: (leg.from.lat + leg.to.lat) / 2 }
+      const marker = new Marker({ element }).setLngLat(middle).addTo(map)
+      return [{ ...leg, mode: leg.mode, element, marker }]
+    })
+    const update = () => {
+      for (const { element, from, to, day } of placed) {
+        const length = map.project(from).dist(map.project(to))
+        element.hidden = length < MIN_BADGE_LEG_PX || (focusedDay !== null && day !== focusedDay)
+      }
+    }
+    update()
+    map.on('move', update)
+    setBadges(placed.map(({ id, element, mode, day }) => {
+      element.style.setProperty('--day', dayColor(day))
+      return { id, element, mode }
+    }))
+    return () => {
+      map.off('move', update)
+      setBadges([])
+      placed.forEach(({ marker }) => marker.remove())
+    }
+  }, [map, legs, focusedDay])
 
   useEffect(() => {
     if (!map) return
@@ -131,8 +209,15 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Pro
     const shown = located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay))
     if (shown.length === 0) return
     const bounds = shown.reduce((b, i) => b.extend(i.coords), new LngLatBounds())
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    map.fitBounds(bounds, { padding: 64, maxZoom: 15, duration: still || !ready ? 0 : 700 })
+    // On wide screens the plan floats over the left of the map.
+    const panel = document.querySelector('.plan-panel')?.getBoundingClientRect()
+    const wide = window.matchMedia('(min-width: 48rem)').matches
+    map.fitBounds(bounds, {
+      padding: { top: 96, right: 72, bottom: 96, left: wide && panel ? panel.right + 72 : 56 },
+      maxZoom: 15,
+      pitch: focusedDay === null ? 0 : 45,
+      duration: reducedMotion() || !ready ? 0 : 900,
+    })
   }, [map, ready, trip, focusedDay, visible])
 
   useEffect(() => {
@@ -144,6 +229,15 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible }: Pro
   return (
     <div className="trip-map">
       <div ref={container} className="map-canvas" role="region" aria-label="Trip map" />
+      {badges.map(({ id, element, mode }) =>
+        createPortal(
+          <span className="travel-badge" role="img" aria-label={TRAVEL_LABELS[mode]} title={TRAVEL_LABELS[mode]}>
+            <TravelIcon mode={mode} />
+          </span>,
+          element,
+          id,
+        ),
+      )}
       {failed && (
         <p className="map-message" role="status">
           The map could not load. Check your connection, then reload the page. Your plan still works.

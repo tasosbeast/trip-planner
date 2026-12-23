@@ -20,6 +20,14 @@ it('lists each day with its stops, and ideas separately', () => {
   expect(within(ideas).getByText('A fado night somewhere')).toBeVisible()
 })
 
+it('shows how you travel between stops', () => {
+  render(<PlanScreen trip={sampleTrip} />)
+  const friday = screen.getByRole('region', { name: /Friday 14 May/ })
+  expect(within(friday).getByText('Train')).toBeVisible()
+  expect(within(friday).getByText('23 km')).toBeVisible()
+  expect(within(friday).getByText('Taxi')).toBeVisible()
+})
+
 it('selects a stop in the list and on the map', async () => {
   render(<PlanScreen trip={sampleTrip} />)
   const stop = screen.getByRole('button', { name: /Belém Tower/ })
