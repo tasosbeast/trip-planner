@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import type { PlanItem } from '../../lib/types'
 import type { PlanEditor } from '../plan/editor'
-import { addItem, moveItem, removeItem, updateItem } from '../plan/planOps'
-import { deleteItem, insertItem, moveItemTo, saveItem } from './itemsApi'
+import { addItem, arrangeItems, moveItem, removeItem, updateItem } from '../plan/planOps'
+import { arrangeStops, deleteItem, insertItem, moveItemTo, saveItem } from './itemsApi'
 
 type Change = {
   apply: (items: PlanItem[]) => PlanItem[]
@@ -53,6 +53,7 @@ export function useTripEditor(tripId: string, queryKey: readonly unknown[]) {
     add: (item) => mutate({ apply: (i) => addItem(i, item), save: () => insertItem(tripId, item) }),
     update: (id, patch) => mutate({ apply: (i) => updateItem(i, id, patch), save: () => saveItem(id, patch) }),
     remove: (id) => mutate({ apply: (i) => removeItem(i, id), save: () => deleteItem(id) }),
+    arrange: (places) => mutate({ apply: (i) => arrangeItems(i, places), save: () => arrangeStops(tripId, places) }),
     move: (id, day, beforeId) => {
       const now = queryClient.getQueryData<PlanItem[]>(queryKey)
       // A stop added a moment ago is not in the list yet, and its move must still be saved.

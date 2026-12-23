@@ -2,6 +2,7 @@ import type { Database } from '../../lib/database.types'
 import { supabase } from '../../lib/supabase'
 import type { ItemType, PlanItem, TravelMode } from '../../lib/types'
 import type { ItemPatch } from '../plan/editor'
+import type { Arrangement } from '../plan/planOps'
 
 type Row = Database['public']['Tables']['items']['Row']
 type Insert = Database['public']['Tables']['items']['Insert']
@@ -57,6 +58,14 @@ export async function saveItem(id: string, patch: ItemPatch): Promise<void> {
 
 export async function deleteItem(id: string): Promise<void> {
   const { error } = await supabase.from('items').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function arrangeStops(tripId: string, places: Arrangement[]): Promise<void> {
+  const { error } = await supabase.rpc('arrange_items', {
+    trip: tripId,
+    places: places.map((p) => ({ id: p.id, day: p.dayIndex, position: p.position, mode: p.travelMode })),
+  })
   if (error) throw error
 }
 

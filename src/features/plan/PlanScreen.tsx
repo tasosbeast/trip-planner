@@ -20,7 +20,8 @@ import { itemsForDay } from './groupItems'
 import { ItemForm } from './ItemForm'
 import { MealFinder, type FoodChoice } from './MealFinder'
 import { MEALS, missingMeals, type MissingMeal } from './meals'
-import { newItem, suggestMode } from './planOps'
+import { DayPlanner } from './DayPlanner'
+import { newItem, suggestMode, type Arrangement } from './planOps'
 import { TripMap } from './TripMap'
 
 const VIEWS = [
@@ -73,6 +74,8 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
   /** The map shows either the whole way there and back, or only the destination. */
   const [journey, setJourney] = useState(true)
   const [booking, setBooking] = useState<OpenBooking | null>(null)
+  const [planning, setPlanning] = useState(false)
+  const [planned, setPlanned] = useState<{ before: Arrangement[]; count: number } | null>(null)
   const [finding, setFinding] = useState<(MissingMeal & { day: number }) | null>(null)
   const [skipped, setSkipped] = useState<{ day: number; meal: Meal } | null>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -153,6 +156,16 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
     editor?.update(id, { travelMode, time })
     return id
   }, items.find((i) => i.id === id)?.coords ?? null)
+
+  function applyPlan(changes: Arrangement[], count: number) {
+    if (!editor) return
+    setPlanned({ before: items.map(({ id, dayIndex, position, travelMode }) => ({ id, dayIndex, position, travelMode })), count })
+    editor.arrange(changes)
+    setPlanning(false)
+    setSelectedId(null)
+    setFocusedDay(null)
+    setJourney(false)
+  }
 
   function remove(id: string) {
     const item = items.find((i) => i.id === id)
@@ -253,6 +266,10 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
             </div>
           )}
 
+          {editor && items.length > 0 && (
+            <button type="button" className="button quiet plan-button" onClick={() => setPlanning(true)}>Plan my days</button>
+          )}
+
           {days.map((date, index) => (
             <DayLine
               key={date}
@@ -338,6 +355,17 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
         </Dialog>
       )}
       <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} editor={bookingEditor} />
+      {planning && editor && (
+        <Dialog label="Plan my days" onClose={() => setPlanning(false)}>
+          <DayPlanner trip={trip} dayLabels={dayLabels} onApply={applyPlan} onClose={() => setPlanning(false)} />
+        </Dialog>
+      )}
+      {planned && (
+        <Toast seconds={20} onClose={() => setPlanned(null)}>
+          {planned.count === 0 ? 'Your days are in a new order' : `${planned.count} ${planned.count === 1 ? 'stop' : 'stops'} placed on your days`}
+          <button type="button" className="link" onClick={() => { editor?.arrange(planned.before); setPlanned(null) }}>Undo</button>
+        </Toast>
+      )}
       {finding && editor && (
         <Dialog label={`Find a place for ${finding.meal}`} onClose={() => setFinding(null)}>
           <MealFinder

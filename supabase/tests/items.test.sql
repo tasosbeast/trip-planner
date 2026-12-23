@@ -1,7 +1,7 @@
 -- Runs beside real local data, so checks made as the database owner are limited to these people.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(27);
 
 create function pg_temp.act_as(who uuid) returns void language plpgsql as $$
 begin
@@ -51,11 +51,23 @@ select is(pg_temp.layout(), '0:C ideas:E,B,A,D', 'shortening a trip keeps its st
 update public.trips set start_date = '2027-06-01', end_date = '2027-06-02' where id = pg_temp.trip();
 select is(pg_temp.layout(), '0:C ideas:E,B,A,D', 'moving a trip keeps the plan as it was');
 
+select public.arrange_items(pg_temp.trip(), '[
+  {"id":"00000000-0000-0000-0000-0000000000a1","day":0,"position":0,"mode":null},
+  {"id":"00000000-0000-0000-0000-0000000000a3","day":0,"position":1,"mode":"walk"},
+  {"id":"00000000-0000-0000-0000-0000000000a2","day":1,"position":0,"mode":null},
+  {"id":"00000000-0000-0000-0000-0000000000ff","day":1,"position":1,"mode":null}]');
+select is(pg_temp.layout(), '0:A,C 1:B ideas:E,D', 'a whole plan is applied at once, ignoring stops that are gone');
+select throws_ok($$ select public.arrange_items(pg_temp.trip(), '[
+  {"id":"00000000-0000-0000-0000-0000000000a1","day":1,"position":0},
+  {"id":"00000000-0000-0000-0000-0000000000a2","day":9,"position":0}]') $$, '23514', null, 'a plan with a day outside the trip is refused');
+select is(pg_temp.layout(), '0:A,C 1:B ideas:E,D', 'and none of it is applied');
+
 select pg_temp.act_as('00000000-0000-0000-0000-00000000001b');
 select is_empty($$ select id from public.items $$, 'an outsider sees no stops');
 select throws_ok($$ insert into public.items (trip_id, type, title) values (pg_temp.trip(), 'sight', 'X') $$, '42501', null, 'an outsider cannot add stops');
 select throws_ok($$ select public.move_item('00000000-0000-0000-0000-0000000000a1', 0, null) $$, 'P0002', null, 'an outsider cannot move stops');
 select is_empty($$ delete from public.items returning id $$, 'an outsider cannot delete stops');
+select throws_ok($$ select public.arrange_items(pg_temp.trip(), '[]') $$, 'P0002', null, 'an outsider cannot arrange stops');
 
 select set_config('request.jwt.claims', '', true), set_config('role', 'anon', true);
 select throws_ok($$ select id from public.items $$, '42501', null, 'a visitor cannot read stops');

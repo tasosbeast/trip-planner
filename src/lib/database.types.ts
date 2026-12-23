@@ -151,7 +151,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_trip":
+            "arrange_items":
+{ Args: { "places": Json,"trip": string }; Returns: undefined
+                           },
+"create_trip":
 { Args: { "budget"?: number,"currency": string,"end_date": string,"name": string,"start_date": string }; Returns: {
               "budget": number | null,
 "cover_path": string | null,

@@ -1,0 +1,71 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test, type Page } from '@playwright/test'
+
+const titles = (page: Page, name: string) => page.getByRole('region', { name, exact: true }).locator('.stop-title')
+const place = (osm_id: number, name: string, lat: number, lng: number) => ({
+  properties: { osm_type: 'N', osm_id, name, osm_key: 'tourism', osm_value: 'attraction' }, geometry: { coordinates: [lng, lat] },
+})
+const PLACES = [
+  place(1, 'Belem Tower', 38.6916, -9.216), place(2, 'Castle', 38.7139, -9.1335),
+  place(3, 'Monastery', 38.6979, -9.2068), place(4, 'Cathedral', 38.7098, -9.1326),
+]
+
+test('ideas are previewed, placed by area, undone and remembered', async ({ page }) => {
+  await page.route('https://photon.komoot.io/**', (route) => {
+    const text = new URL(route.request().url()).searchParams.get('q') ?? ''
+    return route.fulfill({ json: { features: PLACES.filter((p) => p.properties.name === text) } })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Your name').fill('Anna')
+  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByRole('button', { name: 'New trip' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Lisbon')
+  await page.getByLabel('First day').fill('2027-05-12')
+  await page.getByLabel('Last day').fill('2027-05-13')
+  await page.getByRole('button', { name: 'Create trip' }).click()
+  const search = page.getByRole('searchbox', { name: 'Add a place or an idea' })
+  for (const { properties } of PLACES) {
+    await search.fill(properties.name)
+    await page.locator('.place-results').getByRole('button', { name: properties.name, exact: true }).click()
+  }
+  await search.fill('A fado night')
+  await page.getByRole('button', { name: /without a location/ }).click()
+  const ideas = ['Belem Tower', 'Castle', 'Monastery', 'Cathedral', 'A fado night']
+  await expect(titles(page, 'Ideas')).toHaveText(ideas)
+
+  await page.getByRole('button', { name: 'Plan my days' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Plan my days' })
+  await expect(dialog.getByRole('region', { name: 'Stays in Ideas' })).toContainText('A fado nightNo location yet')
+  await expect(dialog.getByText('From Ideas')).toHaveCount(4)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(titles(page, 'Ideas')).toHaveText(ideas)
+
+  // When saving fails, all of it is taken back.
+  await page.route('**/rpc/arrange_items', (route) => route.abort())
+  await page.getByRole('button', { name: 'Plan my days' }).click()
+  await dialog.getByRole('button', { name: 'Use this plan' }).click()
+  await expect(page.getByText('That change was not saved')).toBeVisible()
+  await expect(titles(page, 'Ideas')).toHaveText(ideas)
+  await page.unroute('**/rpc/arrange_items')
+
+  const apply = async () => {
+    const saved = page.waitForResponse((r) => r.url().includes('arrange_items') && r.ok())
+    await page.getByRole('button', { name: 'Plan my days' }).click()
+    await dialog.getByRole('button', { name: 'Use this plan' }).click()
+    await saved
+  }
+  await apply()
+  await expect(page.getByText('4 stops placed on your days')).toBeVisible()
+  const undone = page.waitForResponse((r) => r.url().includes('arrange_items') && r.ok())
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await undone
+  await expect(titles(page, 'Ideas')).toHaveText(ideas)
+  await apply()
+  await page.reload()
+  await expect(titles(page, 'Ideas')).toHaveText(['A fado night'])
+  const days = [await titles(page, 'Wednesday 12 May').allTextContents(), await titles(page, 'Thursday 13 May').allTextContents()]
+  expect(days.map((d) => d.toSorted().join(', ')).toSorted()).toEqual(['Belem Tower, Monastery', 'Castle, Cathedral'])
+})

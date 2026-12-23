@@ -45,6 +45,17 @@ export function moveItem(items: PlanItem[], id: string, toDay: number | null, be
   })
 }
 
+export type Arrangement = Pick<PlanItem, 'id' | 'dayIndex' | 'position' | 'travelMode'>
+
+/** Places many stops at once. Mirrors arrange_items in the database. */
+export function arrangeItems(items: PlanItem[], places: Arrangement[]): PlanItem[] {
+  const to = new Map(places.map((p) => [p.id, p]))
+  const placed = items.map((i) => ({ ...i, ...to.get(i.id) }))
+  const days = [...new Set(placed.map((i) => i.dayIndex))]
+  const order = new Map(days.flatMap((day) => itemsForDay(placed, day).map((i, position) => [i.id, position] as const)))
+  return placed.map((i) => ({ ...i, position: order.get(i.id) ?? i.position }))
+}
+
 /** Walking when it is close; otherwise the traveller decides. */
 export function suggestMode(from: Coords | null, to: Coords | null): TravelMode | null {
   return from && to && distanceKm(from, to) <= WALKABLE_KM ? 'walk' : null

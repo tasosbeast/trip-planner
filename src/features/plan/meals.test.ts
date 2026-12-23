@@ -47,6 +47,8 @@ it('does not ask for meals before you land, after you leave or in the air', () =
   // Landing the next day, and flying between two places in the middle of a trip.
   expect(names('2027-05-13', ticket('2027-05-12', '23:55', '2027-05-13', '15:10'))).toEqual(['dinner'])
   expect(names('2027-05-13', ticket('2027-05-13', '11:00', '2027-05-13', '15:20'))).toEqual(['dinner'])
+  // Leaving home at night and landing the next day: dinner is not on the trip yet.
+  expect(names('2027-05-12', ticket('2027-05-12', '23:55', '2027-05-13', '15:10'))).toEqual([])
   // No times on the ticket: nothing to go by, so keep reminding.
   expect(names('2027-05-12', { ...ticket('2027-05-12', '', '2027-05-12', ''), startTime: null as never, endTime: null as never })).toEqual(['lunch', 'dinner'])
 })

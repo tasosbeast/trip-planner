@@ -4,7 +4,7 @@ import type { Booking, PlanItem, SkippedMeal } from '../../lib/types'
 import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import type { PlanEditor } from './editor'
-import { addItem, moveItem, removeItem, updateItem } from './planOps'
+import { addItem, arrangeItems, moveItem, removeItem, updateItem } from './planOps'
 import { PlanScreen } from './PlanScreen'
 import { sampleTrip } from './sampleTrip'
 
@@ -19,6 +19,7 @@ export function ExampleScreen() {
     update: (id, patch) => setItems((now) => updateItem(now, id, patch)),
     remove: (id) => setItems((now) => removeItem(now, id)),
     move: (id, day, beforeId) => setItems((now) => moveItem(now, id, day, beforeId)),
+    arrange: (places) => setItems((now) => arrangeItems(now, places)),
     skipMeal: (dayIndex, meal, skipped) => setSkippedMeals((now) => {
       const others = now.filter((m) => m.dayIndex !== dayIndex || m.meal !== meal)
       return skipped ? [...others, { dayIndex, meal }] : others
