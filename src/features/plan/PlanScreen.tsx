@@ -27,6 +27,7 @@ import { MEALS, missingMeals, type MissingMeal } from './meals'
 import { DayPlanner } from './DayPlanner'
 import { newItem, suggestMode, type Arrangement } from './planOps'
 import { RouteChooser } from './RouteChooser'
+import { earliestTimes, offeredTime, tooSoon, type Earliest } from './timing'
 import { TripMap } from './TripMap'
 import { useLegs, type Leg } from './useLegs'
 
@@ -112,6 +113,11 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     [days],
   )
   const problems = useMemo(() => hoursProblems(items, legs, days), [items, legs, days])
+  const earliest = useMemo(
+    () => new Map(days.flatMap((_, day) => [...earliestTimes(itemsForDay(items, day), legs.filter((l) => l.day === day))])),
+    [items, legs, days],
+  )
+  const late = useMemo(() => tooSoon(items, earliest), [items, earliest])
   const checks = hoursToCheck(items, days, today())
   const latestItems = useRef(items)
   useEffect(() => { latestItems.current = items }, [items])
@@ -161,6 +167,27 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     setFocusedDay((current) => (current === null ? null : item.dayIndex))
   }
 
+  /** The same for a place that is not on the day yet. beforeId is null for the end of the day. */
+  function earliestFor(item: PlanItem, day: number | null, beforeId: string | null): Earliest | undefined {
+    if (day === null) return undefined
+    const stops = itemsForDay(items, day)
+    const before = stops.slice(0, beforeId === null ? undefined : stops.findIndex((i) => i.id === beforeId)).filter((i) => i.id !== item.id)
+    const last = before.findLast((i) => i.coords)
+    const ways = legs.filter((l) => l.day === day && l.id !== item.id)
+    const way: Leg[] = last?.coords && item.coords
+      ? [{ id: item.id, day, date: days[day] ?? '', from: last.coords, to: item.coords, fromName: last.title, toName: item.title, mode: suggestMode(last.coords, item.coords), route: null }]
+      : []
+    return earliestTimes([...before, { ...item, time: null }], [...ways, ...way]).get(item.id)
+  }
+
+  /** The usual time for a meal, or later when you cannot be there by then. */
+  function mealTime(meal: Meal, first: Earliest | undefined) {
+    const usual = MEALS[meal].time
+    if (!first) return usual
+    const soonest = offeredTime(first)
+    return soonest === null || soonest > usual ? soonest : usual
+  }
+
   /** The nearest located stop around a meal, or where you sleep that night. */
   function aroundMeal({ day, beforeId }: { day: number; beforeId: string | null }) {
     const stops = itemsForDay(items, day)
@@ -170,12 +197,12 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     return place?.coords ? { title: place.title, coords: place.coords } : null
   }
 
-  function placeMeal(save: (travelMode: PlanItem['travelMode'], time: string) => string, coords: Coords | null) {
+  function placeMeal(save: (travelMode: PlanItem['travelMode'], time: string | null) => string, coords: Coords | null) {
     if (!editor || !finding) return
     const { day, beforeId, meal } = finding
     const stops = itemsForDay(items, day)
     const before = stops.slice(0, beforeId === null ? undefined : stops.findIndex((i) => i.id === beforeId)).findLast((i) => i.coords)
-    const id = save(suggestMode(before?.coords ?? null, coords), MEALS[meal].time)
+    const id = save(suggestMode(before?.coords ?? null, coords), mealTime(meal, earliestFor(newItem({ title: '', type: 'food', coords }), day, beforeId)))
     editor.move(id, day, beforeId)
     setSelectedId(id)
     setJourney(false)
@@ -339,6 +366,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
               title={dayLabels[index] ?? date}
               date={date}
               problems={problems}
+              tooSoon={late}
               color={dayColor(index)}
               items={itemsForDay(items, index)}
               legs={legs.filter((l) => l.day === index)}
@@ -412,6 +440,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
             heading={form.isNew ? 'New stop' : 'Edit stop'}
             item={form.item}
             currency={trip.currency}
+            earliest={form.isNew ? earliestFor(form.item, form.item.dayIndex, null) : earliest.get(form.item.id)}
             onCancel={() => setForm(null)}
             onSave={(patch) => {
               if (form.isNew) add({ ...form.item, ...patch })
@@ -463,7 +492,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
             dayTitle={dayLabels[finding.day] ?? ''}
             near={aroundMeal(finding)}
             ideas={itemsForDay(items, null).filter((i) => i.type === 'food')}
-            time={MEALS[finding.meal].time}
+            time={mealTime(finding.meal, earliestFor(newItem({ title: '', type: 'food', coords: null }), finding.day, finding.beforeId))}
             onAdd={addMeal}
             onUseIdea={moveIdea}
             onClose={() => setFinding(null)}

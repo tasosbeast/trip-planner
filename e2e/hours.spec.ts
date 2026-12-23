@@ -30,7 +30,8 @@ test('pasted hours warn about a visit and offer a time that works', async ({ pag
   await page.getByRole('button', { name: 'Confirm hours' }).click()
   await expect(stop(page, 'Pena Palace').locator('.stop-warning')).toHaveText('Closed on Fridays')
   await stop(page, 'Pena Palace').getByRole('button', { name: 'Move to Saturday 15 May' }).click()
-  await expect(page.locator('.stop-warning')).toHaveCount(0)
+  // It is now last that day, after a stop you cannot leave by 10:30.
+  await expect(stop(page, 'Pena Palace').locator('.stop-warning')).toHaveText(/^You can be here at 1\d:\d\d: .*on the way$/)
 })
 
 test('the list of hours to check gets shorter as they are confirmed', async ({ page }) => {

@@ -4,6 +4,8 @@ import { moneyInput, parseMoney } from '../../lib/money'
 import { useOnline } from '../../lib/offline'
 import type { ItemType, PlanItem } from '../../lib/types'
 import type { ItemPatch } from './editor'
+import { timeOf } from '../../lib/hours'
+import { isTooSoon, offeredTime, type Earliest } from './timing'
 
 const TYPES: Record<ItemType, string> = {
   sight: 'Something to see', food: 'Food and drink', stay: 'Place to stay', transport: 'Station or airport', other: 'Something else',
@@ -13,13 +15,17 @@ type Props = {
   heading: string
   item: PlanItem
   currency: string
+  /** The soonest you can be there, when the stops before it say so. */
+  earliest?: Earliest | undefined
   onSave: (patch: ItemPatch) => void
   onCancel: () => void
 }
 
-export function ItemForm({ heading, item, currency, onSave, onCancel }: Props) {
+export function ItemForm({ heading, item, currency, earliest, onSave, onCancel }: Props) {
   const online = useOnline()
   const [error, setError] = useState<string | null>(null)
+  const [time, setTime] = useState(item.time ?? '')
+  const offered = earliest && offeredTime(earliest)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -30,12 +36,14 @@ export function ItemForm({ heading, item, currency, onSave, onCancel }: Props) {
     const minutes = text('minutes') ? Number(text('minutes')) : null
     if (!text('title')) return setError('Give the stop a name.')
     if (minutes !== null && !(Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440)) return setError('Write the visit length in whole minutes, up to 1440.')
+    // A time from before is left alone, so a note can still be saved.
+    if (earliest && time && time !== item.time && isTooSoon(time, earliest)) return setError(offered ? `You can be here at ${timeOf(earliest.at)} at the earliest. Choose that or later.` : 'There is no time left for this stop on this day.')
     if (text('cost') && cost === null) return setError('Write the cost as a plain amount, like 12 or 12,50.')
     if (text('link') && !link) return setError('The link must be a web address, like museum.com.')
     onSave({
       title: text('title'),
       type: text('type') as ItemType,
-      time: text('time') || null,
+      time: time || null,
       visitMinutes: minutes,
       plannedCost: cost,
       link,
@@ -55,7 +63,7 @@ export function ItemForm({ heading, item, currency, onSave, onCancel }: Props) {
         </select>
       </label>
       <div className="field-row">
-        <label>Time<input name="time" type="time" defaultValue={item.time ?? ''} /></label>
+        <label>Time<input name="time" type="time" value={time} aria-describedby={earliest && 'earliest-time'} onChange={(e) => { setTime(e.target.value); setError(null) }} /></label>
         <label>Visit length, minutes<input name="minutes" inputMode="numeric" defaultValue={item.visitMinutes ?? ''} /></label>
         <label>
           Cost, {currency}
@@ -63,6 +71,12 @@ export function ItemForm({ heading, item, currency, onSave, onCancel }: Props) {
         </label>
         <label>Booking reference<input name="bookingRef" defaultValue={item.bookingRef ?? ''} maxLength={200} /></label>
       </div>
+      {earliest && (
+        <p id="earliest-time" className={`form-note${time && isTooSoon(time, earliest) ? ' is-warning' : ''}`}>
+          {offered ? `From ${timeOf(earliest.at)}: ${earliest.why}. ` : `No time left on this day: ${earliest.why}.`}
+          {offered && time !== offered && <button type="button" className="link" onClick={() => { setTime(offered); setError(null) }}>Use {offered}</button>}
+        </p>
+      )}
       <label>Link<input name="link" inputMode="url" defaultValue={item.link ?? ''} maxLength={2000} /></label>
       <label>Notes<textarea name="notes" rows={3} defaultValue={item.notes ?? ''} maxLength={4000} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}

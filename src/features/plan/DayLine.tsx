@@ -14,6 +14,7 @@ import { MealPrompt } from './MealPrompt'
 import { hasHours, type HoursProblem } from './hoursCheck'
 import { JourneySteps } from './JourneySteps'
 import type { MissingMeal } from './meals'
+import type { TooSoon } from './timing'
 import type { Terminal } from './transfers'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
 import { legKm, legTime, type Leg } from './useLegs'
@@ -53,6 +54,8 @@ type Props = {
   date?: string
   /** What does not work with the opening hours, by stop. */
   problems?: Map<string, HoursProblem>
+  /** Times you cannot make after the stops before them, by stop. */
+  tooSoon?: Map<string, TooSoon>
   items: PlanItem[]
   legs?: Leg[]
   /** Stays and tickets on this date. */
@@ -69,7 +72,7 @@ type Props = {
   editing?: Editing | undefined
 }
 
-export function DayLine({ day, title, date, problems, items, legs = [], bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
+export function DayLine({ day, title, date, problems, tooSoon, items, legs = [], bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
   const headingId = useId()
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = straightLegs(items)
@@ -127,6 +130,7 @@ export function DayLine({ day, title, date, problems, items, legs = [], bookings
               item={item}
               date={date}
               problem={problems?.get(item.id)}
+              soon={tooSoon?.get(item.id)}
               index={index}
               straightKm={distances[index] ?? null}
               way={ways[index] ?? null}
@@ -169,6 +173,7 @@ type StopProps = {
   item: PlanItem
   date: string | undefined
   problem: HoursProblem | undefined
+  soon: TooSoon | undefined
   index: number
   straightKm: number | null
   way: Leg | null
@@ -186,7 +191,7 @@ type StopProps = {
   isDropSpot: boolean
 }
 
-function Stop({ item, date, problem, index, straightKm, way, onLine, previous, previousId, next, leavesBy, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
+function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previous, previousId, next, leavesBy, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
   const button = useRef<HTMLButtonElement>(null)
   const entry = useRef<HTMLLIElement>(null)
   const drag = useDraggable({ id: item.id, disabled: !editing })
@@ -195,6 +200,8 @@ function Stop({ item, date, problem, index, straightKm, way, onLine, previous, p
     data: { day: item.dayIndex, stop: { id: item.id, nextId: next?.id ?? null, button } } satisfies DropData,
     disabled: !editing,
   })
+  // While you cannot be there in time, a time that only suits the opening hours is no help.
+  const fixes = [soon ? soon.time : problem?.time].filter((t) => t != null)
   const shouldFocus = editing?.focusId === item.id
 
   useEffect(() => {
@@ -222,6 +229,7 @@ function Stop({ item, date, problem, index, straightKm, way, onLine, previous, p
         <span className="stop-text">
           <span className="stop-title">{item.title}</span>
           {item.notes && <span className="stop-notes">{item.notes}</span>}
+          {soon && <span className="stop-warning">{soon.text}</span>}
           {problem && <span className="stop-warning">{problem.text}</span>}
         </span>
         {item.time && <time>{item.time}</time>}
@@ -237,10 +245,10 @@ function Stop({ item, date, problem, index, straightKm, way, onLine, previous, p
           </p>
           {way?.route?.parts && <JourneySteps parts={way.route.parts} name={item.title} />}
           {hasHours(item) && <HoursText item={item} date={date} />}
-          {editing && problem && (problem.time || problem.day !== null) && (
+          {editing && (fixes.length > 0 || problem?.day != null) && (
             <div className="stop-actions stop-fixes">
-              {problem.time && <button type="button" onClick={() => editing.editor.update(item.id, { time: problem.time })}>Go at {problem.time}</button>}
-              {problem.day !== null && <button type="button" onClick={() => editing.onMoveTo(item.id, problem.day)}>Move to {editing.days[problem.day]}</button>}
+              {fixes.map((time) => <button key={time} type="button" onClick={() => editing.editor.update(item.id, { time })}>Go at {time}</button>)}
+              {problem?.day != null && <button type="button" onClick={() => editing.onMoveTo(item.id, problem.day)}>Move to {editing.days[problem.day]}</button>}
             </div>
           )}
           <div className="stop-actions">

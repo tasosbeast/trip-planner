@@ -15,7 +15,7 @@ type Props = {
   near: { title: string; coords: Coords } | null
   /** Food places still in Ideas. */
   ideas: PlanItem[]
-  time: string
+  time: string | null
   onAdd: (place: FoodChoice) => void
   onUseIdea: (id: string) => void
   onClose: () => void
@@ -38,7 +38,7 @@ export function MealFinder({ meal, dayTitle, near, ideas, time, onAdd, onUseIdea
   return (
     <div className="fields meal-finder">
       <h2>{meal === 'lunch' ? 'Lunch' : 'Dinner'} on {dayTitle}</h2>
-      <p className="form-note">It is added at {time}. You can change that afterwards.</p>
+      <p className="form-note">{time ? `It is added at ${time}, or later if it takes longer to get there. You can change that afterwards.` : 'There is no time left on this day, so it is added without a time.'}</p>
 
       {ideas.length > 0 && (
         <section aria-labelledby="food-ideas">

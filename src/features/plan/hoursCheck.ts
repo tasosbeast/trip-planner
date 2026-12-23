@@ -1,11 +1,10 @@
 import { daysBetween, formatDay } from '../../lib/dates'
-import { distanceKm } from '../../lib/geo'
 import { firstFit, FRESH_DAYS, isKnown, openings, timeOf, weekdayOf, WEEKDAYS, type Opening } from '../../lib/hours'
-import { travelMinutes } from '../../lib/travelTime'
 import type { PlanItem } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 import { clock, DAY_STARTS, MEALS, visitLength } from './meals'
-import { legTime, type Leg } from './useLegs'
+import { minutesOnTheWay } from './timing'
+import type { Leg } from './useLegs'
 
 const AFTER_LANDING = 60
 const LAST_LUNCH = clock('15:00')
@@ -26,8 +25,7 @@ export function arrivals(items: PlanItem[], legs: Leg[], date: string): Map<stri
   let hadLunch = items.some((i) => i.type === 'food' && i.time && clock(i.time) <= MEALS.lunch.to)
   for (const item of items) {
     const leg = legs.find((l) => l.id === item.id)
-    const km = leg ? distanceKm(leg.from, leg.to) : 0
-    const travel = leg ? (leg.mode && legTime(leg, leg.mode).minutes) ?? travelMinutes(km, km <= 1.5 ? 'walk' : 'bus') : 0
+    const travel = leg ? minutesOnTheWay(leg) : 0
     let arrive = item.time ? clock(item.time) : free + travel
     if (!item.time && item.type === 'food') {
       arrive = Math.max(arrive, !hadLunch && arrive <= LAST_LUNCH ? MEALS.lunch.from : MEALS.dinner.from)
