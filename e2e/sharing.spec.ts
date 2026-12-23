@@ -36,7 +36,7 @@ test('a friend joins by link, both see changes live, and removing them ends it',
   await expect(ben.getByRole('heading', { name: 'You are invited to a trip' })).toBeVisible()
   await signUp(ben, 'Ben')
   await expect(ben.getByText('Anna invited you to')).toBeVisible()
-  await expect(ben.getByRole('heading', { name: 'Lisbon' })).toBeVisible()
+  await expect(ben.getByRole('heading', { name: 'Lisbon', level: 1 })).toBeVisible()
   await ben.getByRole('button', { name: 'Join trip' }).click()
   await expect(ideas(ben)).toHaveText(['Castle'])
   expect(ben.url()).not.toContain('#')

@@ -22,7 +22,9 @@ import { MealFinder, type FoodChoice } from './MealFinder'
 import { MEALS, missingMeals, type MissingMeal } from './meals'
 import { DayPlanner } from './DayPlanner'
 import { newItem, suggestMode, type Arrangement } from './planOps'
+import { RouteChooser } from './RouteChooser'
 import { TripMap } from './TripMap'
+import { useLegs } from './useLegs'
 
 const VIEWS = [
   { id: 'plan', label: 'Plan' },
@@ -80,6 +82,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   const [planned, setPlanned] = useState<{ before: Arrangement[]; count: number } | null>(null)
   const [finding, setFinding] = useState<(MissingMeal & { day: number }) | null>(null)
   const [skipped, setSkipped] = useState<{ day: number; meal: Meal } | null>(null)
+  const [comparing, setComparing] = useState<string | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const pointerY = useRef(0)
   const sensors = useSensors(
@@ -89,6 +92,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   )
 
   const { items, bookings } = trip
+  const legs = useLegs(items)
   const days = useMemo(() => tripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate])
   const dayLabels = useMemo(
     () => days.map((d) => formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')),
@@ -200,6 +204,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
       const item = items.find((i) => i.id === id)
       if (item) setForm({ item, isNew: false })
     },
+    onCompare: setComparing,
     onRemove: remove,
     onFindMeal: (day, missing) => setFinding({ day, ...missing }),
     onSkipMeal: (day, meal) => {
@@ -217,6 +222,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
       setFocusId(id)
     },
   } : undefined
+  const compared = legs.find((l) => l.id === comparing)
   const dragged = items.find((i) => i.id === dragId)
 
   return (
@@ -279,6 +285,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
               title={dayLabels[index] ?? date}
               color={dayColor(index)}
               items={itemsForDay(items, index)}
+              legs={legs}
               bookings={bookingsOnDay(bookings, date)}
               onOpenBooking={openBooking}
               meals={missingMeals({
@@ -317,6 +324,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
 
       <TripMap
         trip={trip}
+        legs={legs}
         focusedDay={focusedDay}
         selectedId={selectedId}
         onSelect={select}
@@ -357,6 +365,17 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
         </Dialog>
       )}
       <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} editor={bookingEditor} readOnly={readOnly} />
+      {compared && editor && (
+        <Dialog label="Ways to get there" onClose={() => setComparing(null)}>
+          <RouteChooser
+            leg={compared}
+            from={itemsForDay(items, compared.day).slice(0, itemsForDay(items, compared.day).findIndex((i) => i.id === compared.id)).findLast((i) => i.coords)?.title ?? ''}
+            to={items.find((i) => i.id === compared.id)?.title ?? ''}
+            onChoose={(travelMode) => { editor.update(compared.id, { travelMode }); setComparing(null) }}
+            onClose={() => setComparing(null)}
+          />
+        </Dialog>
+      )}
       {planning && editor && (
         <Dialog label="Plan my days" onClose={() => setPlanning(false)}>
           <DayPlanner trip={trip} dayLabels={dayLabels} onApply={applyPlan} onClose={() => setPlanning(false)} />

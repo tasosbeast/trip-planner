@@ -40,6 +40,9 @@ export function travelMinutes(km: number, mode: TravelMode): number {
   return minutes < 10 ? Math.max(1, Math.round(minutes)) : Math.round(minutes / 5) * 5
 }
 
+/** Door-to-door minutes from the time on the road, with parking or waiting for a taxi. */
+export const routeMinutes = (minutes: number, mode: TravelMode) => Math.max(1, Math.round(minutes + PROFILES[mode].fixed))
+
 export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60

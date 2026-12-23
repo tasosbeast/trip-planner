@@ -83,6 +83,16 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 /* Close to its heading, which it belongs to. */
 .day-travel { margin: -0.375rem 0 0.75rem 0.5rem; font-size: 0.875rem; color: var(--ink-soft); }
 .leg-time { color: var(--ink); white-space: nowrap; }
+button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 0.25em; cursor: pointer; }
+button.leg-time:hover { text-decoration-color: currentColor; }
+.route-list { list-style: none; display: grid; gap: 0.5rem; padding: 0; }
+.route-pick {
+  display: grid; grid-template-columns: auto 1fr auto 4rem; align-items: center; gap: 0.75rem; width: 100%;
+  padding: 0.875rem 1rem; border: 1px solid transparent; border-radius: 1rem; background: var(--raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.route-pick:hover, .route-pick[aria-pressed='true'] { border-color: var(--ink-soft); }
+.route-pick strong { font-weight: 500; }
+.route-pick small { align-self: center; margin: 0; line-height: inherit; color: var(--ink-soft); text-align: right; }
 .leg-km { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .stop {
@@ -549,7 +559,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 
 /* Fingers need more room than a mouse. */
 @media (pointer: coarse) {
-  .add-stop, .stop-actions > *, .stop-actions select, .meal-actions .link, .add-options .link, .add-options select, .leg-pick, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button { min-height: 2.75rem; }
+  .add-stop, .stop-actions > *, .stop-actions select, .meal-actions .link, .add-options .link, .add-options select, .leg-pick, button.leg-time, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button { min-height: 2.75rem; }
   .trip-map .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
 }
 

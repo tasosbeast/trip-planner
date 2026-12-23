@@ -2,14 +2,15 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { Fragment, useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
 import { DayBookings } from '../bookings/BookingList'
 import type { DayBooking } from '../bookings/bookingOps'
-import { formatKm, gapHeight, legs } from '../../lib/geo'
+import { formatKm, gapHeight, legs as straightLegs } from '../../lib/geo'
 import { formatMoney } from '../../lib/money'
-import { formatMinutes, travelMinutes } from '../../lib/travelTime'
+import { formatMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { PlanEditor } from './editor'
 import { MealPrompt } from './MealPrompt'
 import type { MissingMeal } from './meals'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
+import { legKm, legTime, type Leg } from './useLegs'
 
 export type DropSpot = { day: number | null; beforeId: string | null }
 
@@ -27,6 +28,8 @@ export type Editing = {
   /** Stop to focus after a menu moved it to another day. */
   focusId: string | null
   onEdit: (id: string) => void
+  /** Compare the ways to get to a stop. */
+  onCompare: (id: string) => void
   onRemove: (id: string) => void
   onAddTo: (day: number | null) => void
   onMoveTo: (id: string, day: number | null) => void
@@ -39,6 +42,7 @@ type Props = {
   day: number | null
   title: string
   items: PlanItem[]
+  legs?: Leg[]
   /** Stays and tickets on this date. */
   bookings?: DayBooking[]
   /** Meals with no place yet. */
@@ -53,15 +57,13 @@ type Props = {
   editing?: Editing | undefined
 }
 
-export function DayLine({ day, title, items, bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
+export function DayLine({ day, title, items, legs = [], bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
   const headingId = useId()
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
-  const distances = legs(items)
-  const totalKm = distances.reduce<number>((sum, km) => sum + (km ?? 0), 0)
-  const times = items.flatMap((item, i) => {
-    const km = distances[i]
-    return km == null ? [] : [item.travelMode && travelMinutes(km, item.travelMode)]
-  })
+  const distances = straightLegs(items)
+  const ways = items.map((item) => legs.find((l) => l.id === item.id) ?? null)
+  const totalKm = ways.reduce((sum, way) => sum + (way ? legKm(way) : 0), 0)
+  const times = ways.flatMap((way) => (way ? [way.mode && legTime(way, way.mode).minutes] : []))
   // A total that skipped a leg would look shorter than the day really is.
   const travel = times.every((t) => t !== null) ? times.reduce<number>((sum, t) => sum + (t ?? 0), 0) : 0
   const cost = items.reduce((sum, i) => sum + (i.plannedCost ?? 0), 0)
@@ -94,7 +96,7 @@ export function DayLine({ day, title, items, bookings = [], meals = [], onOpenBo
             title
           )}
         </h2>
-        {color && totalKm > 0 && <span title="Straight-line distance">{formatKm(totalKm)}</span>}
+        {color && totalKm > 0 && <span title={ways.every((way) => !way || way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>}
         {color && cost > 0 && <span className="cost">{formatMoney(cost, currency)}</span>}
       </div>
       {color && travel > 0 && <p className="day-travel">About {formatMinutes(travel)} of travel</p>}
@@ -110,7 +112,8 @@ export function DayLine({ day, title, items, bookings = [], meals = [], onOpenBo
             <Stop
               item={item}
               index={index}
-              km={distances[index] ?? null}
+              straightKm={distances[index] ?? null}
+              way={ways[index] ?? null}
               onLine={!!color}
               previous={items.slice(0, index).findLast((i) => i.coords)?.coords ?? null}
               next={items[index + 1] ?? null}
@@ -142,7 +145,8 @@ export function DayLine({ day, title, items, bookings = [], meals = [], onOpenBo
 type StopProps = {
   item: PlanItem
   index: number
-  km: number | null
+  straightKm: number | null
+  way: Leg | null
   onLine: boolean
   previous: Coords | null
   previousId: string | null
@@ -155,7 +159,7 @@ type StopProps = {
   isDropSpot: boolean
 }
 
-function Stop({ item, index, km, onLine, previous, previousId, next, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
+function Stop({ item, index, straightKm, way, onLine, previous, previousId, next, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
   const button = useRef<HTMLButtonElement>(null)
   const entry = useRef<HTMLLIElement>(null)
   const drag = useDraggable({ id: item.id, disabled: !editing })
@@ -164,6 +168,7 @@ function Stop({ item, index, km, onLine, previous, previousId, next, afterNextId
     data: { day: item.dayIndex, stop: { id: item.id, nextId: next?.id ?? null, button } } satisfies DropData,
     disabled: !editing,
   })
+  const time = way?.mode ? legTime(way, way.mode) : null
   const shouldFocus = editing?.focusId === item.id
 
   useEffect(() => {
@@ -179,7 +184,7 @@ function Stop({ item, index, km, onLine, previous, previousId, next, afterNextId
       className={`${isDropSpot ? 'drop-before' : ''}${drag.isDragging ? ' is-dragging' : ''}`}
     >
       {onLine && index > 0 && (
-        <div className={item.travelMode === 'walk' ? 'leg is-walk' : 'leg'} style={{ height: gapHeight(km) }}>
+        <div className={item.travelMode === 'walk' ? 'leg is-walk' : 'leg'} style={{ height: gapHeight(straightKm) }}>
           {item.travelMode && <span className="leg-icon"><TravelIcon mode={item.travelMode} /></span>}
           {editing ? (
             <select
@@ -194,12 +199,13 @@ function Stop({ item, index, km, onLine, previous, previousId, next, afterNextId
           ) : (
             item.travelMode && <span className="leg-mode">{TRAVEL_LABELS[item.travelMode]}</span>
           )}
-          {km !== null && item.travelMode && (
-            <span className="leg-time" title="Estimated from the distance, including usual waiting time">
-              about {formatMinutes(travelMinutes(km, item.travelMode))}
-            </span>
+          {way && editing && (
+            <button type="button" className="leg-time" title={time?.note} aria-label={`${time?.label ?? 'Compare'}: ways to get to ${item.title}`} onClick={() => editing.onCompare(item.id)}>
+              {time?.label ?? 'Compare'}
+            </button>
           )}
-          {km !== null && <span className="leg-km">{formatKm(km)}</span>}
+          {!editing && time && <span className="leg-time" title={time.note}>{time.label}</span>}
+          {way && <span className="leg-km">{formatKm(legKm(way))}</span>}
         </div>
       )}
       <button

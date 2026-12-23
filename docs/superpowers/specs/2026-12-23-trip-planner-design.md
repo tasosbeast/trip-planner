@@ -25,7 +25,7 @@ You want an app for planning trips and holidays visually. Today, planning inform
 - **Sign-in is email + password, and invites are links you send yourself.** Supabase's built-in email only reaches project team members. A forgotten password is replaced through an emailed link, so going online needs an email service, and the app's address in the allowed redirects. Changing the password signs out other devices.
 - **One currency per trip.** Foreign costs are entered already converted.
 - **Everyone in a trip can edit it.** Only the owner can delete it, manage invites or remove people.
-- **Route lines are straight**, with approximate distances. An "Open directions" link gives the real route.
+- **Walking, cycling and driving follow the roads.** Other journeys are straight lines with approximate distances. A link to Google Maps gives public transport and traffic.
 - **Offline is read-only:** previously opened trips stay readable, but map tiles and attachments may not load.
 - **Simultaneous edits to the same item:** the last save wins.
 - **Leave days are private** to each person.
@@ -95,7 +95,11 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Flight status is a web search link. Live delays need an outside service with a key and are undecided.
 
 ### Travel time
-- Estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No outside service, no timetables, no traffic.
+- Walking, cycling and driving are measured along the roads by the FOSSGIS route service (OSRM), without traffic. Driving times therefore read "from 13 min".
+- Everything else, and any route that does not load, is estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No timetables.
+- Clicking a time compares walking, cycling and driving for that leg.
+- The service is run by volunteers: at most one request per second, a minute's rest after a failure, answers kept on the device until sign-out, attribution and "Fix the map" on the map. It receives only the two positions. A public site must show a contact address.
+- An answer that starts more than 1 km from the place is dropped: the service moves places at sea to the nearest road.
 - The day's total appears once every leg has a transport mode.
 
 ### Meal reminders

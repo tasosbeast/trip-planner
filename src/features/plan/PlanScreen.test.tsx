@@ -1,8 +1,14 @@
-import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as renderPlain, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { expect, it, vi } from 'vitest'
 import { PlanScreen } from './PlanScreen'
 import { sampleTrip } from './sampleTrip'
+
+// Not answering: the plan falls back to estimates.
+vi.stubGlobal('fetch', () => new Promise(() => {}))
+const render = (screen: ReactElement) => renderPlain(<QueryClientProvider client={new QueryClient()}>{screen}</QueryClientProvider>)
 
 // WebGL is unavailable in jsdom; this shows what the map is given.
 vi.mock('./TripMap', () => ({

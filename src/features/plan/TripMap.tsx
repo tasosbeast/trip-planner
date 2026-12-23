@@ -6,13 +6,14 @@ import { createPortal } from 'react-dom'
 import { BookingIcon } from '../bookings/BookingIcon'
 import { addDays } from '../../lib/dates'
 import { dayColor } from '../../lib/dayColors'
-import { distanceKm, flightArc, pointAlong } from '../../lib/geo'
+import { flightArc, pointAlong } from '../../lib/geo'
 import { KIND_LABELS, sortBookings } from '../bookings/bookingOps'
-import { formatMinutes, travelMinutes } from '../../lib/travelTime'
+import { formatMinutes } from '../../lib/travelTime'
 import type { BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 import { nightStyle } from './mapTheme'
 import { TRAVEL_LABELS, TravelIcon } from './travel'
+import { legTime, type Leg } from './useLegs'
 
 setWorkerUrl(workerUrl)
 
@@ -29,6 +30,7 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type Props = {
   trip: Trip
+  legs: Leg[]
   focusedDay: number | null
   selectedId: string | null
   onSelect: (id: string) => void
@@ -42,10 +44,9 @@ type Props = {
   onPlace?: ((coords: Coords) => void) | undefined
 }
 
-type Leg = { id: string; day: number; from: Coords; to: Coords; mode: TravelMode | null }
 type StayPin = { id: string; title: string; element: HTMLElement; away: boolean }
 type JourneyPin = { id: string; kind: BookingKind; label: string; title: string; element: HTMLElement }
-type Badge = { id: string; element: HTMLElement; mode: TravelMode; time: string }
+type Badge = { id: string; element: HTMLElement; mode: TravelMode; time: string; about: string }
 
 const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -62,19 +63,13 @@ const locatedJourneys = (trip: Trip) =>
   sortBookings(trip.bookings).flatMap(({ id, kind, title, from, to, fromCoords, toCoords, startDate, endDate }) =>
     fromCoords && toCoords ? [{ id, kind, title, from, to, startDate, endDate, arc: flightArc(fromCoords, toCoords) }] : [])
 
-function tripLegs(trip: Trip): Leg[] {
-  const days = [...new Set(trip.items.flatMap((i) => (i.dayIndex === null ? [] : [i.dayIndex])))]
-  return days.flatMap((day) => {
-    const stops = located(itemsForDay(trip.items, day))
-    return stops.flatMap((to, i) => {
-      const from = stops[i - 1]
-      return from ? [{ id: to.id, day, from: from.coords, to: to.coords, mode: to.travelMode }] : []
-    })
-  })
-}
+/** From pin to pin, along the roads where they are known. */
+const lineOf = ({ from, to, route }: Leg): [number, number][] => [[from.lng, from.lat], ...(route?.line ?? []), [to.lng, to.lat]]
+const toCoords = ([lng, lat]: [number, number]): Coords => ({ lng, lat })
+const CREDIT = 'Routes <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">FOSSGIS</a> <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a>'
 
 function addDayLayers(map: MapLibreMap) {
-  map.addSource('legs', { type: 'geojson', data: EMPTY })
+  map.addSource('legs', { type: 'geojson', data: EMPTY, attribution: CREDIT })
   map.addSource('pulse', { type: 'geojson', data: EMPTY })
   const layout = { 'line-cap': 'round' as const, 'line-join': 'round' as const }
   map.addSource('journeys', { type: 'geojson', data: EMPTY })
@@ -89,7 +84,7 @@ function addDayLayers(map: MapLibreMap) {
   map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
 
-export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking, journey, onJourney, visible, onPlace }: Props) {
+export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBooking, journey, onJourney, visible, onPlace }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const focusedPin = useRef<string | null>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
@@ -101,7 +96,9 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
   const [stayPins, setStayPins] = useState<StayPin[]>([])
   const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
   const journeys = useMemo(() => locatedJourneys(trip), [trip])
-  const legs = useMemo(() => tripLegs(trip), [trip])
+  // The light along a day uses the roads known when it sets off, without starting over for each new one.
+  const latestLegs = useRef(legs)
+  useEffect(() => { latestLegs.current = legs }, [legs])
   // Changes only when places do, so editing a note does not move the map.
   const nearby = [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)]
     .map(({ coords }) => [coords.lng, coords.lat])
@@ -191,10 +188,10 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
     if (!map || !ready) return
     void map.getSource<GeoJSONSource>('legs')?.setData({
       type: 'FeatureCollection',
-      features: legs.map(({ day, from, to, mode }) => ({
+      features: legs.map((leg) => ({
         type: 'Feature',
-        properties: { day, mode, color: dayColor(day) },
-        geometry: { type: 'LineString', coordinates: [[from.lng, from.lat], [to.lng, to.lat]] },
+        properties: { day: leg.day, mode: leg.mode, color: dayColor(leg.day) },
+        geometry: { type: 'LineString', coordinates: lineOf(leg) },
       })),
     })
   }, [map, ready, legs])
@@ -212,12 +209,13 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
   useEffect(() => {
     if (!map || !ready || focusedDay === null || reducedMotion()) return
     const source = map.getSource<GeoJSONSource>('pulse')
-    const route = located(itemsForDay(trip.items, focusedDay)).map((i) => i.coords)
-    if (!source || route.length < 2) return
+    if (!source || !located(itemsForDay(trip.items, focusedDay))[1]) return
+    let route: Coords[] | null = null
     const start = performance.now() + 900
     let frame = requestAnimationFrame(function step(now) {
       const t = (now - start) / PULSE_MS
-      const at = t >= 0 && t <= 1 ? pointAlong(route, t) : null
+      if (t >= 0) route ??= latestLegs.current.filter((l) => l.day === focusedDay).flatMap((l) => lineOf(l).map(toCoords))
+      const at = route && t <= 1 ? pointAlong(route, t) : null
       void source.setData(at ? { type: 'Point', coordinates: [at.lng, at.lat] } : EMPTY)
       if (t <= 1) frame = requestAnimationFrame(step)
     })
@@ -232,7 +230,7 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
     const placed = legs.flatMap((leg) => {
       if (!leg.mode) return []
       const element = document.createElement('div')
-      const middle = { lng: (leg.from.lng + leg.to.lng) / 2, lat: (leg.from.lat + leg.to.lat) / 2 }
+      const middle = pointAlong(lineOf(leg).map(toCoords), 0.5) ?? leg.to
       const marker = new Marker({ element }).setLngLat(middle).addTo(map)
       return [{ ...leg, mode: leg.mode, element, marker }]
     })
@@ -245,9 +243,11 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
     }
     update()
     map.on('move', update)
-    setBadges(placed.map(({ id, element, mode, day, from, to }) => {
+    setBadges(placed.map((leg) => {
+      const { id, element, mode, day } = leg
       element.style.setProperty('--day', dayColor(day))
-      return { id, element, mode, time: formatMinutes(travelMinutes(distanceKm(from, to), mode)) }
+      const { minutes, label } = legTime(leg, mode)
+      return { id, element, mode, time: formatMinutes(minutes), about: label }
     }))
     return () => {
       map.off('move', update)
@@ -397,9 +397,9 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
   return (
     <div className="trip-map">
       <div ref={container} className="map-canvas" role="region" aria-label="Trip map" />
-      {badges.map(({ id, element, mode, time }) =>
+      {badges.map(({ id, element, mode, time, about }) =>
         createPortal(
-          <span className="travel-badge" role="img" aria-label={`${TRAVEL_LABELS[mode]}, about ${time}`} title={`${TRAVEL_LABELS[mode]}, about ${time}`}>
+          <span className="travel-badge" role="img" aria-label={`${TRAVEL_LABELS[mode]}, ${about}`} title={`${TRAVEL_LABELS[mode]}, ${about}`}>
             <TravelIcon mode={mode} />
             <span className="travel-time">{time}</span>
           </span>,

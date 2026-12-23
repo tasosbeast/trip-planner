@@ -42,7 +42,7 @@ test('your screens are accessible on a phone', async ({ page }) => {
   await page.getByLabel('First day').fill('2027-05-12')
   await page.getByLabel('Last day').fill('2027-05-14')
   await page.getByRole('button', { name: 'Create trip' }).click()
-  await expect(page.getByRole('heading', { name: 'Lisbon' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Lisbon', level: 1 })).toBeVisible()
   await check(page, 'empty trip')
   for (const [button, close] of [['Add a stay', 'Cancel'], ['Add a ticket', 'Cancel'], ['People', 'Close']] as const) {
     await page.getByRole('button', { name: button }).click()
