@@ -51,6 +51,8 @@ test('find a place, choose transport, edit, move and undo a removal', async ({ p
 })
 
 test('drag a stop within a day and to another day', async ({ page }) => {
+  // Tall enough to show both ends of each drag.
+  await page.setViewportSize({ width: 1280, height: 1100 })
   await page.goto('/example')
   // `marked` is the stop the drop line appears above, which is what a person watches for.
   const drag = async (from: string, to: string, below: boolean, marked: string) => {

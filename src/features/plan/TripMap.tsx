@@ -3,6 +3,8 @@ import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerU
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BookingIcon } from '../bookings/BookingIcon'
+import { addDays } from '../../lib/dates'
 import { dayColor } from '../../lib/dayColors'
 import { distanceKm, pointAlong } from '../../lib/geo'
 import { formatMinutes, travelMinutes } from '../../lib/travelTime'
@@ -26,6 +28,7 @@ type Props = {
   focusedDay: number | null
   selectedId: string | null
   onSelect: (id: string) => void
+  onOpenBooking: (id: string) => void
   /** On a phone the map starts hidden and must be measured again when shown. */
   visible: boolean
   /** While set, the next click on the map reports where it was. */
@@ -33,10 +36,18 @@ type Props = {
 }
 
 type Leg = { id: string; day: number; from: Coords; to: Coords; mode: TravelMode | null }
+type StayPin = { id: string; title: string; element: HTMLElement; away: boolean }
 type Badge = { id: string; element: HTMLElement; mode: TravelMode; time: string }
 
 const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Stays with a place, and whether you are staying there on the day in focus. */
+const locatedStays = (trip: Trip, focusedDay: number | null) => {
+  const date = focusedDay === null ? null : addDays(trip.startDate, focusedDay)
+  return trip.bookings.flatMap(({ id, kind, title, coords, startDate, endDate }) =>
+    kind === 'stay' && coords ? [{ id, title, coords, away: date !== null && (date < startDate || date > endDate) }] : [])
+}
 
 function tripLegs(trip: Trip): Leg[] {
   const days = [...new Set(trip.items.flatMap((i) => (i.dayIndex === null ? [] : [i.dayIndex])))]
@@ -60,17 +71,19 @@ function addDayLayers(map: MapLibreMap) {
   map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
 
-export function TripMap({ trip, focusedDay, selectedId, onSelect, visible, onPlace }: Props) {
+export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking, visible, onPlace }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const focusedPin = useRef<string | null>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [badges, setBadges] = useState<Badge[]>([])
+  const [stayPins, setStayPins] = useState<StayPin[]>([])
   const legs = useMemo(() => tripLegs(trip), [trip])
   // Changes only when places do, so editing a note does not move the map.
   const area = JSON.stringify(
-    located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)).map((i) => [i.coords.lng, i.coords.lat]).sort(),
+    [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)]
+      .map(({ coords }) => [coords.lng, coords.lat]).sort(),
   )
 
   useEffect(() => {
@@ -215,6 +228,20 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible, onPla
 
   useEffect(() => {
     if (!map) return
+    const placed = locatedStays(trip, focusedDay).map(({ coords, ...stay }) => {
+      const element = document.createElement('div')
+      element.className = 'stay-marker'
+      return { ...stay, element, marker: new Marker({ element }).setLngLat(coords).addTo(map) }
+    })
+    setStayPins(placed.map(({ id, title, element, away }) => ({ id, title, element, away })))
+    return () => {
+      setStayPins([])
+      placed.forEach(({ marker }) => marker.remove())
+    }
+  }, [map, trip, focusedDay])
+
+  useEffect(() => {
+    if (!map) return
     map.resize()
     const points = JSON.parse(area) as [number, number][]
     if (points.length === 0) return
@@ -260,6 +287,15 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, visible, onPla
             <TravelIcon mode={mode} />
             <span className="travel-time">{time}</span>
           </span>,
+          element,
+          id,
+        ),
+      )}
+      {stayPins.map(({ id, title, element, away }) =>
+        createPortal(
+          <button type="button" className={`stay-pin${away ? ' is-away' : ''}`} aria-label={`Stay: ${title}`} title={title} onClick={() => onOpenBooking(id)}>
+            <BookingIcon kind="stay" />
+          </button>,
           element,
           id,
         ),

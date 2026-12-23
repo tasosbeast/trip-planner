@@ -7,6 +7,7 @@ import { Toast } from '../../ui/Toast'
 import { useUser } from '../auth/session'
 import { PlanScreen } from '../plan/PlanScreen'
 import { deleteTrip, getTrip, updateTrip } from './api'
+import { bookingEditor, listBookings } from './bookingsApi'
 import { listItems } from './itemsApi'
 import { TripForm } from './TripForm'
 import { useTripEditor } from './useTripEditor'
@@ -22,17 +23,23 @@ export function TripScreen() {
   const { editor, failed, dismiss } = useTripEditor(tripId, itemsKey)
   const summary = useQuery({ queryKey: ['trip', user.id, tripId], queryFn: () => getTrip(tripId) })
   const items = useQuery({ queryKey: itemsKey, queryFn: () => listItems(tripId), enabled: !!summary.data })
+  const bookingsKey = useMemo(() => ['bookings', user.id, tripId], [user.id, tripId])
+  const bookings = useQuery({ queryKey: bookingsKey, queryFn: () => listBookings(tripId), enabled: !!summary.data })
+  const bookingChanges = useMemo(
+    () => bookingEditor(tripId, () => queryClient.invalidateQueries({ queryKey: bookingsKey })),
+    [tripId, queryClient, bookingsKey],
+  )
   const trip = useMemo<Trip | null>(
-    () => (summary.data && items.data ? { ...summary.data, items: items.data } : null),
-    [summary.data, items.data],
+    () => (summary.data && items.data && bookings.data ? { ...summary.data, items: items.data, bookings: bookings.data } : null),
+    [summary.data, items.data, bookings.data],
   )
 
-  if (summary.isPending || (summary.data && items.isPending)) return <p className="page-message" role="status">Opening the trip</p>
-  if (!trip && (summary.isError || items.isError)) {
+  if (summary.isPending || (summary.data && (items.isPending || bookings.isPending))) return <p className="page-message" role="status">Opening the trip</p>
+  if (!trip && (summary.isError || items.isError || bookings.isError)) {
     return (
       <p className="page-message" role="alert">
         The trip could not load.{' '}
-        <button type="button" className="link" onClick={() => void queryClient.refetchQueries({ queryKey: summary.isError ? ['trip'] : ['items'] })}>Try again</button>
+        <button type="button" className="link" onClick={() => void queryClient.refetchQueries({ predicate: ({ state }) => state.status === 'error' })}>Try again</button>
       </p>
     )
   }
@@ -61,6 +68,7 @@ export function TripScreen() {
       <PlanScreen
         trip={trip}
         editor={editor}
+        bookingEditor={bookingChanges}
         actions={
           <>
             <Link to="/" className="button quiet">Your trips</Link>
@@ -76,6 +84,7 @@ export function TripScreen() {
         <Dialog label="Edit trip" onClose={() => setOpen(null)}>
           <TripForm
             trip={trip}
+            hasBookings={trip.bookings.length > 0}
             stopDays={trip.items.flatMap((i) => (i.dayIndex === null ? [] : [i.dayIndex]))}
             onCancel={() => setOpen(null)}
             onSave={async (input) => {
@@ -91,7 +100,7 @@ export function TripScreen() {
         <Dialog label="Delete trip" onClose={() => setOpen(null)}>
           <div className="fields">
             <h2>Delete “{trip.name}”?</h2>
-            <p>The trip and its whole plan are removed for everyone. This cannot be undone.</p>
+            <p>The trip, its plan, its bookings and their files are removed for everyone. This cannot be undone.</p>
             {deleteFailed && <p className="form-error" role="alert">The trip was not deleted. Check your connection, then try again.</p>}
             <div className="actions">
               <button type="button" className="button quiet" autoFocus onClick={() => setOpen(null)}>Keep trip</button>

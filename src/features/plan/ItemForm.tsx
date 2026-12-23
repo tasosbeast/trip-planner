@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { webLink } from '../../lib/links'
 import { moneyInput, parseMoney } from '../../lib/money'
 import type { ItemType, PlanItem } from '../../lib/types'
 import type { ItemPatch } from './editor'
@@ -13,12 +14,6 @@ type Props = {
   currency: string
   onSave: (patch: ItemPatch) => void
   onCancel: () => void
-}
-
-/** Adds https:// when it is missing. Returns null when it is not a web address. */
-function webLink(text: string): string | null {
-  const url = URL.parse(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`)
-  return url && /^https?:$/.test(url.protocol) && url.hostname.includes('.') ? url.href : null
 }
 
 export function ItemForm({ heading, item, currency, onSave, onCancel }: Props) {

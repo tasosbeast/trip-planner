@@ -38,4 +38,31 @@ export type TripSummary = {
   ownerId: string
 }
 
-export type Trip = TripSummary & { items: PlanItem[] }
+export type BookingKind = 'stay' | 'flight' | 'train' | 'bus' | 'ferry' | 'car'
+
+export type BookingFile = { id: string; path: string; name: string; size: number }
+
+/** A stay or a ticket. It has real dates, so changing the plan never moves a flight. */
+export type Booking = {
+  id: string
+  kind: BookingKind
+  title: string
+  /** YYYY-MM-DD, and HH:MM local to the place of departure or check-in. */
+  startDate: string
+  startTime: string | null
+  /** Local to the place of arrival or check-out. */
+  endDate: string
+  endTime: string | null
+  from: string | null
+  to: string | null
+  address: string | null
+  coords: Coords | null
+  bookingRef: string | null
+  /** Integer minor units of the trip currency. */
+  cost: number | null
+  link: string | null
+  notes: string | null
+  files: BookingFile[]
+}
+
+export type Trip = TripSummary & { items: PlanItem[]; bookings: Booking[] }

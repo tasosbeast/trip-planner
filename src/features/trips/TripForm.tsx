@@ -8,11 +8,12 @@ type Props = {
   trip?: TripSummary
   /** The day of each planned stop, to say what a change of dates does to them. */
   stopDays?: number[]
+  hasBookings?: boolean
   onSave: (input: TripInput) => Promise<unknown>
   onCancel: () => void
 }
 
-export function TripForm({ trip, stopDays = [], onSave, onCancel }: Props) {
+export function TripForm({ trip, stopDays = [], hasBookings = false, onSave, onCancel }: Props) {
   const [name, setName] = useState(trip?.name ?? '')
   const [startDate, setStartDate] = useState(trip?.startDate ?? '')
   const [endDate, setEndDate] = useState(trip?.endDate ?? '')
@@ -74,6 +75,9 @@ export function TripForm({ trip, stopDays = [], onSave, onCancel }: Props) {
         </label>
       </div>
       {moves && <p className="form-note">The plan moves with the first day: day 1 stays day 1.</p>}
+      {hasBookings && trip && (startDate !== trip.startDate || endDate !== trip.endDate) && (
+        <p className="form-note">Stays and tickets keep their own dates.</p>
+      )}
       {cutOff > 0 && (
         <p className="form-note" role="status">
           {cutOff === 1 ? '1 stop is' : `${cutOff} stops are`} on days you are removing. {cutOff === 1 ? 'It moves' : 'They move'} to Ideas.

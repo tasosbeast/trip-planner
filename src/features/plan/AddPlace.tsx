@@ -1,7 +1,7 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useState, type Ref } from 'react'
+import { useState, type Ref } from 'react'
 import type { Coords } from '../../lib/types'
-import { searchPlaces, type Place } from '../../services/places'
+import type { Place } from '../../services/places'
+import { usePlaceSearch } from '../../services/usePlaceSearch'
 import { newItem } from './planOps'
 import type { PlanItem } from '../../lib/types'
 
@@ -16,28 +16,10 @@ type Props = {
   inputRef: Ref<HTMLInputElement>
 }
 
-function useDebounced(value: string, ms: number) {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms)
-    return () => clearTimeout(timer)
-  }, [value, ms])
-  return settled
-}
-
 export function AddPlace({ days, target, onTarget, near, onAdd, onPin, inputRef }: Props) {
   const [text, setText] = useState('')
   const typed = text.trim()
-  const query = useDebounced(typed, 350)
-  const area = near && `${near.lat.toFixed(1)},${near.lng.toFixed(1)}`
-  const { data: places, isError, isFetching } = useQuery({
-    queryKey: ['places', query.toLowerCase(), area],
-    queryFn: ({ signal }) => searchPlaces(query, near, signal),
-    enabled: query.length >= 3 && typed.length >= 3,
-    placeholderData: keepPreviousData,
-    staleTime: Infinity,
-    retry: false,
-  })
+  const { places, isError, isFetching } = usePlaceSearch(typed, near)
 
   function add(place: Place | null) {
     onAdd(newItem({
@@ -71,7 +53,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, onPin, inputRef 
       </div>
       {typed && (
         <ul className="place-results">
-          {typed.length >= 3 && places?.map((place) => (
+          {places?.map((place) => (
             <li key={place.id}>
               <button type="button" onClick={() => add(place)}>
                 <span>{place.name}</span>
@@ -87,9 +69,9 @@ export function AddPlace({ days, target, onTarget, near, onAdd, onPin, inputRef 
         </ul>
       )}
       <p className="search-status" role="status">
-        {isError && typed.length >= 3
+        {isError
           ? 'Place search is not answering. Add it without a location, or pin it on the map.'
-          : isFetching ? 'Searching' : typed.length >= 3 && places?.length === 0 ? 'No places found with that name.' : ''}
+          : isFetching ? 'Searching' : places?.length === 0 ? 'No places found with that name.' : ''}
       </p>
     </div>
   )

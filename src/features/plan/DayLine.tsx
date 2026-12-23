@@ -1,5 +1,7 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
+import { DayBookings } from '../bookings/BookingList'
+import type { DayBooking } from '../bookings/bookingOps'
 import { formatKm, gapHeight, legs } from '../../lib/geo'
 import { formatMoney } from '../../lib/money'
 import { formatMinutes, travelMinutes } from '../../lib/travelTime'
@@ -33,6 +35,9 @@ type Props = {
   day: number | null
   title: string
   items: PlanItem[]
+  /** Stays and tickets on this date. */
+  bookings?: DayBooking[]
+  onOpenBooking?: (id: string) => void
   currency: string
   color?: string
   focused?: boolean
@@ -42,7 +47,7 @@ type Props = {
   editing?: Editing | undefined
 }
 
-export function DayLine({ day, title, items, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
+export function DayLine({ day, title, items, bookings = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
   const headingId = useId()
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = legs(items)
@@ -75,6 +80,7 @@ export function DayLine({ day, title, items, currency, color, focused, onFocus, 
         {color && cost > 0 && <span className="cost">{formatMoney(cost, currency)}</span>}
       </div>
       {color && travel > 0 && <p className="day-travel">About {formatMinutes(travel)} of travel</p>}
+      <DayBookings entries={bookings} onOpen={onOpenBooking} />
 
       {items.length > 0 && (
         <ol className="stops">

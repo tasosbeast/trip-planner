@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import type { PlanItem } from '../../lib/types'
+import type { Booking, PlanItem } from '../../lib/types'
+import { storedFile } from '../bookings/bookingOps'
+import type { BookingEditor } from '../bookings/editor'
 import type { PlanEditor } from './editor'
 import { addItem, moveItem, removeItem, updateItem } from './planOps'
 import { PlanScreen } from './PlanScreen'
@@ -9,12 +11,30 @@ import { sampleTrip } from './sampleTrip'
 /** A trip to play with. Changes stay in memory and are gone on reload. */
 export function ExampleScreen() {
   const [items, setItems] = useState<PlanItem[]>(sampleTrip.items)
-  const trip = useMemo(() => ({ ...sampleTrip, items }), [items])
+  const [bookings, setBookings] = useState<Booking[]>(sampleTrip.bookings)
+  const trip = useMemo(() => ({ ...sampleTrip, items, bookings }), [items, bookings])
   const editor = useMemo<PlanEditor>(() => ({
     add: (item) => setItems((now) => addItem(now, item)),
     update: (id, patch) => setItems((now) => updateItem(now, id, patch)),
     remove: (id) => setItems((now) => removeItem(now, id)),
     move: (id, day, beforeId) => setItems((now) => moveItem(now, id, day, beforeId)),
   }), [])
-  return <PlanScreen trip={trip} editor={editor} actions={<Link to="/" className="button quiet">Leave the example</Link>} />
+  const bookingEditor = useMemo<BookingEditor>(() => ({
+    save: (booking, _isNew, { add, remove }) => {
+      // Here a file's path is its address in this browser tab.
+      const added = add.map((file) => {
+        const { id, name, size } = storedFile('example', file)
+        return { id, name, size, path: URL.createObjectURL(file) }
+      })
+      const saved = { ...booking, files: [...booking.files.filter((f) => !remove.includes(f)), ...added] }
+      setBookings((now) => [...now.filter((b) => b.id !== booking.id), saved])
+      return Promise.resolve([])
+    },
+    remove: (booking) => {
+      setBookings((now) => now.filter((b) => b.id !== booking.id))
+      return Promise.resolve()
+    },
+    fileUrl: (file) => Promise.resolve(file.path),
+  }), [])
+  return <PlanScreen trip={trip} editor={editor} bookingEditor={bookingEditor} actions={<Link to="/" className="button quiet">Leave the example</Link>} />
 }

@@ -158,7 +158,9 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
   background: var(--ink); color: var(--night); border-radius: 0.75rem; font-size: 0.875rem; font-weight: 500;
 }
 
-.add-place { position: relative; margin-bottom: 2rem; }
+.add-place { position: relative; margin-bottom: 0.75rem; }
+.booking-add { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
+.booking-add .button { flex: 1; min-height: 2.5rem; padding: 0 0.75rem; font-size: 0.875rem; }
 .add-place input {
   width: 100%; min-height: 3rem; padding: 0 1.125rem; font: inherit; font-size: 1rem; color: var(--ink);
   background: var(--night); border: 1px solid #5c6da8; border-radius: 1.5rem;
@@ -204,6 +206,45 @@ option { background: var(--panel); color: var(--ink); }
 .stop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.375rem; }
 .stop-actions > * { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.75rem; color: var(--ink); background: rgb(150 172 255 / 0.12); border-radius: 0.75rem; text-decoration: none; }
 .stop-actions > *:hover { background: rgb(150 172 255 / 0.22); }
+
+/* Bookings use the day's column of stations, but in ink: they are fixed, not part of the route. */
+.booking-rows { list-style: none; display: grid; }
+.booking-rows.on-day { margin-bottom: 0.75rem; }
+.booking-row {
+  display: grid; grid-template-columns: var(--rail) 1fr auto; align-items: center; gap: 0.75rem;
+  width: calc(100% + 0.75rem); min-height: 2.5rem; padding: 0.25rem 0.75rem 0.25rem 0; text-align: left; border-radius: 0.875rem;
+}
+.booking-row:hover { background: rgb(150 172 255 / 0.09); }
+.booking-icon { display: grid; place-items: center; width: var(--rail); height: var(--rail); border-radius: 0.625rem; background: var(--ink); color: var(--night); }
+.booking-text { min-width: 0; overflow-wrap: anywhere; }
+.booking-text small { font-size: 0.8125rem; color: var(--ink-soft); }
+.booking-row time { font-size: 0.875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.bookings { margin: 2rem 0 0; border-top: 1px solid var(--edge); padding-top: 1.5rem; }
+.bookings .booking-text > * { display: block; }
+.booking-text .outside { color: #ffc36b; }
+
+.stay-marker { z-index: 2; }
+.stay-pin { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.75rem; background: var(--ink); color: var(--night); box-shadow: 0 0 1.25rem rgb(238 242 255 / 0.4); }
+.stay-pin.is-away { opacity: 0.4; box-shadow: none; }
+
+.fields fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.fields legend { padding: 0; margin-bottom: 0.375rem; font-weight: 500; }
+.name-search { display: grid; gap: 0.5rem; }
+.fields .form-note { color: var(--ink-soft); }
+.file-field { display: grid; gap: 0.5rem; justify-items: start; }
+.fields .file-button { display: inline-flex; min-height: 2.75rem; color: var(--ink); cursor: pointer; }
+.file-button input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.file-button:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.file-list { list-style: none; width: 100%; display: grid; }
+.file-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; overflow-wrap: anywhere; }
+.file-list .link { flex: none; min-height: 2.75rem; padding: 0 0.25rem; }
+.booking-details > div:first-child p { color: var(--ink-soft); }
+.booking-details dl { display: grid; gap: 0.625rem; margin: 0; }
+.booking-details dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.booking-details dt { color: var(--ink-soft); }
+.booking-details dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.booking-details .ref { user-select: all; letter-spacing: 0.04em; }
+.booking-notes { white-space: pre-line; }
 
 .toast, .placing-hint {
   position: fixed; z-index: 20; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 1rem;

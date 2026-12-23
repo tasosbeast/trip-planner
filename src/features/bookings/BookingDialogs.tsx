@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import type { Booking, Coords, Trip } from '../../lib/types'
+import { Dialog } from '../../ui/Dialog'
+import { Toast } from '../../ui/Toast'
+import { BookingDetails } from './BookingDetails'
+import { BookingForm } from './BookingForm'
+import type { BookingEditor } from './editor'
+
+export type OpenBooking = { mode: 'view'; id: string } | { mode: 'edit'; booking: Booking; isNew: boolean }
+
+type Props = {
+  trip: Trip
+  near: Coords | null
+  open: OpenBooking | null
+  onOpen: (open: OpenBooking | null) => void
+  editor?: BookingEditor | undefined
+}
+
+export function BookingDialogs({ trip, near, open, onOpen, editor }: Props) {
+  const [notUploaded, setNotUploaded] = useState<string[]>([])
+  const close = () => onOpen(null)
+  const viewed = open?.mode === 'view' ? trip.bookings.find((b) => b.id === open.id) : undefined
+
+  return (
+    <>
+      {viewed && (
+        <Dialog key="view" label={viewed.title} onClose={close}>
+          <BookingDetails
+            booking={viewed}
+            currency={trip.currency}
+            editor={editor}
+            onEdit={() => onOpen({ mode: 'edit', booking: viewed, isNew: false })}
+            onClose={close}
+          />
+        </Dialog>
+      )}
+      {open?.mode === 'edit' && editor && (
+        <Dialog key="edit" label={heading(open.booking, open.isNew)} onClose={close}>
+          <BookingForm
+            heading={heading(open.booking, open.isNew)}
+            booking={open.booking}
+            currency={trip.currency}
+            near={near}
+            onCancel={close}
+            onSave={async (booking, files) => {
+              setNotUploaded(await editor.save(booking, open.isNew, files))
+              close()
+            }}
+          />
+        </Dialog>
+      )}
+      {notUploaded.length > 0 && (
+        <Toast onClose={() => setNotUploaded([])}>
+          The booking is saved, but not the change to {notUploaded.join(', ')}. Edit the booking to try again.
+        </Toast>
+      )}
+    </>
+  )
+}
+
+function heading({ kind }: Booking, isNew: boolean) {
+  const thing = kind === 'stay' ? 'stay' : 'ticket'
+  return isNew ? `New ${thing}` : `Edit ${thing}`
+}

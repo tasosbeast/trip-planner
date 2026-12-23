@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { Database } from '../../lib/database.types'
+import { removeTripFiles } from './bookingsApi'
 import type { TripSummary } from '../../lib/types'
 
 type Row = Database['public']['Tables']['trips']['Row']
@@ -60,6 +61,8 @@ export async function updateTrip(id: string, input: TripInput): Promise<TripSumm
 }
 
 export async function deleteTrip(id: string): Promise<void> {
+  // First, because access to the files ends with the trip.
+  await removeTripFiles(id)
   // Selecting the deleted row turns a delete that access rules ignored into an error.
   const { error } = await supabase.from('trips').delete().eq('id', id).select('id').single()
   if (error) throw error

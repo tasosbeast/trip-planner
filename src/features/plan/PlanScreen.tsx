@@ -4,6 +4,10 @@ import {
 } from '@dnd-kit/core'
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { BookingDialogs, type OpenBooking } from '../bookings/BookingDialogs'
+import { BookingList } from '../bookings/BookingList'
+import { bookingsOnDay, newBooking } from '../bookings/bookingOps'
+import type { BookingEditor } from '../bookings/editor'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, tripDays } from '../../lib/dates'
 import type { Coords, PlanItem, Trip } from '../../lib/types'
@@ -26,6 +30,7 @@ type Props = {
   trip: Trip
   actions?: ReactNode
   editor?: PlanEditor
+  bookingEditor?: BookingEditor
 }
 
 /** A stop under the pointer wins over the day around it. */
@@ -45,14 +50,14 @@ function dropSpot(over: Over | null, pointerY: number): DropSpot | null {
   return { day: data.day, beforeId: isBelow ? data.stop.nextId : data.stop.id }
 }
 
-function middle(items: PlanItem[]): Coords | null {
-  const points = items.flatMap((i) => (i.coords ? [i.coords] : []))
+function middle(places: { coords: Coords | null }[]): Coords | null {
+  const points = places.flatMap((p) => (p.coords ? [p.coords] : []))
   if (points.length === 0) return null
   const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
   return { lat: mean(points.map((p) => p.lat)), lng: mean(points.map((p) => p.lng)) }
 }
 
-export function PlanScreen({ trip, actions, editor }: Props) {
+export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusedDay, setFocusedDay] = useState<number | null>(null)
   const [view, setView] = useState<'plan' | 'map'>('plan')
@@ -63,6 +68,7 @@ export function PlanScreen({ trip, actions, editor }: Props) {
   const [drop, setDrop] = useState<DropSpot | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [removed, setRemoved] = useState<{ item: PlanItem; beforeId: string | null } | null>(null)
+  const [booking, setBooking] = useState<OpenBooking | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const pointerY = useRef(0)
   const sensors = useSensors(
@@ -71,13 +77,13 @@ export function PlanScreen({ trip, actions, editor }: Props) {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
   )
 
-  const { items } = trip
+  const { items, bookings } = trip
   const days = useMemo(() => tripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate])
   const dayLabels = useMemo(
     () => days.map((d) => formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')),
     [days],
   )
-  const near = useMemo(() => middle(items), [items])
+  const near = useMemo(() => middle([...items, ...bookings]), [items, bookings])
   // Shortening the trip can remove the chosen day.
   const safeTarget = target !== null && target < days.length ? target : null
 
@@ -87,6 +93,8 @@ export function PlanScreen({ trip, actions, editor }: Props) {
     // Keep the overview unless a different day is in focus, which would hide the stop.
     setFocusedDay((current) => (current === null ? null : day))
   }, [items])
+
+  const openBooking = useCallback((id: string) => setBooking({ mode: 'view', id }), [])
 
   function showDrop({ over }: { over: Over | null }) {
     const next = dropSpot(over, pointerY.current)
@@ -189,6 +197,13 @@ export function PlanScreen({ trip, actions, editor }: Props) {
             />
           )}
 
+          {bookingEditor && (
+            <div className="booking-add">
+              <button type="button" className="button quiet" onClick={() => setBooking({ mode: 'edit', booking: newBooking('stay', trip.startDate, trip.endDate), isNew: true })}>Add a stay</button>
+              <button type="button" className="button quiet" onClick={() => setBooking({ mode: 'edit', booking: newBooking('flight', trip.startDate, trip.endDate), isNew: true })}>Add a ticket</button>
+            </div>
+          )}
+
           {days.map((date, index) => (
             <DayLine
               key={date}
@@ -196,6 +211,8 @@ export function PlanScreen({ trip, actions, editor }: Props) {
               title={dayLabels[index] ?? date}
               color={dayColor(index)}
               items={itemsForDay(items, index)}
+              bookings={bookingsOnDay(bookings, date)}
+              onOpenBooking={openBooking}
               currency={trip.currency}
               focused={focusedDay === index}
               onFocus={() => {
@@ -217,6 +234,7 @@ export function PlanScreen({ trip, actions, editor }: Props) {
             onSelect={select}
             editing={editing}
           />
+          <BookingList trip={trip} onOpen={openBooking} />
         </div>
         {/* Outside the panel, whose blur would otherwise offset it from the pointer. */}
         {createPortal(
@@ -230,6 +248,7 @@ export function PlanScreen({ trip, actions, editor }: Props) {
         focusedDay={focusedDay}
         selectedId={selectedId}
         onSelect={select}
+        onOpenBooking={openBooking}
         visible={view === 'map'}
         onPlace={placing ? place : undefined}
       />
@@ -263,6 +282,7 @@ export function PlanScreen({ trip, actions, editor }: Props) {
           />
         </Dialog>
       )}
+      <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} editor={bookingEditor} />
       {removed && (
         <Toast onClose={() => setRemoved(null)}>
           Removed {removed.item.title}

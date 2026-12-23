@@ -53,6 +53,12 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Whatever does not fit stays in Ideas, with the reason. You see a preview and choose whether to apply it; applying can be undone.
 - It is a calculation in the app, not AI: free, instant and repeatable. Free map data has patchy opening hours, so it does not promise a place is open.
 
+### Stays and tickets
+- Hotels, flights, trains, buses, ferries and car hire are bookings with real dates, separate from stops. Moving the trip does not move them; ones outside its dates are marked.
+- Each shows on its days, and stays also on the map. All are listed together with their total cost, which is not part of the day totals.
+- Files (PDF, JPEG, PNG, WebP, HEIC, up to 10 MB) are private to the trip's members and open through links that last 5 minutes.
+- Bookings are shown only once saved, unlike stops, because people rely on them while travelling.
+
 ### Travel time
 - Estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No outside service, no timetables, no traffic.
 - The day's total appears once every leg has a transport mode.

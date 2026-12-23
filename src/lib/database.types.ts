@@ -5,7 +5,47 @@ export type Database = {
   
   "public": {
           Tables: {
-            "items": {
+            "booking_files": {
+                  Row: {
+                    "booking_id": string,"created_at": string,"id": string,"name": string,"path": string,"size": number,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_id": string,"created_at"?: string,"id"?: string,"name": string,"path": string,"size": number,"trip_id": string
+                  }
+                  Update: {
+                    "booking_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"path"?: string,"size"?: number,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_files_booking_id_trip_id_fkey"
+      columns: ["booking_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id","trip_id"]
+    }
+                  ]
+                },"bookings": {
+                  Row: {
+                    "address": string | null,"booking_ref": string | null,"cost": number | null,"created_at": string,"end_date": string,"end_time": string | null,"from_place": string | null,"id": string,"kind": string,"lat": number | null,"link": string | null,"lng": number | null,"notes": string | null,"start_date": string,"start_time": string | null,"title": string,"to_place": string | null,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"booking_ref"?: string | null,"cost"?: number | null,"created_at"?: string,"end_date": string,"end_time"?: string | null,"from_place"?: string | null,"id"?: string,"kind": string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"start_date": string,"start_time"?: string | null,"title": string,"to_place"?: string | null,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"booking_ref"?: string | null,"cost"?: number | null,"created_at"?: string,"end_date"?: string,"end_time"?: string | null,"from_place"?: string | null,"id"?: string,"kind"?: string,"lat"?: number | null,"link"?: string | null,"lng"?: number | null,"notes"?: string | null,"start_date"?: string,"start_time"?: string | null,"title"?: string,"to_place"?: string | null,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"items": {
                   Row: {
                     "address": string | null,"booking_ref": string | null,"created_at": string,"day_index": number | null,"id": string,"lat": number | null,"link": string | null,"lng": number | null,"notes": string | null,"planned_cost": number | null,"position": number,"time": string | null,"title": string,"travel_mode": string | null,"trip_id": string,"type": string,"updated_at": string,"visit_minutes": number | null
                   }
