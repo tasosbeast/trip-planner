@@ -94,7 +94,7 @@ button.leg-time:hover { text-decoration-color: currentColor; }
 }
 .route-pick:hover, .route-pick[aria-pressed='true'] { border-color: var(--ink-soft); }
 .route-pick strong { font-weight: 500; }
-.route-pick small { align-self: center; margin: 0; line-height: inherit; color: var(--ink-soft); text-align: right; }
+.route-list .route-pick small { align-self: center; margin: 0; line-height: inherit; color: var(--ink-soft); text-align: right; }
 .leg-km { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .stop {
@@ -154,6 +154,7 @@ button.leg-time:hover { text-decoration-color: currentColor; }
   display: flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 1.875rem; height: 1.875rem;
   padding: 0 0.4375rem; border-radius: 0.625rem; background: var(--panel); color: var(--day); border: 1.5px solid var(--day);
 }
+.travel-lines { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
 .travel-time { color: var(--ink); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .is-short .travel-time { display: none; }
 
@@ -622,3 +623,11 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .hours-closed { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.875rem; }
 .hours-list { display: grid; gap: 0.5rem; }
 .hours-list .food-pick { width: 100%; }
+
+.public-transport h3 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 500; }
+.journey-steps { list-style: none; display: grid; gap: 0.375rem; margin: 0.5rem 0 0.625rem; padding: 0; font-size: 0.875rem; color: var(--ink-soft); }
+.route-list .journey-steps { padding: 0 1rem; }
+.journey-steps li { display: grid; grid-template-columns: 1rem 1fr; gap: 0.625rem; align-items: start; overflow-wrap: anywhere; }
+.journey-steps svg { margin-top: 0.1875rem; }
+.journey-steps strong { font-weight: 500; color: var(--ink); }
+.journey-steps small, .fields .journey-steps small { display: block; margin: 0; font-size: 0.8125rem; }

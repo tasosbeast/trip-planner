@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -99,4 +100,45 @@ test('the first day starts at the airport, the last one ends there, and how you 
   await page.reload()
   await expect(leaving).toHaveValue('car')
   await expect(first.getByLabel('How you get to Grand Palace')).toHaveValue('taxi')
+})
+
+test('public transport shows which lines to take, and can be compared', async ({ page }) => {
+  const asked: string[] = []
+  await page.route('https://api.transitous.org/**', (route) => {
+    const url = new URL(route.request().url())
+    asked.push(url.search)
+    const place = (name: string, lat = 38.7, lon = -9.2) => ({ name, lat, lon })
+    const leg = (mode: string, minutes: number, routeShortName?: string) => ({
+      mode, duration: minutes * 60, routeShortName, from: place('Lg. Princesa'), to: place('Altinho'), intermediateStops: [{}, {}],
+      legGeometry: { points: '_p~iF~ps|U_ulLnnqC_mqNvxq`@', precision: 5 },
+    })
+    return route.fulfill({ json: { itineraries: [
+      { duration: 22 * 60, legs: [leg('WALK', 9), leg('BUS', 8, '15E'), leg('WALK', 5)] },
+      { duration: 31 * 60, legs: [leg('WALK', 6), leg('SUBURBAN', 20, 'L7'), leg('WALK', 5)] },
+    ] } })
+  })
+  await page.goto('/example')
+  const thursday = page.getByRole('region', { name: /Thursday 13 May/ })
+  const way = thursday.getByRole('button', { name: /ways to get to MAAT museum/ })
+  await expect(way).toHaveText('about 22 min', { timeout: 15_000 })
+  await expect(page.getByRole('link', { name: 'Transitous' })).toBeAttached()
+
+  await thursday.locator('.stop', { hasText: 'MAAT museum' }).click()
+  const steps = page.getByRole('list', { name: 'Steps to MAAT museum' })
+  await expect(steps.getByRole('listitem')).toHaveCount(3)
+  await expect(steps).toContainText('Bus 15E from Lg. Princesa to Altinho')
+  await expect(steps).toContainText('3 stops, 8 min')
+  await expect(page.getByRole('img', { name: /^Bus 15E, about 22 min/ })).toBeAttached()
+
+  await way.click()
+  const dialog = page.getByRole('dialog', { name: 'Ways to get there' })
+  await expect(dialog.getByRole('button', { name: /Bus about 22 min/ })).toHaveAttribute('aria-pressed', 'true')
+  const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await dialog.getByRole('button', { name: /about 31 min/ }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(way).toHaveText('about 31 min', { timeout: 15_000 })
+  await expect(steps).toContainText('L7')
+  // Nothing but the two places and a time leaves the device.
+  expect(asked.every((q) => !/MAAT|Lisbon/i.test(q))).toBe(true)
 })

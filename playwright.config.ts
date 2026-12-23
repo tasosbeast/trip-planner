@@ -4,8 +4,8 @@ export default defineConfig({
   testDir: 'e2e',
   // Uses the Edge that comes with Windows, so no separate browser download is needed.
   use: { baseURL: 'http://localhost:5173', channel: 'msedge', trace: 'retain-on-failure', actionTimeout: 10_000,
-    // Tests must not load the volunteers' services for routes and opening hours. Those about them answer in its place.
-    launchOptions: { args: ['--host-resolver-rules=MAP routing.openstreetmap.de 127.0.0.1:9, MAP nominatim.openstreetmap.org 127.0.0.1:9'] } },
+    // Tests must not load the volunteers' services for routes, timetables and opening hours. Those about them answer in its place.
+    launchOptions: { args: ['--host-resolver-rules=MAP routing.openstreetmap.de 127.0.0.1:9, MAP api.transitous.org 127.0.0.1:9, MAP nominatim.openstreetmap.org 127.0.0.1:9'] } },
   webServer: [
     { command: 'npm run dev', url: 'http://localhost:5173', reuseExistingServer: true },
     // Opening without a connection works only in the built app.

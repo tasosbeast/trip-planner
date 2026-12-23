@@ -96,7 +96,10 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 
 ### Travel time
 - Walking, cycling and driving are measured along the roads by the FOSSGIS route service (OSRM), without traffic. Driving times therefore read "from 13 min".
-- Everything else, and any route that does not load, is estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No timetables.
+- Metro, tram, bus, train and ferry up to 150 km come from the timetables of Transitous: which lines, where to get on, off and change, and the real way they run. It is a typical journey late in the morning on a similar day soon (weekday, Saturday or Sunday), because timetables are only known some days ahead. It is never an exact departure.
+  - The service allows open-source, non-commercial projects and about 720 requests a day, one per second here. Its sources are linked on the map.
+  - Only the way to the chosen stop is drawn along its lines, with walks dotted and a ring where you get on and off. The overview stays straight.
+- Everything else, and any route that does not load, is estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time.
 - A day you land on starts at the airport or station, and a day you leave on ends there, when the ticket has a place on the map, it is within 150 km of the stop and the times allow it.
 - Lines between the same places run side by side, on the right of the way you go, with arrows. At most four lanes.
 - Choosing a stop brings out the way to it, dims the others, and moves the map there when it is not clearly in view. Choosing it again, or its day, goes back to the overview. An airport more than 10 km away is left out of the day's own view.

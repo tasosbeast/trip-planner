@@ -12,6 +12,7 @@ import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { PlanEditor } from './editor'
 import { MealPrompt } from './MealPrompt'
 import { hasHours, type HoursProblem } from './hoursCheck'
+import { JourneySteps } from './JourneySteps'
 import type { MissingMeal } from './meals'
 import type { Terminal } from './transfers'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
@@ -234,6 +235,7 @@ function Stop({ item, date, problem, index, straightKm, way, onLine, previous, p
             {item.plannedCost !== null && <span>{formatMoney(item.plannedCost, currency)}</span>}
             {item.bookingRef && <span>Booking {item.bookingRef}</span>}
           </p>
+          {way?.route?.parts && <JourneySteps parts={way.route.parts} name={item.title} />}
           {hasHours(item) && <HoursText item={item} date={date} />}
           {editing && problem && (problem.time || problem.day !== null) && (
             <div className="stop-actions stop-fixes">

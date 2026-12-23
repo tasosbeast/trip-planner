@@ -1,4 +1,4 @@
-import type { FeatureCollection } from 'geojson'
+import type { Feature, FeatureCollection } from 'geojson'
 import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -52,7 +52,7 @@ type Props = {
 
 type StayPin = { id: string; title: string; element: HTMLElement; away: boolean }
 type JourneyPin = { id: string; kind: BookingKind; label: string; title: string; element: HTMLElement }
-type Badge = { id: string; element: HTMLElement; mode: TravelMode; time: string; about: string }
+type Badge = { id: string; element: HTMLElement; mode: TravelMode; /** Of the lines to take, like M3 or 728. */ lines: string; time: string; about: string }
 
 const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,7 +70,7 @@ const locatedJourneys = (trip: Trip) =>
     fromCoords && toCoords ? [{ id, kind, title, from, to, startDate, endDate, arc: flightArc(fromCoords, toCoords) }] : [])
 
 const toCoords = ([lng, lat]: [number, number]): Coords => ({ lng, lat })
-const CREDIT = 'Routes <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">FOSSGIS</a> <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a>'
+const CREDIT = 'Routes <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">FOSSGIS</a> <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a> <a href="https://transitous.org/sources/" target="_blank" rel="noreferrer">Transitous</a>'
 
 /** A small arrowhead that points along the line. */
 function arrowImage() {
@@ -102,7 +102,7 @@ function addDayLayers(map: MapLibreMap) {
   map.addLayer({ id: 'journeys', type: 'line', source: 'journeys', layout, paint: { 'line-color': '#eef2ff', 'line-width': 2.5, 'line-opacity': strong(1, 0.2) } })
   map.addLayer({ id: 'journey-ends', type: 'circle', source: 'journeys', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#080d24', 'circle-radius': 4.5, 'circle-stroke-color': '#eef2ff', 'circle-stroke-width': 2.5, 'circle-stroke-opacity': strong(1, 0.2), 'circle-opacity': strong(1, 0.2) } })
   map.addLayer({ id: 'legs-glow', type: 'line', source: 'legs', layout, paint: { 'line-color': ['get', 'color'], 'line-width': 16, 'line-blur': 14, 'line-offset': ['get', 'offset'] } })
-  map.addLayer({ id: 'legs-ride', type: 'line', source: 'legs', layout, filter: ['!=', ['get', 'mode'], 'walk'], paint: { 'line-color': ['get', 'color'], 'line-offset': ['get', 'offset'], 'line-width': 3.5 } })
+  map.addLayer({ id: 'legs-ride', type: 'line', source: 'legs', layout, filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'mode'], 'walk']], paint: { 'line-color': ['get', 'color'], 'line-offset': ['get', 'offset'], 'line-width': 3.5 } })
   map.addLayer({ id: 'legs-walk', type: 'line', source: 'legs', layout, filter: ['==', ['get', 'mode'], 'walk'], paint: { 'line-color': ['get', 'color'], 'line-offset': ['get', 'offset'], 'line-width': 3.5, 'line-dasharray': [0.1, 2.2] } })
   const arrow = arrowImage()
   const arrowOffset = [
@@ -114,13 +114,15 @@ function addDayLayers(map: MapLibreMap) {
     // The map style has an "arrow" of its own.
     map.addImage('way-arrow', arrow, { pixelRatio: 2 })
     map.addLayer({
-      id: 'legs-arrow', type: 'symbol', source: 'legs',
+      id: 'legs-arrow', type: 'symbol', source: 'legs', filter: ['==', ['geometry-type'], 'LineString'],
       layout: {
         'symbol-placement': 'line', 'symbol-spacing': 80, 'icon-image': 'way-arrow', 'icon-offset': arrowOffset,
         'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map',
       },
     })
   }
+  // Where you get on and off.
+  map.addLayer({ id: 'legs-stations', type: 'circle', source: 'legs', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#080d24', 'circle-radius': 5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 3 } })
   map.addLayer({ id: 'pulse-glow', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 16, 'circle-blur': 1, 'circle-opacity': 0.7 } })
   map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
@@ -243,11 +245,22 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     const lane = lanes(focusedDay === null ? drawn : [...drawn].sort((a, b) => Number(b.day === focusedDay) - Number(a.day === focusedDay)))
     void map.getSource<GeoJSONSource>('legs')?.setData({
       type: 'FeatureCollection',
-      features: drawn.map((leg) => ({
-        type: 'Feature',
-        properties: { id: leg.id, day: leg.day, mode: leg.mode, color: dayColor(leg.day), lane: lane.get(leg.id) ?? 0, offset: laneOffset(lane.get(leg.id) ?? 0) },
-        geometry: { type: 'LineString', coordinates: lineOf(leg) },
-      })),
+      features: drawn.flatMap((leg): Feature[] => {
+        const properties = { id: leg.id, day: leg.day, mode: leg.mode, color: dayColor(leg.day), lane: lane.get(leg.id) ?? 0, offset: laneOffset(lane.get(leg.id) ?? 0) }
+        const parts = leg.route?.parts
+        if (!parts) return [{ type: 'Feature', properties, geometry: { type: 'LineString', coordinates: lineOf(leg) } }]
+        // The walks to, from and between the stops are dotted.
+        const lines = parts.map((part, i) => [...(i === 0 ? [[leg.from.lng, leg.from.lat]] : []), ...part.line, ...(i === parts.length - 1 ? [[leg.to.lng, leg.to.lat]] : [])])
+        return parts.flatMap((part, i): Feature[] => {
+          const line = lines[i] ?? []
+          const own = { ...properties, mode: part.mode, lane: 0, offset: 0 }
+          const ends = part.mode === 'walk' ? [] : [line[0], line.at(-1)].filter((p) => p !== undefined)
+          return [
+            ...(line.length > 1 ? [{ type: 'Feature' as const, properties: own, geometry: { type: 'LineString' as const, coordinates: line } }] : []),
+            ...ends.map((coordinates) => ({ type: 'Feature' as const, properties: own, geometry: { type: 'Point' as const, coordinates } })),
+          ]
+        })
+      }),
     })
   }, [map, ready, drawn, focusedDay])
 
@@ -304,7 +317,8 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       const { id, element, mode, day } = leg
       element.style.setProperty('--day', dayColor(day))
       const { minutes, label } = legTime(leg, mode)
-      return { id, element, mode, time: formatMinutes(minutes), about: label }
+      const lines = id === activeLeg ? (leg.route?.parts ?? []).flatMap((p) => p.name ?? []).join(', ') : ''
+      return { id, element, mode, lines, time: formatMinutes(minutes), about: label }
     }))
     return () => {
       map.off('move', update)
@@ -463,10 +477,11 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   return (
     <div className="trip-map">
       <div ref={container} className="map-canvas" role="region" aria-label="Trip map" />
-      {badges.map(({ id, element, mode, time, about }) =>
+      {badges.map(({ id, element, mode, time, about, lines }) =>
         createPortal(
-          <span className="travel-badge" role="img" aria-label={`${TRAVEL_LABELS[mode]}, ${about}`} title={`${TRAVEL_LABELS[mode]}, ${about}`}>
+          <span className="travel-badge" role="img" aria-label={`${TRAVEL_LABELS[mode]}${lines && ` ${lines}`}, ${about}`} title={`${TRAVEL_LABELS[mode]}, ${about}`}>
             <TravelIcon mode={mode} />
+            {lines && <strong className="travel-lines">{lines}</strong>}
             <span className="travel-time">{time}</span>
           </span>,
           element,

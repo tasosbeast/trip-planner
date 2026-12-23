@@ -1,13 +1,16 @@
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { formatKm } from '../../lib/geo'
 import type { TravelMode } from '../../lib/types'
 import { profileFor } from '../../services/routes'
+import { bestJourney, mainMode, transitFor, type Journey, type TransitMode } from '../../services/transit'
+import { JourneySteps } from './JourneySteps'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
-import { legKm, legTime, routeQuery, type Leg } from './useLegs'
+import { journeysQuery, legKm, legTime, routeQuery, type Leg } from './useLegs'
 
 type Props = { leg: Leg; onChoose: (mode: TravelMode) => void; onClose: () => void }
 
 const MODES: TravelMode[] = ['walk', 'bike', 'car']
+const RIDES: TransitMode[] = ['metro', 'tram', 'train', 'bus', 'ferry']
 
 export function RouteChooser({ leg, onChoose, onClose }: Props) {
   const ways = MODES.flatMap((mode) => {
@@ -15,6 +18,14 @@ export function RouteChooser({ leg, onChoose, onClose }: Props) {
     return profile ? [{ mode, query: routeQuery(profile, leg.from, leg.to, true) }] : []
   })
   const results = useQueries({ queries: ways.map((w) => w.query) })
+  const reachable = transitFor('train', leg.from, leg.to) !== null
+  const timetables = useQuery(journeysQuery(leg.from, leg.to, leg.date, reachable))
+  const options = timetables.data ?? []
+  // One of each kind. A journey that is mostly by bus is not offered again as a metro.
+  const found = RIDES.flatMap((mode): { mode: TransitMode; journey: Journey }[] => {
+    const journey = bestJourney(options, mode)
+    return journey && mainMode(journey) === mode ? [{ mode, journey }] : []
+  }).sort((a, b) => a.journey.minutes - b.journey.minutes)
   return (
     <div className="fields">
       <h2>{leg.fromName} to {leg.toName}</h2>
@@ -34,8 +45,31 @@ export function RouteChooser({ leg, onChoose, onClose }: Props) {
           )
         })}
       </ul>
+      {reachable && (
+        <section className="public-transport" aria-labelledby="public-transport">
+          <h3 id="public-transport">Public transport</h3>
+          <div role="status">
+            {timetables.isLoading && <p className="form-note">Looking at the timetables</p>}
+            {timetables.isError && <p className="form-note">The timetables are not answering. Try again in a minute.</p>}
+            {timetables.data && found.length === 0 && <p className="form-note">No timetables found for this journey.</p>}
+          </div>
+          <ul className="route-list">
+            {found.map(({ mode, journey }) => (
+              <li key={mode}>
+                <button type="button" className="route-pick" aria-pressed={leg.mode === mode} onClick={() => onChoose(mode)}>
+                  <TravelIcon mode={mode} />
+                  <span>{TRAVEL_LABELS[mode]}</span>
+                  <strong>{legTime({ ...leg, route: journey }, mode).label}</strong>
+                  <small>{formatKm(journey.km)}</small>
+                </button>
+                <JourneySteps parts={journey.parts} name={`${leg.toName} by ${TRAVEL_LABELS[mode].toLowerCase()}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="form-note">
-        Driving times leave out traffic. For that, and for public transport, look at{' '}
+        Driving times leave out traffic, and public transport is a typical daytime journey. For your exact time, look at{' '}
         <a href={directionsUrl(leg.from, leg.to, 'bus')} target="_blank" rel="noreferrer">Google Maps</a>.
       </p>
       <div className="actions"><button type="button" className="button quiet" onClick={onClose}>Close</button></div>
