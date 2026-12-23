@@ -98,6 +98,8 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Walking, cycling and driving are measured along the roads by the FOSSGIS route service (OSRM), without traffic. Driving times therefore read "from 13 min".
 - Everything else, and any route that does not load, is estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time. No timetables.
 - A day you land on starts at the airport or station, and a day you leave on ends there, when the ticket has a place on the map, it is within 150 km of the stop and the times allow it.
+- Lines on the same road run side by side, on the right of the way you go, with arrows. At most four lanes.
+- Choosing a stop brings out the way to it, dims the others, and moves the map there when it is not clearly in view. An airport more than 10 km away is left out of the day's own view.
 - Clicking a time compares walking, cycling and driving for that leg.
 - The service is run by volunteers: at most one request per second, a minute's rest after a failure, answers kept on the device until sign-out, attribution and "Fix the map" on the map. It receives only the two positions. A public site must show a contact address.
 - An answer that starts more than 1 km from the place is dropped: the service moves places at sea to the nearest road.

@@ -32,6 +32,18 @@ test('when routes do not load, times are estimates', async ({ page }) => {
   await expect(day(page).getByRole('button', { name: /ways to get to Miradouro da Graça/ })).toHaveText(/^about /)
 })
 
+test('choosing a stop brings out the way to it', async ({ page }) => {
+  await page.goto('/example')
+  const badge = (name: RegExp) => page.locator('.maplibregl-marker', { has: page.getByRole('img', { name }) })
+  await page.getByRole('button', { name: 'Friday 14 May', exact: true }).click()
+  await expect(badge(/^Train/)).toBeVisible()
+  await expect(badge(/^Train/)).not.toHaveClass(/is-quiet/)
+  await page.locator('.plan-panel .stop', { hasText: 'Cabo da Roca' }).click()
+  await expect(badge(/^Train/)).toHaveClass(/is-quiet/)
+  // From far away its badge would be too small to show.
+  await expect(page.locator('.maplibregl-marker:not([hidden]):not(.is-quiet)', { has: page.getByRole('img', { name: /^Taxi/ }) })).toBeVisible()
+})
+
 test('the first day starts at the airport, the last one ends there, and how you travel is kept', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Create an account' }).click()
