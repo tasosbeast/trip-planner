@@ -25,6 +25,7 @@ export function TripsScreen() {
     <main className="trips">
       <header className="trips-header">
         <h1>Your trips</h1>
+        <Link to="/year" className="button quiet">Year</Link>
         <button type="button" className="button quiet" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
         <button type="button" className="button primary" onClick={() => setCreating(true)}>New trip</button>
       </header>

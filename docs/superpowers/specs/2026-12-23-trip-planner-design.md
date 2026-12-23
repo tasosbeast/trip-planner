@@ -44,7 +44,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
    - Item types: sight, food, stay, transport, other. Fields: time, notes, link, booking reference, planned cost, files. Stays can span nights; transport has a start and an end.
 3. **Trip > Budget:** budget against planned and actual spending, by category and day. Record who paid and how it is split (equal or custom), with suggested settle-up payments.
 4. **Trip > People:** members, create/copy/revoke invite link.
-5. **Year:** 12 months with trip bars, leave days, public holidays and remaining allowance. Country and allowance are set in Settings.
+5. **Year:** 12 months with trip bars, leave days, public holidays and remaining allowance. Country and allowance are set on the same page.
 
 ### Plan my days
 - Works from the places in Ideas and the trip's length. It groups nearby places into the same day, orders each day to avoid doubling back, and fills it up to a realistic length.
@@ -64,6 +64,12 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - An expense and its shares are saved together, and the database refuses shares that do not add up. Odd cents go to the first people in a fixed order.
 - "Who owes whom" suggests at most one payment fewer than the people involved. Recorded payments are notes: the app moves no money.
 - Money is shown only once saved, unlike stops. Everyone on the trip can add, change and delete expenses.
+
+### Year
+- Each trip shows how many working days have no leave yet: weekends (Saturday and Sunday) and national holidays do not count. Holidays of only some regions are shown but not counted.
+- One button marks leave for a whole trip. Days can also be marked one by one, full or half. Changing or deleting a trip leaves marked days as they are.
+- A year without its own allowance uses the latest earlier one. Unused days are not carried over.
+- Only the country and the year go to the holiday service.
 
 ### Stays and tickets
 - Hotels, flights, trains, buses, ferries and car hire are bookings with real dates, separate from stops. Moving the trip does not move them; ones outside its dates are marked.

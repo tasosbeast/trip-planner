@@ -129,6 +129,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"leave_allowances": {
+                  Row: {
+                    "days": number,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "days": number,"user_id"?: string,"year": number
+                  }
+                  Update: {
+                    "days"?: number,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leave_allowances_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"leave_days": {
+                  Row: {
+                    "day": string,"portion": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"portion"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "day"?: string,"portion"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leave_days_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "country_code": string | null,"created_at": string,"display_name": string,"id": string

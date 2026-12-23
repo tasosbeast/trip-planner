@@ -7,6 +7,7 @@ import { UserContext } from './features/auth/session'
 import { BudgetScreen } from './features/budget/BudgetScreen'
 import { JoinScreen } from './features/people/JoinScreen'
 import { TripsScreen } from './features/trips/TripsScreen'
+import { YearScreen } from './features/year/YearScreen'
 
 // The map library is large, so it loads only when a trip is opened.
 const ExampleScreen = lazy(() => import('./features/plan/ExampleScreen').then((m) => ({ default: m.ExampleScreen })))
@@ -41,6 +42,7 @@ function Screens() {
       ) : (
         <>
           <Route path="/" element={<TripsScreen />} />
+          <Route path="/year/:year?" element={<YearScreen />} />
           <Route path="/join" element={<JoinScreen />} />
           <Route path="/trips/:tripId/budget" element={<BudgetScreen />} />
           <Route path="/trips/:tripId" element={<TripScreen />} />
