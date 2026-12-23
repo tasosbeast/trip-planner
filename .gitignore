@@ -1,8 +1,12 @@
 node_modules
 dist
 coverage
-.env.local
-.env.*.local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/signing_keys.json
 *.log
 test-results
 playwright-report
