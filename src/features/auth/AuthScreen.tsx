@@ -1,28 +1,48 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { authMessage } from './authErrors'
 import { NightMap } from './NightMap'
 
+type Mode = 'sign-in' | 'create' | 'forgot'
+const TITLES: Record<Mode, string> = { 'sign-in': 'Sign in', create: 'Create your account', forgot: 'Forgot your password?' }
+const ACTIONS: Record<Mode, string> = { 'sign-in': 'Sign in', create: 'Create account', forgot: 'Email me a link' }
+
 export function AuthScreen() {
-  const invited = useLocation().pathname === '/join'
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const invited = pathname === '/join'
+  // A link that works signs you in, so being here means that it did not.
+  const linkFailed = pathname === '/new-password'
   // Someone following an invite is most likely new here.
-  const [creating, setCreating] = useState(invited)
+  const [mode, setMode] = useState<Mode>(invited ? 'create' : linkFailed ? 'forgot' : 'sign-in')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+
+  function show(next: Mode) {
+    setMode(next)
+    setError(null)
+    setSentTo(null)
+    // Signing in from here leads to your trips, not to choosing a new password.
+    if (linkFailed) void navigate('/', { replace: true })
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const text = (name: string) => String(form.get(name) ?? '')
-    const credentials = { email: text('email').trim(), password: text('password') }
+    const email = text('email').trim()
     setBusy(true)
     setError(null)
-    const { error } = creating
-      ? await supabase.auth.signUp({ ...credentials, options: { data: { display_name: text('name').trim() } } })
-      : await supabase.auth.signInWithPassword(credentials)
+    const { error } = mode === 'create'
+      ? await supabase.auth.signUp({ email, password: text('password'), options: { data: { display_name: text('name').trim() } } })
+      : mode === 'forgot'
+        ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/new-password` })
+        : await supabase.auth.signInWithPassword({ email, password: text('password') })
     setBusy(false)
-    if (error) setError(authMessage(error))
+    if (error) setError(authMessage(error, mode === 'forgot' ? 'The email was not sent. Check your connection, then try again.' : undefined))
+    else if (mode === 'forgot') setSentTo(email)
   }
 
   return (
@@ -34,33 +54,50 @@ export function AuthScreen() {
         <Link to="/example" className="button quiet">Look at an example trip</Link>
       </div>
       <form className="sheet fields" onSubmit={submit}>
-        <h2>{creating ? 'Create your account' : 'Sign in'}</h2>
-        {creating && (
+        <h2>{TITLES[mode]}</h2>
+        {mode === 'forgot' && !sentTo && (
+          <p className="form-note">
+            {linkFailed && 'That link has expired or was already used. '}
+            Write the email of your account, and you get a link to choose a new password.
+          </p>
+        )}
+        {mode === 'create' && (
           <label>
             Your name
             <input name="name" autoComplete="name" required maxLength={60} pattern=".*\S.*" />
           </label>
         )}
-        <label>
+        {/* Kept while switching, so an email is typed only once. */}
+        <label hidden={sentTo !== null}>
           Email
           <input name="email" type="email" autoComplete="email" required />
         </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete={creating ? 'new-password' : 'current-password'}
-            required
-            minLength={creating ? 8 : undefined}
-            aria-describedby={creating ? 'password-hint' : undefined}
-          />
-        </label>
-        {creating && <small id="password-hint">At least 8 characters. Keep it safe: it cannot be reset by email yet.</small>}
+        {mode !== 'forgot' && (
+          <label>
+            Password
+            <input
+              key={mode}
+              name="password"
+              type="password"
+              autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
+              required
+              minLength={mode === 'create' ? 8 : undefined}
+              aria-describedby={mode === 'create' ? 'password-hint' : undefined}
+            />
+          </label>
+        )}
+        {mode === 'create' && <small id="password-hint">At least 8 characters.</small>}
+        {mode === 'sign-in' && <button type="button" className="link forgot" onClick={() => show('forgot')}>Forgot your password?</button>}
+        <div role="status">
+          {sentTo && (
+            <p>If {sentTo} has an account, a link is on its way. It works once, for one hour. If you do not see it, look in your spam folder.</p>
+          )}
+        </div>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="button primary" disabled={busy}>{creating ? 'Create account' : 'Sign in'}</button>
-        <button type="button" className="button quiet" onClick={() => { setCreating(!creating); setError(null) }}>
-          {creating ? 'I already have an account' : 'Create an account'}
+        {!sentTo && <button className="button primary" disabled={busy}>{ACTIONS[mode]}</button>}
+        {sentTo && <button type="button" className="button quiet" onClick={() => setSentTo(null)}>Send it again</button>}
+        <button type="button" className="button quiet" onClick={() => show(mode === 'sign-in' ? 'create' : 'sign-in')}>
+          {mode === 'sign-in' ? 'Create an account' : mode === 'create' ? 'I already have an account' : 'Back to sign in'}
         </button>
       </form>
     </main>

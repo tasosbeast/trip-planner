@@ -3,6 +3,7 @@ import { lazy, Suspense, useContext } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { AuthScreen } from './features/auth/AuthScreen'
+import { NewPasswordScreen } from './features/auth/NewPasswordScreen'
 import { UserContext } from './features/auth/session'
 import { BudgetScreen } from './features/budget/BudgetScreen'
 import { JoinScreen } from './features/people/JoinScreen'
@@ -46,6 +47,7 @@ function Screens() {
         <>
           <Route path="/" element={<TripsScreen />} />
           <Route path="/year/:year?" element={<YearScreen />} />
+          <Route path="/new-password" element={<NewPasswordScreen />} />
           <Route path="/join" element={<JoinScreen />} />
           <Route path="/trips/:tripId/budget" element={<BudgetScreen />} />
           <Route path="/trips/:tripId" element={<TripScreen />} />

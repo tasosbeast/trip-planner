@@ -22,7 +22,7 @@ You want an app for planning trips and holidays visually. Today, planning inform
 - A reminder on any day with no place chosen for lunch or dinner
 
 ### My calls: please check these
-- **Sign-in is email + password, and invites are links you send yourself.** Supabase's built-in email only reaches project team members. Consequence: no "forgot password" email until an email service is added.
+- **Sign-in is email + password, and invites are links you send yourself.** Supabase's built-in email only reaches project team members. A forgotten password is replaced through an emailed link, so going online needs an email service, and the app's address in the allowed redirects. Changing the password signs out other devices.
 - **One currency per trip.** Foreign costs are entered already converted.
 - **Everyone in a trip can edit it.** Only the owner can delete it, manage invites or remove people.
 - **Route lines are straight**, with approximate distances. An "Open directions" link gives the real route.
