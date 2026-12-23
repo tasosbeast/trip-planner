@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, tripDays } from '../../lib/dates'
 import type { Trip } from '../../lib/types'
@@ -11,7 +11,7 @@ const VIEWS = [
   { id: 'map', label: 'Map' },
 ] as const
 
-export function PlanScreen({ trip }: { trip: Trip }) {
+export function PlanScreen({ trip, actions }: { trip: Trip; actions?: ReactNode }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusedDay, setFocusedDay] = useState<number | null>(null)
   const [view, setView] = useState<'plan' | 'map'>('plan')
@@ -29,6 +29,7 @@ export function PlanScreen({ trip }: { trip: Trip }) {
     <main className="plan-screen" data-view={view}>
       <div className="plan-panel">
         <header className="trip-header">
+          {actions && <div className="trip-actions">{actions}</div>}
           <h1>{trip.name}</h1>
           <p>
             {formatDay(trip.startDate, { day: 'numeric', month: 'long' })} to{' '}

@@ -17,6 +17,8 @@ export const sampleTrip: Trip = {
   startDate: '2027-05-12',
   endDate: '2027-05-15',
   currency: 'EUR',
+  budget: null,
+  ownerId: 'sample',
   items: [
     item('castle', 0, 0, 'sight', 'São Jorge Castle', { lat: 38.7139, lng: -9.1335 }, { time: '10:00', cost: 3000, notes: 'Go early, before the queue builds' }),
     item('graca', 0, 1, 'sight', 'Miradouro da Graça', { lat: 38.7163, lng: -9.1316 }, { by: 'walk' }),

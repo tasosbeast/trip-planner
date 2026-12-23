@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_COLORS, dayColor } from './dayColors'
-import { tripDays } from './dates'
+import { tripDays, tripStatus } from './dates'
 import { distanceKm, gapHeight, legs, pointAlong } from './geo'
-import { formatMoney } from './money'
+import { formatMoney, parseMoney } from './money'
 import type { Coords, PlanItem } from './types'
 
 const stop = (coords: Coords | null): PlanItem => ({
@@ -76,5 +76,31 @@ describe('dayColor', () => {
     for (const c of DAY_COLORS) {
       expect((luminance(c) + 0.05) / (luminance('#0D1533') + 0.05), c).toBeGreaterThanOrEqual(6)
     }
+  })
+})
+
+describe('tripStatus', () => {
+  const status = (today: string) => tripStatus('2027-05-12', '2027-05-15', today)
+  it('counts down, then counts days, then ends', () => {
+    expect(status('2027-05-02')).toBe('In 10 days')
+    expect(status('2027-05-11')).toBe('Tomorrow')
+    expect(status('2027-05-12')).toBe('Day 1 of 4')
+    expect(status('2027-05-15')).toBe('Day 4 of 4')
+    expect(status('2027-05-16')).toBe('Finished')
+  })
+})
+
+describe('parseMoney', () => {
+  it('accepts a point or a comma for decimals', () => {
+    expect(parseMoney('1200', 'EUR')).toBe(120000)
+    expect(parseMoney(' 1200,5 ', 'EUR')).toBe(120050)
+    expect(parseMoney('19.99', 'EUR')).toBe(1999)
+    expect(parseMoney('1200', 'JPY')).toBe(1200)
+  })
+  it('refuses anything ambiguous or invalid', () => {
+    for (const text of ['1.200', '1,200.50', '-5', 'abc', '', '99999999999999999']) {
+      expect(parseMoney(text, 'EUR'), text).toBeNull()
+    }
+    expect(parseMoney('12.5', 'JPY')).toBeNull()
   })
 })

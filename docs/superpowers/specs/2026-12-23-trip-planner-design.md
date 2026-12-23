@@ -17,6 +17,9 @@ You want an app for planning trips and holidays visually. Today, planning inform
 - Dark, futuristic look: night-blue map with 3D buildings, luminous day lines, translucent plan panel, Geologica typeface
 - Every leg between stops shows its transport mode, as an icon in the list and on the map; walks are dotted lines
 
+- "Plan my days": add everything you want to do, and the app sorts it into days that make sense in time and distance
+- A reminder on any day with no place chosen for lunch or dinner
+
 ### My calls: please check these
 - **Sign-in is email + password, and invites are links you send yourself.** Supabase's built-in email only reaches project team members. Consequence: no "forgot password" email until an email service is added.
 - **One currency per trip.** Foreign costs are entered already converted.
@@ -41,6 +44,17 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 3. **Trip > Budget:** budget against planned and actual spending, by category and day. Record who paid and how it is split (equal or custom), with suggested settle-up payments.
 4. **Trip > People:** members, create/copy/revoke invite link.
 5. **Year:** 12 months with trip bars, leave days, public holidays and remaining allowance. Country and allowance are set in Settings.
+
+### Plan my days
+- Works from the places in Ideas and the trip's length. It groups nearby places into the same day, orders each day to avoid doubling back, and fills it up to a realistic length.
+- Each place has a visit duration, with a default by type that you can change. Travel time is estimated from distance and transport mode, and the mode is suggested (walk when close).
+- Places with a set day or time stay where they are. Meals keep a gap at lunch and dinner time.
+- Whatever does not fit stays in Ideas, with the reason. You see a preview and choose whether to apply it; applying can be undone.
+- It is a calculation in the app, not AI: free, instant and repeatable. Free map data has patchy opening hours, so it does not promise a place is open.
+
+### Meal reminders
+- Each day checks for a food stop around lunch (12:00 to 15:30) and dinner (19:00 to 22:30). A food stop with no time counts for the first empty meal.
+- If one is missing, the day shows a gentle prompt in the right place on its line, with "Find a place nearby". A meal can be dismissed ("not needed").
 
 ## Technical approach
 
@@ -70,7 +84,7 @@ e2e/                    browser tests
 | `trips` | name, start/end date, currency, budget, cover path, owner, `updated_at` |
 | `trip_members` | trip, user, role (owner/editor), `left_at` |
 | `trip_invites` | trip, hashed token, expiry (14 days), revoked flag |
-| `items` | trip, type, title, `day_index` (null = Ideas), `end_day_index`, position, time, place, destination, travel mode from the previous stop, notes, link, booking ref, planned cost |
+| `items` | trip, type, title, `day_index` (null = Ideas), `end_day_index`, position, time, place, destination, travel mode from the previous stop, visit duration, notes, link, booking ref, planned cost |
 | `attachments` | item, storage path, filename |
 | `expenses`, `expense_splits` | payer, amount, category, date, optional item; each person's share |
 | `settlements` | from, to, amount, date |
@@ -96,6 +110,7 @@ Follow test-first development for logic and access rules. Commit after each step
 2. **Visual direction:** use the frontend-design skill for type, colour, day palette and layout. Show you the Plan screen on computer and phone before styling the rest.
 3. **Accounts and trips:** schema, access rules with tests, sign-up/in, trip list, create/edit/delete.
 4. **Plan and map:** items, Ideas, place search, pins and lines, drag and drop, distances, item details. *First genuinely useful version; pause for your feedback.*
+   - Includes meal reminders, then "Plan my days" once items can be edited.
 5. **Sharing:** invite links, members, live updates.
 6. **Bookings in one place:** stays, transport, file attachments, covers.
 7. **Budget:** planned/actual totals, expenses, splits, settle-up.

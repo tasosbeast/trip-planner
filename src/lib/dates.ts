@@ -14,3 +14,21 @@ export function formatDay(date: string, options: Intl.DateTimeFormatOptions): st
     new Date(`${date}T00:00:00Z`),
   )
 }
+
+/** Today's date where the person is, not in UTC. */
+export function today(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS)
+}
+
+export function tripStatus(start: string, end: string, todayDate: string): string {
+  const until = daysBetween(todayDate, start)
+  if (until > 1) return `In ${until} days`
+  if (until === 1) return 'Tomorrow'
+  if (todayDate > end) return 'Finished'
+  return `Day ${1 - until} of ${daysBetween(start, end) + 1}`
+}

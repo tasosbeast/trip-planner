@@ -1,0 +1,66 @@
+import { supabase } from '../../lib/supabase'
+import type { Database } from '../../lib/database.types'
+import type { TripSummary } from '../../lib/types'
+
+type Row = Database['public']['Tables']['trips']['Row']
+export type TripInput = Pick<TripSummary, 'name' | 'startDate' | 'endDate' | 'currency' | 'budget'>
+
+const fromRow = (row: Row): TripSummary => ({
+  id: row.id,
+  name: row.name,
+  startDate: row.start_date,
+  endDate: row.end_date,
+  currency: row.currency,
+  budget: row.budget,
+  ownerId: row.owner_id,
+})
+
+export async function listTrips(): Promise<TripSummary[]> {
+  const { data, error } = await supabase.from('trips').select().order('start_date')
+  if (error) throw error
+  return data.map(fromRow)
+}
+
+/** null when the trip does not exist or this person may not see it. */
+export async function getTrip(id: string): Promise<TripSummary | null> {
+  const { data, error } = await supabase.from('trips').select().eq('id', id).maybeSingle()
+  // 22P02: the address does not contain a valid id.
+  if (error?.code === '22P02') return null
+  if (error) throw error
+  return data && fromRow(data)
+}
+
+export async function createTrip(input: TripInput): Promise<TripSummary> {
+  const { data, error } = await supabase.rpc('create_trip', {
+    name: input.name,
+    start_date: input.startDate,
+    end_date: input.endDate,
+    currency: input.currency,
+    ...(input.budget === null ? {} : { budget: input.budget }),
+  })
+  if (error) throw error
+  return fromRow(data as Row)
+}
+
+export async function updateTrip(id: string, input: TripInput): Promise<TripSummary> {
+  const { data, error } = await supabase
+    .from('trips')
+    .update({
+      name: input.name,
+      start_date: input.startDate,
+      end_date: input.endDate,
+      currency: input.currency,
+      budget: input.budget,
+    })
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return fromRow(data)
+}
+
+export async function deleteTrip(id: string): Promise<void> {
+  // Selecting the deleted row turns a delete that access rules ignored into an error.
+  const { error } = await supabase.from('trips').delete().eq('id', id).select('id').single()
+  if (error) throw error
+}

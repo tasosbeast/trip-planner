@@ -1,0 +1,91 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import { daysBetween } from '../../lib/dates'
+import { moneyInput, parseMoney } from '../../lib/money'
+import type { TripSummary } from '../../lib/types'
+import type { TripInput } from './api'
+
+type Props = {
+  trip?: TripSummary
+  onSave: (input: TripInput) => Promise<unknown>
+  onCancel: () => void
+}
+
+export function TripForm({ trip, onSave, onCancel }: Props) {
+  const [name, setName] = useState(trip?.name ?? '')
+  const [startDate, setStartDate] = useState(trip?.startDate ?? '')
+  const [endDate, setEndDate] = useState(trip?.endDate ?? '')
+  const [currency, setCurrency] = useState(trip?.currency ?? 'EUR')
+  const [budget, setBudget] = useState(
+    trip && trip.budget !== null ? moneyInput(trip.budget, trip.currency) : '',
+  )
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const currencies = useMemo(() => {
+    const names = new Intl.DisplayNames('en', { type: 'currency' })
+    return Intl.supportedValuesOf('currency').map((code) => ({ code, name: names.of(code) ?? code }))
+  }, [])
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const amount = budget.trim() ? parseMoney(budget, currency) : null
+    if (!name.trim()) return setError('Give the trip a name.')
+    if (!startDate || !endDate) return setError('Choose the first and last day.')
+    if (endDate < startDate) return setError('The last day is before the first day.')
+    if (daysBetween(startDate, endDate) > 365) return setError('A trip can last up to 366 days.')
+    if (budget.trim() && amount === null) return setError('Write the budget as a plain amount, like 1200 or 1200,50.')
+    setBusy(true)
+    setError(null)
+    try {
+      await onSave({ name: name.trim(), startDate, endDate, currency, budget: amount })
+    } catch {
+      setError('The trip was not saved. Check your connection, then try again.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="fields" onSubmit={submit} noValidate>
+      <h2>{trip ? 'Edit trip' : 'New trip'}</h2>
+      <label>
+        Name
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus />
+      </label>
+      <div className="field-row">
+        <label>
+          First day
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => {
+              setStartDate(e.target.value)
+              if (!endDate) setEndDate(e.target.value)
+            }}
+          />
+        </label>
+        <label>
+          Last day
+          <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+        </label>
+      </div>
+      <div className="field-row">
+        <label>
+          Budget (optional)
+          <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
+        </label>
+        <label>
+          Currency
+          <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            {currencies.map(({ code, name }) => (
+              <option key={code} value={code}>{code}, {name}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="actions">
+        <button type="button" className="button quiet" onClick={onCancel}>Cancel</button>
+        <button className="button primary" disabled={busy}>{trip ? 'Save changes' : 'Create trip'}</button>
+      </div>
+    </form>
+  )
+}

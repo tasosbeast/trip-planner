@@ -22,12 +22,16 @@ export type PlanItem = {
   plannedCost: number | null
 }
 
-export type Trip = {
+export type TripSummary = {
   id: string
   name: string
   /** YYYY-MM-DD */
   startDate: string
   endDate: string
   currency: string
-  items: PlanItem[]
+  /** Integer minor units of the trip currency. */
+  budget: number | null
+  ownerId: string
 }
+
+export type Trip = TripSummary & { items: PlanItem[] }

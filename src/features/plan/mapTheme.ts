@@ -7,6 +7,8 @@ const MAIN_ROAD = '#42539a'
 
 const FILLS: Record<string, string> = {
   water: WATER,
+  landcover_ice_shelf: '#0e1638',
+  landcover_glacier: '#0e1638',
   landuse_residential: '#0e1638',
   landuse_park: '#102b3c',
   building: '#0f1739',
