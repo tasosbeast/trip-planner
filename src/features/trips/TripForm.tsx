@@ -100,6 +100,9 @@ export function TripForm({ trip, stopDays = [], hasBookings = false, onSave, onC
           </select>
         </label>
       </div>
+      {trip && currency !== trip.currency && (
+        <p className="form-note is-warning" role="status">Amounts already entered are not converted.</p>
+      )}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="button quiet" onClick={onCancel}>Cancel</button>

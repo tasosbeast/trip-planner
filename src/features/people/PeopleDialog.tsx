@@ -91,7 +91,7 @@ export function PeopleDialog({ trip, userId, onLeft, onClose }: Props) {
       <h2>People</h2>
       {members.isError && <p className="form-error" role="alert">The people on this trip could not load.</p>}
       <ul className="people">
-        {members.data?.map((member) => (
+        {members.data?.filter((m) => !m.left).map((member) => (
           <li key={member.id}>
             <span>
               {member.name}

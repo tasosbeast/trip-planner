@@ -59,6 +59,12 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Removing someone also turns off the link. People who leave can return with a link that still works.
 - The person invited sees the trip's name, dates and who invited them before joining. After that they see and change everything, tickets and files included.
 
+### Budget
+- Planned costs come from stops with a day and from bookings. Recording an expense for one of them replaces its planned cost, whatever it came to, so nothing counts twice.
+- An expense and its shares are saved together, and the database refuses shares that do not add up. Odd cents go to the first people in a fixed order.
+- "Who owes whom" suggests at most one payment fewer than the people involved. Recorded payments are notes: the app moves no money.
+- Money is shown only once saved, unlike stops. Everyone on the trip can add, change and delete expenses.
+
 ### Stays and tickets
 - Hotels, flights, trains, buses, ferries and car hire are bookings with real dates, separate from stops. Moving the trip does not move them; ones outside its dates are marked.
 - Each shows on its days, and stays also on the map. All are listed together with their total cost, which is not part of the day totals.

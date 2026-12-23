@@ -45,6 +45,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"expense_splits": {
+                  Row: {
+                    "expense_id": string,"share": number,"trip_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expense_id": string,"share": number,"trip_id": string,"user_id": string
+                  }
+                  Update: {
+                    "expense_id"?: string,"share"?: number,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expense_splits_expense_id_trip_id_fkey"
+      columns: ["expense_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id","trip_id"]
+    },{
+      foreignKeyName: "expense_splits_trip_id_user_id_fkey"
+      columns: ["trip_id","user_id"]
+isOneToOne: false
+      referencedRelation: "trip_members"
+      referencedColumns: ["trip_id","user_id"]
+    }
+                  ]
+                },"expenses": {
+                  Row: {
+                    "amount": number,"booking_id": string | null,"category": string,"created_at": string,"id": string,"item_id": string | null,"paid_by": string,"spent_on": string,"title": string,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"booking_id"?: string | null,"category": string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"paid_by": string,"spent_on": string,"title": string,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"booking_id"?: string | null,"category"?: string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"paid_by"?: string,"spent_on"?: string,"title"?: string,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_booking_id_trip_id_fkey"
+      columns: ["booking_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id","trip_id"]
+    },{
+      foreignKeyName: "expenses_item_id_trip_id_fkey"
+      columns: ["item_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","trip_id"]
+    },{
+      foreignKeyName: "expenses_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_trip_id_paid_by_fkey"
+      columns: ["trip_id","paid_by"]
+isOneToOne: false
+      referencedRelation: "trip_members"
+      referencedColumns: ["trip_id","user_id"]
+    }
+                  ]
                 },"items": {
                   Row: {
                     "address": string | null,"booking_ref": string | null,"created_at": string,"day_index": number | null,"id": string,"lat": number | null,"link": string | null,"lng": number | null,"notes": string | null,"planned_cost": number | null,"position": number,"time": string | null,"title": string,"travel_mode": string | null,"trip_id": string,"type": string,"updated_at": string,"visit_minutes": number | null
@@ -78,6 +142,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"settlements": {
+                  Row: {
+                    "amount": number,"created_at": string,"from_user": string,"id": string,"paid_on": string,"to_user": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"from_user": string,"id"?: string,"paid_on": string,"to_user": string,"trip_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"from_user"?: string,"id"?: string,"paid_on"?: string,"to_user"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "settlements_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "settlements_trip_id_from_user_fkey"
+      columns: ["trip_id","from_user"]
+isOneToOne: false
+      referencedRelation: "trip_members"
+      referencedColumns: ["trip_id","user_id"]
+    },{
+      foreignKeyName: "settlements_trip_id_to_user_fkey"
+      columns: ["trip_id","to_user"]
+isOneToOne: false
+      referencedRelation: "trip_members"
+      referencedColumns: ["trip_id","user_id"]
+    }
                   ]
                 },"skipped_meals": {
                   Row: {
@@ -221,6 +317,9 @@ isOneToOne: false
                            },
 "revoke_invite":
 { Args: { "trip": string }; Returns: undefined
+                           },
+"save_expense":
+{ Args: { "amount": number,"booking"?: string,"category": string,"expense": string,"item"?: string,"paid_by": string,"shares": Json,"spent_on": string,"title": string,"trip": string }; Returns: undefined
                            }
           }
           Enums: {

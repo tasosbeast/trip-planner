@@ -1,19 +1,18 @@
 import { supabase } from '../../lib/supabase'
 
-export type Member = { id: string; name: string; isOwner: boolean }
+export type Member = { id: string; name: string; isOwner: boolean; /** Kept so old expenses still name them. */ left: boolean }
 export type Invitation = { tripId: string; name: string; startDate: string; endDate: string; invitedBy: string; joined: boolean }
 
-/** People on the trip now, the owner first. */
+/** Everyone who is or was on the trip, the owner first. */
 export async function listMembers(tripId: string): Promise<Member[]> {
   const { data, error } = await supabase
     .from('trip_members')
-    .select('user_id, role, profiles(display_name)')
+    .select('user_id, role, left_at, profiles(display_name)')
     .eq('trip_id', tripId)
-    .is('left_at', null)
     .order('joined_at')
   if (error) throw error
   return data
-    .map((row) => ({ id: row.user_id, name: row.profiles.display_name, isOwner: row.role === 'owner' }))
+    .map((row) => ({ id: row.user_id, name: row.profiles.display_name, isOwner: row.role === 'owner', left: row.left_at !== null }))
     .sort((a, b) => Number(b.isOwner) - Number(a.isOwner))
 }
 

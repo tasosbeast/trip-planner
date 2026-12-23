@@ -80,6 +80,7 @@ export function TripScreen() {
           <>
             <Link to="/" className="button quiet">Your trips</Link>
             <button type="button" className="button quiet" onClick={() => setOpen('edit')}>Edit trip</button>
+            <Link to={`/trips/${tripId}/budget`} className="button quiet">Budget</Link>
             <button type="button" className="button quiet" onClick={() => setOpen('people')}>People</button>
             {trip.ownerId === user.id && (
               <button type="button" className="button quiet" onClick={() => setOpen('delete')}>Delete</button>
@@ -121,7 +122,7 @@ export function TripScreen() {
         <Dialog label="Delete trip" onClose={() => setOpen(null)}>
           <div className="fields">
             <h2>Delete “{trip.name}”?</h2>
-            <p>The trip, its plan, its bookings and their files are removed for everyone. This cannot be undone.</p>
+            <p>The trip, its plan, its bookings, their files and its expenses are removed for everyone. This cannot be undone.</p>
             {deleteFailed && <p className="form-error" role="alert">The trip was not deleted. Check your connection, then try again.</p>}
             <div className="actions">
               <button type="button" className="button quiet" autoFocus onClick={() => setOpen(null)}>Keep trip</button>

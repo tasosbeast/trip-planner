@@ -13,7 +13,7 @@ export function useLiveTrip(tripId: string, userId: string, enabled: boolean) {
     const refresh = () => {
       clearTimeout(timer)
       timer = setTimeout(() => {
-        for (const kind of ['trip', 'bookings', 'skipped-meals', 'members']) {
+        for (const kind of ['trip', 'bookings', 'skipped-meals', 'members', 'money']) {
           void queryClient.invalidateQueries({ queryKey: [kind, userId, tripId] })
         }
         // Your own unsaved stops stay on screen. They reload the list themselves once saved.
