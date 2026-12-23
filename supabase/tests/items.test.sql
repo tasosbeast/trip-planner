@@ -1,7 +1,7 @@
 -- Runs beside real local data, so checks made as the database owner are limited to these people.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 create function pg_temp.act_as(who uuid) returns void language plpgsql as $$
 begin
@@ -61,6 +61,9 @@ select throws_ok($$ select public.arrange_items(pg_temp.trip(), '[
   {"id":"00000000-0000-0000-0000-0000000000a1","day":1,"position":0},
   {"id":"00000000-0000-0000-0000-0000000000a2","day":9,"position":0}]') $$, '23514', null, 'a plan with a day outside the trip is refused');
 select is(pg_temp.layout(), '0:A,C 1:B ideas:E,D', 'and none of it is applied');
+
+select lives_ok($$ update public.items set opening_hours = '{"week":[[],null,null,null,null,null,null]}' where id = '00000000-0000-0000-0000-0000000000a1' $$, 'a member saves opening hours');
+select throws_ok($$ update public.items set opening_hours = '"always"' where id = '00000000-0000-0000-0000-0000000000a1' $$, '23514', null, 'opening hours need a week');
 
 select pg_temp.act_as('00000000-0000-0000-0000-00000000001b');
 select is_empty($$ select id from public.items $$, 'an outsider sees no stops');

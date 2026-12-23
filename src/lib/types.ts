@@ -1,3 +1,5 @@
+import type { OpeningHours } from './hours'
+
 export type Coords = { lat: number; lng: number }
 
 export type ItemType = 'sight' | 'food' | 'stay' | 'transport' | 'other'
@@ -19,6 +21,7 @@ export type PlanItem = {
   coords: Coords | null
   address: string | null
   visitMinutes: number | null
+  hours: OpeningHours | null
   link: string | null
   bookingRef: string | null
   notes: string | null

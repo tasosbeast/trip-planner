@@ -7,7 +7,7 @@ import type { Coords, PlanItem } from './types'
 
 const stop = (coords: Coords | null): PlanItem => ({
   id: 'x', type: 'sight', title: 'x', dayIndex: 0, position: 0,
-  time: null, travelMode: null, coords, address: null, visitMinutes: null, link: null, bookingRef: null, notes: null, plannedCost: null,
+  time: null, travelMode: null, coords, address: null, visitMinutes: null, hours: null, link: null, bookingRef: null, notes: null, plannedCost: null,
 })
 
 describe('tripDays', () => {

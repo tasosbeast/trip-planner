@@ -11,7 +11,8 @@ type Props = {
   target: number | null
   onTarget: (day: number | null) => void
   near: Coords | null
-  onAdd: (item: PlanItem) => void
+  /** With its number in OpenStreetMap, where it came from the search. */
+  onAdd: (item: PlanItem, osmId?: string) => void
   onPin: () => void
   inputRef: Ref<HTMLInputElement>
 }
@@ -26,7 +27,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, onPin, inputRef 
       title: (place?.name ?? typed).slice(0, 200),
       dayIndex: target,
       ...(place && { type: place.type, coords: place.coords, address: place.address.slice(0, 300) || null }),
-    }))
+    }), place?.id)
     setText('')
   }
 

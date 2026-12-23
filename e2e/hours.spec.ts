@@ -1,0 +1,85 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test, type Page } from '@playwright/test'
+
+const stop = (page: Page, name: string) => page.locator('.plan-panel li', { has: page.locator('.stop-title', { hasText: name }) })
+const openHours = async (page: Page, name: string) => {
+  await page.locator('.stop', { hasText: name }).click()
+  await stop(page, name).getByRole('button', { name: 'Opening hours', exact: true }).click()
+}
+
+test('pasted hours warn about a visit and offer a time that works', async ({ page }) => {
+  await page.goto('/example')
+  await expect(page.locator('.stop-warning')).toHaveCount(0)
+  await openHours(page, 'MAAT museum')
+  await page.getByLabel('Paste the hours').fill('A nice museum')
+  await expect(page.getByText('No opening hours found')).toBeVisible()
+  await page.getByLabel('Paste the hours').fill('Thursday 10 AM–5 PM')
+  await expect(page.getByLabel('Thursday closes')).toHaveValue('17:00')
+  await page.getByLabel('Thursday closes').fill('16:30')
+  await page.getByRole('button', { name: 'Confirm hours' }).click()
+
+  const maat = stop(page, 'MAAT museum')
+  await expect(maat.locator('.stop-warning')).toHaveText('Closes 16:30, 30 min after you arrive')
+  await expect(maat).toContainText('Open 10:00 to 16:30. Hours confirmed')
+  await maat.getByRole('button', { name: 'Go at 15:00' }).click()
+  await expect(page.locator('.stop-warning')).toHaveCount(0)
+
+  await openHours(page, 'Pena Palace')
+  await page.getByLabel('Friday: open or closed').selectOption('Closed')
+  await page.getByLabel('Saturday: open or closed').selectOption('Open all day')
+  await page.getByRole('button', { name: 'Confirm hours' }).click()
+  await expect(stop(page, 'Pena Palace').locator('.stop-warning')).toHaveText('Closed on Fridays')
+  await stop(page, 'Pena Palace').getByRole('button', { name: 'Move to Saturday 15 May' }).click()
+  await expect(page.locator('.stop-warning')).toHaveCount(0)
+})
+
+test('the list of hours to check gets shorter as they are confirmed', async ({ page }) => {
+  await page.goto('/example')
+  const button = page.getByRole('button', { name: /to check/ })
+  const before = Number((await button.textContent())?.match(/\d+/)?.[0])
+  await button.click()
+  await page.getByRole('button', { name: /Gulbenkian Museum.*not confirmed/ }).click()
+  await page.getByRole('button', { name: 'Confirm hours' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /São Jorge Castle/ })).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('Gulbenkian Museum')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(button).toHaveText(`Opening hours: ${before - 1} to check`)
+})
+
+test('a new stop brings its hours from OpenStreetMap, and confirming them is saved', async ({ page }) => {
+  await page.route('https://photon.komoot.io/**', (route) => route.fulfill({ json: { features: [{
+    type: 'Feature', geometry: { type: 'Point', coordinates: [-9.2159, 38.6916] },
+    properties: { osm_type: 'W', osm_id: 1, name: 'Tower of Belém', city: 'Lisbon', country: 'Portugal', osm_key: 'tourism', osm_value: 'attraction' },
+  }] } }))
+  let asked = ''
+  await page.route('https://nominatim.openstreetmap.org/**', (route) => {
+    asked = route.request().url()
+    return route.fulfill({ json: [{ lat: '38.6916', lon: '-9.2159', extratags: { opening_hours: 'Tu-Su 10:00-17:30', website: 'https://torrebelem.gov.pt' } }] })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Your name').fill('Anna')
+  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByRole('button', { name: 'New trip' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Lisbon')
+  await page.getByLabel('First day').fill('2027-05-10')
+  await page.getByLabel('Last day').fill('2027-05-11')
+  await page.getByRole('button', { name: 'Create trip' }).click()
+
+  await page.getByRole('button', { name: 'Add a stop to Monday 10 May' }).click()
+  await page.getByRole('searchbox', { name: 'Add a place or an idea' }).fill('belem')
+  await page.getByRole('button', { name: /Tower of Belém/ }).first().click()
+  const tower = stop(page, 'Tower of Belém')
+  await expect(tower.locator('.stop-warning')).toHaveText('Closed on Mondays (hours not confirmed)')
+  expect(asked).toContain('osm_ids=W1')
+  await expect(tower.getByRole('link', { name: 'Website' })).toBeVisible()
+
+  await tower.getByRole('button', { name: 'Opening hours', exact: true }).click()
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok())
+  await page.getByRole('button', { name: 'Confirm hours' }).click()
+  await saved
+  await page.reload()
+  await expect(tower.locator('.stop-warning')).toHaveText('Closed on Mondays')
+})

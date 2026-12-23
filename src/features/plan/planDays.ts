@@ -1,5 +1,6 @@
 import { tripDays } from '../../lib/dates'
 import { distanceKm } from '../../lib/geo'
+import { firstFit, openings } from '../../lib/hours'
 import { travelMinutes } from '../../lib/travelTime'
 import type { Booking, Coords, PlanItem, SkippedMeal } from '../../lib/types'
 import { itemsForDay } from './groupItems'
@@ -47,6 +48,7 @@ export type Proposal = {
 
 type Day = {
   index: number
+  date: string
   from: number
   to: number
   /** Nothing can happen after this, not even dinner. */
@@ -87,6 +89,13 @@ function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
     if (travel > LONGEST_LEG && movable.has(stop.id)) result.clashes++
     const arrive = free + travel
     const visit = visitLength(stop)
+    const open = movable.has(stop.id) ? openings(stop.hours, day.date) : null
+    /** Waits for the doors to open. Being shut out counts as something that does not work. */
+    const whenOpen = (from: number) => {
+      const at = open ? firstFit(open, from, visit) : from
+      if (at === null) result.clashes++
+      return at ?? from
+    }
     let start = arrive
     if (stop.time) {
       result.late += Math.max(0, arrive - clock(stop.time))
@@ -99,12 +108,14 @@ function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
         start = Math.max(arrive, MEALS.dinner.from)
         dinnerTaken = true
       } else result.clashes++
+      start = whenOpen(start)
       result.over += Math.max(0, start + visit - day.last)
     } else {
       if (lunchGap && arrive + visit > LAST_LUNCH - MEAL_MINUTES / 2 && arrive >= MEALS.lunch.from) {
         if (arrive < MEALS.lunch.to) start = arrive + MEAL_MINUTES
         lunchGap = false
       }
+      start = whenOpen(start)
       result.over += Math.max(0, start + visit - day.to)
     }
     result.starts.push(stop.time ? clock(stop.time) : start)
@@ -157,7 +168,7 @@ export function planDays(input: PlanInput): Proposal {
     const morning = stay((b) => b.startDate < date && b.endDate >= date)
     const evening = stay((b) => b.startDate <= date && b.endDate > date)
     return [{
-      index, ...freeTime(date, input), morning, evening,
+      index, date, ...freeTime(date, input), morning, evening,
       opening: NEW_DAY + (hasStays ? (morning ? 0 : NO_STAY) + (evening ? 0 : NO_STAY) : 0),
       lunchSkipped: skippedMeals.some((m) => m.dayIndex === index && m.meal === 'lunch'),
       stops: itemsForDay(items, index),
@@ -280,7 +291,9 @@ export function planDays(input: PlanInput): Proposal {
     }
     const reason = !days.some((d) => d.to > d.from)
       ? 'There is no free day left in this trip.'
-      : item.type === 'food'
+      : days.every((d) => openings(item.hours, d.date)?.length === 0)
+        ? 'It is closed on every day you could go.'
+        : item.type === 'food'
         ? 'No free lunch or dinner fits it.'
         : 'It does not fit in the time left. Try a fuller pace or a shorter visit.'
     left.push({ id: item.id, title: item.title, reason })

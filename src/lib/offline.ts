@@ -36,7 +36,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   }),
   maxAge: Infinity,
   // Change this when the shape of kept data changes, so old copies are dropped.
-  buster: '1',
+  buster: '2',
   dehydrateOptions: { shouldDehydrateQuery: isKept, shouldDehydrateMutation: () => false },
 }
 

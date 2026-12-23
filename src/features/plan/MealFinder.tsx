@@ -4,8 +4,9 @@ import { distanceKm, formatKm } from '../../lib/geo'
 import type { Coords, Meal, PlanItem } from '../../lib/types'
 import { nearbyFood } from '../../services/places'
 import { PlaceField } from '../bookings/PlaceField'
+import { placeUrl } from './travel'
 
-export type FoodChoice = { title: string; address: string | null; coords: Coords | null }
+export type FoodChoice = { title: string; address: string | null; coords: Coords | null; /** Its number in OpenStreetMap. */ osmId?: string }
 
 type Props = {
   meal: Meal
@@ -19,9 +20,6 @@ type Props = {
   onUseIdea: (id: string) => void
   onClose: () => void
 }
-
-const mapsUrl = (name: string, address: string) =>
-  `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: [name, address].filter(Boolean).join(', ') }).toString()}`
 
 export function MealFinder({ meal, dayTitle, near, ideas, time, onAdd, onUseIdea, onClose }: Props) {
   const [name, setName] = useState('')
@@ -79,12 +77,12 @@ export function MealFinder({ meal, dayTitle, near, ideas, time, onAdd, onUseIdea
                 <button
                   type="button"
                   className="food-pick"
-                  onClick={() => onAdd({ title: place.name.slice(0, 200), address: place.address.slice(0, 300) || null, coords: place.coords })}
+                  onClick={() => onAdd({ title: place.name.slice(0, 200), address: place.address.slice(0, 300) || null, coords: place.coords, osmId: place.id })}
                 >
                   <span>{place.name}</span>
                   <small>{formatKm(place.km)} away{place.address && `, ${place.address}`}</small>
                 </button>
-                <a href={mapsUrl(place.name, place.address)} target="_blank" rel="noreferrer" aria-label={`Reviews of ${place.name}`}>Reviews</a>
+                <a href={placeUrl(place.name, place.address)} target="_blank" rel="noreferrer" aria-label={`Reviews of ${place.name}`}>Reviews</a>
               </li>
             ))}
           </ul>
@@ -97,7 +95,7 @@ export function MealFinder({ meal, dayTitle, near, ideas, time, onAdd, onUseIdea
           value={name}
           near={near?.coords ?? null}
           onType={setName}
-          onChoose={(c) => onAdd({ title: c.name.slice(0, 200), address: c.detail.slice(0, 300) || null, coords: c.coords })}
+          onChoose={(c) => onAdd({ title: c.name.slice(0, 200), address: c.detail.slice(0, 300) || null, coords: c.coords, osmId: c.id })}
         />
         {name.trim() && (
           <button type="button" className="link add-by-name" onClick={() => onAdd({ title: name.trim(), address: null, coords: null })}>

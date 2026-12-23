@@ -2,14 +2,15 @@ import {
   closestCenter, DndContext, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors,
   type CollisionDetection, type Over,
 } from '@dnd-kit/core'
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { BookingDialogs, type OpenBooking } from '../bookings/BookingDialogs'
 import { BookingList } from '../bookings/BookingList'
 import { bookingsOnDay, newBooking } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import { dayColor } from '../../lib/dayColors'
-import { formatDay, tripDays } from '../../lib/dates'
+import { hoursOfPlace } from '../../services/osmHours'
+import { formatDay, today, tripDays } from '../../lib/dates'
 import type { Coords, Meal, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
@@ -17,6 +18,9 @@ import { AddPlace } from './AddPlace'
 import { DayLine, type DropData, type DropSpot, type Editing } from './DayLine'
 import type { PlanEditor } from './editor'
 import { itemsForDay } from './groupItems'
+import { hasHours, hoursProblems, hoursToCheck } from './hoursCheck'
+import { HoursForm } from './HoursForm'
+import { HoursList } from './HoursList'
 import { ItemForm } from './ItemForm'
 import { MealFinder, type FoodChoice } from './MealFinder'
 import { MEALS, missingMeals, type MissingMeal } from './meals'
@@ -86,6 +90,8 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   const [transfer, setTransfer] = useState<{ id: string; mode: TravelMode | null } | null>(null)
   const [transferFailed, setTransferFailed] = useState(false)
   const [comparing, setComparing] = useState<string | null>(null)
+  const [hoursOf, setHoursOf] = useState<string | null>(null)
+  const [checkingHours, setCheckingHours] = useState(false)
   const search = useRef<HTMLInputElement>(null)
   const pointerY = useRef(0)
   const sensors = useSensors(
@@ -105,6 +111,10 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     () => days.map((d) => formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')),
     [days],
   )
+  const problems = useMemo(() => hoursProblems(items, legs, days), [items, legs, days])
+  const checks = hoursToCheck(items, days, today())
+  const latestItems = useRef(items)
+  useEffect(() => { latestItems.current = items }, [items])
   const near = useMemo(
     () => middle([...items, ...bookings]) ?? bookings.find((b) => b.toCoords)?.toCoords ?? null,
     [items, bookings],
@@ -128,8 +138,21 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     setDrop((now) => (now?.day === next?.day && now?.beforeId === next?.beforeId ? now : next))
   }
 
-  function add(item: PlanItem) {
+  /** Fills in what OpenStreetMap knows about a new stop. It waits to be confirmed. */
+  function fillHours(item: PlanItem, osmId: string | undefined) {
+    if (!editor || !osmId || !hasHours(item)) return
+    hoursOfPlace(osmId).then((found) => {
+      // It may have been removed or filled in meanwhile.
+      const now = latestItems.current.find((i) => i.id === item.id)
+      if (!now || !found) return
+      const patch = { ...(!now.hours && found.hours && { hours: found.hours }), ...(!now.link && found.website && { link: found.website }) }
+      if (Object.keys(patch).length > 0) editor.update(item.id, patch)
+    }).catch(() => { /* The stop then shows that its hours are not known. */ })
+  }
+
+  function add(item: PlanItem, osmId?: string) {
     if (!editor) return
+    fillHours(item, osmId)
     const before = itemsForDay(items, item.dayIndex).findLast((i) => i.coords)
     const mode = item.dayIndex === null ? null : suggestMode(before?.coords ?? null, item.coords)
     editor.add({ ...item, travelMode: mode })
@@ -160,9 +183,10 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     setFinding(null)
   }
 
-  const addMeal = ({ title, address, coords }: FoodChoice) => placeMeal((travelMode, time) => {
+  const addMeal = ({ title, address, coords, osmId }: FoodChoice) => placeMeal((travelMode, time) => {
     const item = newItem({ title, address, coords, type: 'food', dayIndex: finding?.day ?? null, travelMode, time })
     editor?.add(item)
+    fillHours(item, osmId)
     return item.id
   }, coords)
 
@@ -226,6 +250,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
       const item = items.find((i) => i.id === id)
       if (item) setForm({ item, isNew: false })
     },
+    onHours: setHoursOf,
     onCompare: setComparing,
     onTravelBy: travelBy,
     onRemove: remove,
@@ -246,6 +271,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     },
   } : undefined
   const compared = legs.find((l) => l.id === comparing)
+  const hoursItem = items.find((i) => i.id === hoursOf)
   const dragged = items.find((i) => i.id === dragId)
 
   return (
@@ -300,12 +326,19 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
           {editing && items.length > 0 && (
             <button type="button" className="button quiet plan-button" onClick={() => setPlanning(true)}>Plan my days</button>
           )}
+          {editing && checks.length > 0 && (
+            <button type="button" className="button quiet plan-button hours-button" onClick={() => setCheckingHours(true)}>
+              Opening hours: {checks.length} to check
+            </button>
+          )}
 
           {days.map((date, index) => (
             <DayLine
               key={date}
               day={index}
               title={dayLabels[index] ?? date}
+              date={date}
+              problems={problems}
               color={dayColor(index)}
               items={itemsForDay(items, index)}
               legs={legs.filter((l) => l.day === index)}
@@ -396,6 +429,20 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
             onChoose={(mode) => { travelBy(compared, mode); setComparing(null) }}
             onClose={() => setComparing(null)}
           />
+        </Dialog>
+      )}
+      {hoursItem && editor ? (
+        <Dialog key={hoursItem.id} label="Opening hours" onClose={() => setHoursOf(null)}>
+          <HoursForm
+            item={hoursItem}
+            dates={days}
+            onCancel={() => setHoursOf(null)}
+            onSave={(hours) => { editor.update(hoursItem.id, { hours }); setHoursOf(null) }}
+          />
+        </Dialog>
+      ) : checkingHours && editor && (
+        <Dialog label="Opening hours to check" onClose={() => setCheckingHours(false)}>
+          <HoursList checks={checks} dayLabels={dayLabels} onOpen={setHoursOf} onClose={() => setCheckingHours(false)} />
         </Dialog>
       )}
       {planning && editor && (

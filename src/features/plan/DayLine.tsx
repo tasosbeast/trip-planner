@@ -4,11 +4,14 @@ import { BookingIcon } from '../bookings/BookingIcon'
 import { DayBookings } from '../bookings/BookingList'
 import type { DayBooking } from '../bookings/bookingOps'
 import { distanceKm, formatKm, gapHeight, legs as straightLegs } from '../../lib/geo'
+import { formatDay } from '../../lib/dates'
+import { dayText, isKnown, weekdayOf } from '../../lib/hours'
 import { formatMoney } from '../../lib/money'
 import { formatMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { PlanEditor } from './editor'
 import { MealPrompt } from './MealPrompt'
+import { hasHours, type HoursProblem } from './hoursCheck'
 import type { MissingMeal } from './meals'
 import type { Terminal } from './transfers'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
@@ -33,6 +36,7 @@ export type Editing = {
   /** Compare the ways to get to a stop. */
   onCompare: (id: string) => void
   onTravelBy: (leg: Leg, mode: TravelMode | null) => void
+  onHours: (id: string) => void
   onRemove: (id: string) => void
   onAddTo: (day: number | null) => void
   onMoveTo: (id: string, day: number | null) => void
@@ -44,6 +48,10 @@ type Props = {
   /** null is Ideas, which are not joined by a line. */
   day: number | null
   title: string
+  /** YYYY-MM-DD, for a day. */
+  date?: string
+  /** What does not work with the opening hours, by stop. */
+  problems?: Map<string, HoursProblem>
   items: PlanItem[]
   legs?: Leg[]
   /** Stays and tickets on this date. */
@@ -60,7 +68,7 @@ type Props = {
   editing?: Editing | undefined
 }
 
-export function DayLine({ day, title, items, legs = [], bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
+export function DayLine({ day, title, date, problems, items, legs = [], bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
   const headingId = useId()
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = straightLegs(items)
@@ -116,6 +124,8 @@ export function DayLine({ day, title, items, legs = [], bookings = [], meals = [
             ))}
             <Stop
               item={item}
+              date={date}
+              problem={problems?.get(item.id)}
               index={index}
               straightKm={distances[index] ?? null}
               way={ways[index] ?? null}
@@ -156,6 +166,8 @@ export function DayLine({ day, title, items, legs = [], bookings = [], meals = [
 
 type StopProps = {
   item: PlanItem
+  date: string | undefined
+  problem: HoursProblem | undefined
   index: number
   straightKm: number | null
   way: Leg | null
@@ -173,7 +185,7 @@ type StopProps = {
   isDropSpot: boolean
 }
 
-function Stop({ item, index, straightKm, way, onLine, previous, previousId, next, leavesBy, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
+function Stop({ item, date, problem, index, straightKm, way, onLine, previous, previousId, next, leavesBy, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
   const button = useRef<HTMLButtonElement>(null)
   const entry = useRef<HTMLLIElement>(null)
   const drag = useDraggable({ id: item.id, disabled: !editing })
@@ -209,6 +221,7 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
         <span className="stop-text">
           <span className="stop-title">{item.title}</span>
           {item.notes && <span className="stop-notes">{item.notes}</span>}
+          {problem && <span className="stop-warning">{problem.text}</span>}
         </span>
         {item.time && <time>{item.time}</time>}
       </button>
@@ -221,6 +234,13 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
             {item.plannedCost !== null && <span>{formatMoney(item.plannedCost, currency)}</span>}
             {item.bookingRef && <span>Booking {item.bookingRef}</span>}
           </p>
+          {hasHours(item) && <HoursText item={item} date={date} />}
+          {editing && problem && (problem.time || problem.day !== null) && (
+            <div className="stop-actions stop-fixes">
+              {problem.time && <button type="button" onClick={() => editing.editor.update(item.id, { time: problem.time })}>Go at {problem.time}</button>}
+              {problem.day !== null && <button type="button" onClick={() => editing.onMoveTo(item.id, problem.day)}>Move to {editing.days[problem.day]}</button>}
+            </div>
+          )}
           <div className="stop-actions">
             {item.link && <a href={item.link} target="_blank" rel="noreferrer">Website</a>}
             {item.coords && (
@@ -229,6 +249,7 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
             {editing && (
               <>
                 <button type="button" onClick={() => editing.onEdit(item.id)}>Edit</button>
+                {hasHours(item) && <button type="button" onClick={() => editing.onHours(item.id)}>Opening hours</button>}
                 {previousId && (
                   <button type="button" onClick={() => editing.editor.move(item.id, item.dayIndex, previousId)}>Earlier</button>
                 )}
@@ -251,6 +272,19 @@ function Stop({ item, index, straightKm, way, onLine, previous, previousId, next
         </div>
       )}
     </li>
+  )
+}
+
+function HoursText({ item: { hours }, date }: { item: PlanItem; date: string | undefined }) {
+  if (!hours || !isKnown(hours)) return <p>{hours?.note ?? 'Opening hours not known'}</p>
+  const day = date === undefined ? null : hours.closedOn.includes(date) ? 'Closed' : dayText(hours.week[weekdayOf(date)])
+  return (
+    <p>
+      {day && <span className="hours-today">{/^\d/.test(day) ? `Open ${day}` : day === 'Not known' ? 'Opening hours not known for this day' : day}. </span>}
+      {hours.lastEntry && `Last entry ${hours.lastEntry}. `}
+      {hours.checkedOn ? `Hours confirmed ${formatDay(hours.checkedOn, { day: 'numeric', month: 'long' })}.` : 'Hours from OpenStreetMap, not confirmed.'}
+      {hours.note && ` ${hours.note}.`}
+    </p>
   )
 }
 

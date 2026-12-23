@@ -7,7 +7,7 @@ const WALKABLE_KM = 1.5
 export function newItem(values: Partial<PlanItem> & { title: string }): PlanItem {
   return {
     id: crypto.randomUUID(), type: 'other', dayIndex: null, position: 0, time: null, travelMode: null, coords: null,
-    address: null, notes: null, plannedCost: null, visitMinutes: null, link: null, bookingRef: null,
+    address: null, notes: null, plannedCost: null, visitMinutes: null, hours: null, link: null, bookingRef: null,
     ...values,
   }
 }

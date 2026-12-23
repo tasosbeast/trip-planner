@@ -100,6 +100,11 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - A day you land on starts at the airport or station, and a day you leave on ends there, when the ticket has a place on the map, it is within 150 km of the stop and the times allow it.
 - Lines between the same places run side by side, on the right of the way you go, with arrows. At most four lanes.
 - Choosing a stop brings out the way to it, dims the others, and moves the map there when it is not clearly in view. Choosing it again, or its day, goes back to the overview. An airport more than 10 km away is left out of the day's own view.
+- **Opening hours** belong to a stop: a week, breaks, closing after midnight, last entry, closed dates. They are confirmed (by someone on the trip, with the date), from OpenStreetMap and not confirmed, or not known. Not known is never shown as open.
+  - OpenStreetMap covers few places (measured in three city centres: museums 25 to 76%, food 12 to 31%, sights 1 to 2%), and Google's terms forbid its data next to another map. So people confirm hours, and the app makes that quick: links to look them up, pasted text in English or Greek, one-click patterns.
+  - A new stop asks Nominatim once for its hours, by its OpenStreetMap number. A name is only sent when you press "Find on OpenStreetMap".
+  - Warnings: closed that day, arriving before opening, after closing or after last entry, too little time. Each offers another time or the nearest day that works. Estimated times only warn when they are too late.
+  - "Plan my days" keeps to known hours. A list shows what to confirm, and hours confirmed over 30 days ago come back in the last 30 days before the trip.
 - Clicking a time compares walking, cycling and driving for that leg.
 - The service is run by volunteers: at most one request per second, a minute's rest after a failure, answers kept on the device until sign-out, attribution and "Fix the map" on the map. It receives only the two positions. A public site must show a contact address.
 - An answer that starts more than 1 km from the place is dropped: the service moves places at sea to the nearest road.

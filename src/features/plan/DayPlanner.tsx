@@ -3,6 +3,7 @@ import { dayColor } from '../../lib/dayColors'
 import { today } from '../../lib/dates'
 import { formatMinutes } from '../../lib/travelTime'
 import type { Trip } from '../../lib/types'
+import { hasHours } from './hoursCheck'
 import { planDays, type Pace } from './planDays'
 import type { Arrangement } from './planOps'
 
@@ -33,6 +34,8 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
   )
   const dayOf = new Map(trip.items.map((i) => [i.id, i.dayIndex]))
   const moved = plan.days.flatMap((d) => d.stops.filter((s) => s.isNew)).length
+  const planned = new Set(plan.days.flatMap((d) => d.stops.map((s) => s.id)))
+  const unsure = trip.items.filter((i) => planned.has(i.id) && hasHours(i) && !i.hours?.checkedOn).length
   const hasIdeas = trip.items.some((i) => i.dayIndex === null)
 
   return (
@@ -96,7 +99,11 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
           </ul>
         </section>
       )}
-      <p className="form-note">Opening hours are not known here, so check them before you go.</p>
+      {unsure > 0 && (
+        <p className="form-note">
+          {unsure === 1 ? '1 stop has' : `${unsure} stops have`} no confirmed opening hours, so check them before you go.
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="button quiet" onClick={onClose}>Cancel</button>
         <button type="button" className="button primary" disabled={plan.changes.length === 0} onClick={() => onApply(plan.changes, moved)}>

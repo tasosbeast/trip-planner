@@ -1,4 +1,5 @@
 import type { Database } from '../../lib/database.types'
+import { parseStored } from '../../lib/hours'
 import { supabase } from '../../lib/supabase'
 import type { ItemType, PlanItem, TravelMode } from '../../lib/types'
 import type { ItemPatch } from '../plan/editor'
@@ -18,6 +19,7 @@ const fromRow = (row: Row): PlanItem => ({
   travelMode: row.travel_mode as TravelMode | null,
   address: row.address,
   coords: row.lat !== null && row.lng !== null ? { lat: row.lat, lng: row.lng } : null,
+  hours: parseStored(row.opening_hours),
   notes: row.notes,
   link: row.link,
   bookingRef: row.booking_ref,
@@ -26,13 +28,14 @@ const fromRow = (row: Row): PlanItem => ({
 
 /** Only the fields present in the patch, so two people editing different fields do not clash. */
 function toRow(patch: ItemPatch) {
-  const { visitMinutes, travelMode, coords, bookingRef, plannedCost, ...same } = patch
+  const { visitMinutes, travelMode, coords, bookingRef, plannedCost, hours, ...same } = patch
   return {
     ...same,
     ...(visitMinutes !== undefined && { visit_minutes: visitMinutes }),
     ...(travelMode !== undefined && { travel_mode: travelMode }),
     ...(coords !== undefined && { lat: coords?.lat ?? null, lng: coords?.lng ?? null }),
     ...(bookingRef !== undefined && { booking_ref: bookingRef }),
+    ...(hours !== undefined && { opening_hours: hours }),
     ...(plannedCost !== undefined && { planned_cost: plannedCost }),
   }
 }

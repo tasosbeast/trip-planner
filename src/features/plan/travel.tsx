@@ -32,3 +32,7 @@ export function directionsUrl(from: Coords | null, to: Coords, mode: TravelMode 
   if (googleMode) url.searchParams.set('travelmode', googleMode)
   return url.href
 }
+
+/** The place on Google Maps, where its hours and reviews are. */
+export const placeUrl = (name: string, address: string | null, coords: Coords | null = null) =>
+  `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: [name, address ?? (coords && `${coords.lat},${coords.lng}`)].filter(Boolean).join(', ') }).toString()}`
