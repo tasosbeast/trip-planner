@@ -34,6 +34,8 @@ type Props = {
   actions?: ReactNode
   editor?: PlanEditor
   bookingEditor?: BookingEditor
+  /** Offline. Open forms stay open, so nothing typed is lost. */
+  readOnly?: boolean
 }
 
 /** A stop under the pointer wins over the day around it. */
@@ -60,7 +62,7 @@ function middle(places: { coords: Coords | null }[]): Coords | null {
   return { lat: mean(points.map((p) => p.lat)), lng: mean(points.map((p) => p.lng)) }
 }
 
-export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
+export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = false }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusedDay, setFocusedDay] = useState<number | null>(null)
   const [view, setView] = useState<'plan' | 'map'>('plan')
@@ -189,7 +191,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
     setForm({ item: newItem({ title: '', type: 'sight', coords, dayIndex: safeTarget }), isNew: true })
   }, [safeTarget])
 
-  const editing: Editing | undefined = editor && {
+  const editing: Editing | undefined = editor && !readOnly ? {
     editor,
     days: dayLabels,
     drop,
@@ -214,7 +216,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
       setFocusedDay((current) => (current === null ? null : day))
       setFocusId(id)
     },
-  }
+  } : undefined
   const dragged = items.find((i) => i.id === dragId)
 
   return (
@@ -247,7 +249,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
             </p>
           </header>
 
-          {editor && (
+          {editing && (
             <AddPlace
               days={dayLabels}
               target={safeTarget}
@@ -259,14 +261,14 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
             />
           )}
 
-          {bookingEditor && (
+          {bookingEditor && !readOnly && (
             <div className="booking-add">
               <button type="button" className="button quiet" onClick={() => setBooking({ mode: 'edit', booking: newBooking('stay', trip.startDate, trip.endDate), isNew: true })}>Add a stay</button>
               <button type="button" className="button quiet" onClick={() => setBooking({ mode: 'edit', booking: newBooking('flight', trip.startDate, trip.endDate), isNew: true })}>Add a ticket</button>
             </div>
           )}
 
-          {editor && items.length > 0 && (
+          {editing && items.length > 0 && (
             <button type="button" className="button quiet plan-button" onClick={() => setPlanning(true)}>Plan my days</button>
           )}
 
@@ -354,7 +356,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor }: Props) {
           />
         </Dialog>
       )}
-      <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} editor={bookingEditor} />
+      <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} editor={bookingEditor} readOnly={readOnly} />
       {planning && editor && (
         <Dialog label="Plan my days" onClose={() => setPlanning(false)}>
           <DayPlanner trip={trip} dayLabels={dayLabels} onApply={applyPlan} onClose={() => setPlanning(false)} />

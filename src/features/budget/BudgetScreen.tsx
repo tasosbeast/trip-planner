@@ -4,8 +4,10 @@ import { Link, useParams } from 'react-router'
 import { dayColor } from '../../lib/dayColors'
 import { daysBetween, formatDay, today } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
+import { useOnline } from '../../lib/offline'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
+import { Waiting } from '../../ui/Waiting'
 import { useUser } from '../auth/session'
 import { listMembers } from '../people/api'
 import { getTrip } from '../trips/api'
@@ -24,6 +26,7 @@ export function BudgetScreen() {
   const { tripId = '' } = useParams()
   const user = useUser()
   const queryClient = useQueryClient()
+  const online = useOnline()
   const key = (kind: string) => [kind, user.id, tripId]
   const summary = useQuery({ queryKey: key('trip'), queryFn: () => getTrip(tripId) })
   const enabled = !!summary.data
@@ -31,7 +34,7 @@ export function BudgetScreen() {
   const bookings = useQuery({ queryKey: key('bookings'), queryFn: () => listBookings(tripId), enabled })
   const members = useQuery({ queryKey: key('members'), queryFn: () => listMembers(tripId), enabled })
   const money = useQuery({ queryKey: key('money'), queryFn: () => loadMoney(tripId), enabled })
-  useLiveTrip(tripId, user.id, enabled)
+  useLiveTrip(tripId, user.id, enabled && online)
   const [editing, setEditing] = useState<{ expense: Expense; isNew: boolean } | null>(null)
   const [paying, setPaying] = useState<Payment | null>(null)
   const [deleted, setDeleted] = useState<{ text: string; undo: () => Promise<void> } | null>(null)
@@ -47,7 +50,7 @@ export function BudgetScreen() {
         The budget could not load.{' '}
         <button type="button" className="link" onClick={() => void queryClient.refetchQueries({ predicate: ({ state }) => state.status === 'error' })}>Try again</button>
       </p>
-    ) : <p className="page-message" role="status">Opening the budget</p>
+    ) : <Waiting>Opening the budget</Waiting>
   }
 
   const trip = { ...summary.data, items: items.data, bookings: bookings.data }
@@ -99,7 +102,7 @@ export function BudgetScreen() {
           <h1>Budget</h1>
           <p>{trip.name}</p>
         </div>
-        <button type="button" className="button primary" onClick={() => add()}>Add expense</button>
+        {online && <button type="button" className="button primary" onClick={() => add()}>Add expense</button>}
       </header>
 
       <section className="budget-total" aria-label="Totals">
@@ -132,7 +135,7 @@ export function BudgetScreen() {
                     {debts.map((d) => (
                       <li key={`${d.from}-${d.to}`}>
                         <span>{name(d.from)} {d.from === user.id ? 'pay' : 'pays'} {d.to === user.id ? 'you' : name(d.to)} <strong>{show(d.amount)}</strong></span>
-                        <button type="button" className="button quiet" onClick={() => setPaying({ ...d, id: crypto.randomUUID(), date: now })}>Paid</button>
+                        {online && <button type="button" className="button quiet" onClick={() => setPaying({ ...d, id: crypto.randomUUID(), date: now })}>Paid</button>}
                       </li>
                     ))}
                   </ul>
@@ -145,14 +148,14 @@ export function BudgetScreen() {
                     {payments.map((p) => (
                       <li key={p.id}>
                         <span>{name(p.from)} paid {p.to === user.id ? 'you' : name(p.to)} {show(p.amount)}<small>{shortDay(p.date)}</small></span>
-                        <button
+                        {online && <button
                           type="button"
                           className="link"
                           aria-label={`Delete payment of ${show(p.amount)}`}
                           onClick={() => void attempt(() => deletePayment(p.id)).then((ok) => { if (ok) setDeleted({ text: 'Payment deleted', undo: () => savePayment(trip.id, p) }) })}
                         >
                           Delete
-                        </button>
+                        </button>}
                       </li>
                     ))}
                   </ul>
@@ -167,7 +170,7 @@ export function BudgetScreen() {
               <ul className="money-rows">
                 {expenses.map((e) => (
                   <li key={e.id}>
-                    <button type="button" className="expense" onClick={() => setEditing({ expense: e, isNew: false })}>
+                    <button type="button" className="expense" disabled={!online} onClick={() => setEditing({ expense: e, isNew: false })}>
                       <span>
                         {e.title}
                         <small>{shortDay(e.date)}{shared && `, ${e.paidBy === user.id ? 'you' : name(e.paidBy)} paid`}</small>
@@ -189,7 +192,7 @@ export function BudgetScreen() {
                 {open.map((p) => (
                   <li key={p.key}>
                     <span>{p.title}<small>{shortDay(p.date)}, {show(p.amount)}</small></span>
-                    <button type="button" className="button quiet" aria-label={`Record ${p.title} as paid`} onClick={() => add(p)}>Paid</button>
+                    {online && <button type="button" className="button quiet" aria-label={`Record ${p.title} as paid`} onClick={() => add(p)}>Paid</button>}
                   </li>
                 ))}
               </ul>

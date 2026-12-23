@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useOnline } from '../../lib/offline'
 import type { Trip } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
+import { Waiting } from '../../ui/Waiting'
 import { useUser } from '../auth/session'
 import { PeopleDialog } from '../people/PeopleDialog'
 import { PlanScreen } from '../plan/PlanScreen'
@@ -20,6 +22,7 @@ export function TripScreen() {
   const user = useUser()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const online = useOnline()
   const [open, setOpen] = useState<'edit' | 'delete' | 'people' | null>(null)
   const [deleteFailed, setDeleteFailed] = useState(false)
   const itemsKey = useMemo(() => ['items', user.id, tripId], [user.id, tripId])
@@ -32,7 +35,7 @@ export function TripScreen() {
     () => bookingEditor(tripId, () => queryClient.invalidateQueries({ queryKey: bookingsKey })),
     [tripId, queryClient, bookingsKey],
   )
-  useLiveTrip(tripId, user.id, !!summary.data)
+  useLiveTrip(tripId, user.id, !!summary.data && online)
   const meals = useSkippedMeals(user.id, tripId, !!summary.data)
   const { skippedMeals, skipMeal } = meals
   const editor = useMemo(() => ({ ...stopEditor, skipMeal }), [stopEditor, skipMeal])
@@ -41,7 +44,7 @@ export function TripScreen() {
     [summary.data, items.data, bookings.data, skippedMeals],
   )
 
-  if (summary.isPending || (summary.data && (items.isPending || bookings.isPending || meals.isLoading))) return <p className="page-message" role="status">Opening the trip</p>
+  if (summary.isPending || (summary.data && (items.isPending || bookings.isPending || meals.isLoading))) return <Waiting>Opening the trip</Waiting>
   if (!trip && (summary.isError || items.isError || bookings.isError)) {
     return (
       <p className="page-message" role="alert">
@@ -75,14 +78,15 @@ export function TripScreen() {
       <PlanScreen
         trip={trip}
         editor={editor}
+        readOnly={!online}
         bookingEditor={bookingChanges}
         actions={
           <>
             <Link to="/" className="button quiet">Your trips</Link>
-            <button type="button" className="button quiet" onClick={() => setOpen('edit')}>Edit trip</button>
+            {online && <button type="button" className="button quiet" onClick={() => setOpen('edit')}>Edit trip</button>}
             <Link to={`/trips/${tripId}/budget`} className="button quiet">Budget</Link>
-            <button type="button" className="button quiet" onClick={() => setOpen('people')}>People</button>
-            {trip.ownerId === user.id && (
+            {online && <button type="button" className="button quiet" onClick={() => setOpen('people')}>People</button>}
+            {online && trip.ownerId === user.id && (
               <button type="button" className="button quiet" onClick={() => setOpen('delete')}>Delete</button>
             )}
           </>

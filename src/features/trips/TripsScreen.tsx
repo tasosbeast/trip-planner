@@ -1,22 +1,25 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, today, tripDays, tripStatus } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
+import { useOnline } from '../../lib/offline'
 import { supabase } from '../../lib/supabase'
 import type { TripSummary } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { useUser } from '../auth/session'
-import { createTrip, listTrips } from './api'
+import { createTrip } from './api'
 import { TripForm } from './TripForm'
+import { useTrips } from './useTrips'
 
 export function TripsScreen() {
   const user = useUser()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [creating, setCreating] = useState(false)
-  const { data: trips, isError, refetch } = useQuery({ queryKey: ['trips', user.id], queryFn: listTrips })
+  const { data: trips, isError, refetch } = useTrips(user.id)
+  const online = useOnline()
   const now = today()
   const upcoming = trips?.filter((t) => t.endDate >= now) ?? []
   const past = trips?.filter((t) => t.endDate < now).reverse() ?? []
@@ -27,7 +30,7 @@ export function TripsScreen() {
         <h1>Your trips</h1>
         <Link to="/year" className="button quiet">Year</Link>
         <button type="button" className="button quiet" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
-        <button type="button" className="button primary" onClick={() => setCreating(true)}>New trip</button>
+        {online && <button type="button" className="button primary" onClick={() => setCreating(true)}>New trip</button>}
       </header>
 
       {isError && (
@@ -36,6 +39,7 @@ export function TripsScreen() {
           <button type="button" className="link" onClick={() => void refetch()}>Try again</button>
         </p>
       )}
+      {!trips && !online && <p>Your trips are not saved on this device yet. Open them once with a connection.</p>}
       {trips?.length === 0 && (
         <p className="trips-empty">
           Where to first? Create a trip with its dates, or <Link to="/example">look at an example</Link>.

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { lazy, Suspense, useContext } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './features/auth/AuthProvider'
@@ -8,16 +8,19 @@ import { BudgetScreen } from './features/budget/BudgetScreen'
 import { JoinScreen } from './features/people/JoinScreen'
 import { TripsScreen } from './features/trips/TripsScreen'
 import { YearScreen } from './features/year/YearScreen'
+import { createQueryClient, persistOptions } from './lib/offline'
+import { AppStatus } from './ui/AppStatus'
 
 // The map library is large, so it loads only when a trip is opened.
 const ExampleScreen = lazy(() => import('./features/plan/ExampleScreen').then((m) => ({ default: m.ExampleScreen })))
 const TripScreen = lazy(() => import('./features/trips/TripScreen').then((m) => ({ default: m.TripScreen })))
 
-const queryClient = new QueryClient()
+const queryClient = createQueryClient()
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+      <AppStatus />
       <AuthProvider>
         <BrowserRouter>
           <Suspense fallback={<p className="page-message" role="status">Opening the trip</p>}>
@@ -25,7 +28,7 @@ export function App() {
           </Suspense>
         </BrowserRouter>
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   )
 }
 

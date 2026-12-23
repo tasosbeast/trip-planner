@@ -10,7 +10,8 @@ type Props = {
   trips: (TripSummary & { color: string })[]
   holidays: Map<string, Holiday>
   leave: Leave
-  onToggle: (date: string) => void
+  /** Missing while days can only be read. */
+  onToggle?: ((date: string) => void) | undefined
 }
 
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
@@ -62,9 +63,10 @@ export function YearCalendar({ year, today, trips, holidays, leave, onToggle }: 
                     title={label}
                     aria-label={label}
                     aria-pressed={portion !== undefined}
+                    aria-disabled={!onToggle}
                     tabIndex={date === active ? 0 : -1}
                     onFocus={() => setActive(date)}
-                    onClick={() => onToggle(date)}
+                    onClick={() => onToggle?.(date)}
                   >
                     <span className="year-number">{Number(date.slice(8))}</span>
                     <span className="year-trips" aria-hidden="true">

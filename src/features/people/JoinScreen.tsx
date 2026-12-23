@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { formatDay } from '../../lib/dates'
+import { Waiting } from '../../ui/Waiting'
 import { useUser } from '../auth/session'
 import { joinTrip, previewInvite } from './api'
 
@@ -17,7 +18,7 @@ export function JoinScreen() {
     queryKey: ['invitation', user.id, token], queryFn: () => previewInvite(token), gcTime: 0,
   })
 
-  if (isPending) return <p className="page-message" role="status">Opening the invitation</p>
+  if (isPending) return <Waiting>Opening the invitation</Waiting>
   if (isError) {
     return (
       <p className="page-message" role="alert">

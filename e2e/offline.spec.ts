@@ -1,0 +1,107 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test, type Page } from '@playwright/test'
+
+test.use({ baseURL: 'http://localhost:4173' })
+
+const tower = { type: 'Feature', geometry: { type: 'Point', coordinates: [-9.216, 38.6916] }, properties: { osm_type: 'W', osm_id: 1, osm_key: 'tourism', osm_value: 'attraction', name: 'Belém Tower', city: 'Lisbon', country: 'Portugal' } }
+
+async function start(page: Page) {
+  await page.route('https://photon.komoot.io/**', (route) => route.fulfill({ json: { features: [tower] } }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Your name').fill('Anna')
+  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByRole('button', { name: 'New trip' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Lisbon')
+  await page.getByLabel('First day').fill('2027-05-12')
+  await page.getByLabel('Last day').fill('2027-05-14')
+  await page.getByRole('button', { name: 'Create trip' }).click()
+  await page.getByRole('searchbox', { name: 'Add a place or an idea' }).fill('belem')
+  await page.getByRole('button', { name: /Belém Tower/ }).first().click()
+  await expect(stop(page)).toBeVisible()
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+}
+const stop = (page: Page) => page.locator('.plan-panel').getByText('Belém Tower').first()
+const kept = (page: Page) => page.evaluate(() => new Promise<string>((done) => {
+  const open = indexedDB.open('keyval-store')
+  open.onsuccess = () => {
+    if (!open.result.objectStoreNames.contains('keyval')) return done('')
+    const all = open.result.transaction('keyval').objectStore('keyval').getAll()
+    all.onsuccess = () => { open.result.close(); done(JSON.stringify(all.result)) }
+  }
+}))
+
+test('a trip you opened can be read, but not changed, without a connection', async ({ page, context }) => {
+  await start(page)
+  await expect.poll(() => kept(page)).toContain('Belém Tower')
+  await context.setOffline(true)
+  const bar = page.getByText('Offline. You can read, but not edit.')
+  await expect(bar).toBeVisible()
+
+  // An hour later the sign-in has run out, and cannot be renewed here.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.endsWith('-auth-token')) ?? ''
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), expires_at: 1000 }))
+  })
+  await page.reload()
+  await expect(stop(page)).toBeVisible()
+  await expect(bar).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: 'Add a place or an idea' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Edit trip|People|Delete|Add a stay|Plan my days|Add a stop/ })).toHaveCount(0)
+  await stop(page).click()
+  await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0)
+
+  // The budget was never opened here.
+  await page.getByRole('link', { name: 'Budget' }).click()
+  await expect(page.getByText('This is not saved on this device yet.')).toBeVisible()
+  await page.getByRole('link', { name: 'Go to your trips' }).click()
+  await expect(page.getByRole('link', { name: /Lisbon/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New trip' })).toHaveCount(0)
+
+  await context.setOffline(false)
+  await expect(bar).toHaveCount(0)
+  await page.getByRole('link', { name: /Lisbon/ }).click()
+  await page.getByRole('link', { name: 'Budget' }).click()
+  await expect(page.getByText('Nothing spent yet.')).toBeVisible({ timeout: 15_000 })
+})
+
+test('typing is not lost when the connection drops, and signing out leaves nothing behind', async ({ page, context }) => {
+  await start(page)
+  await stop(page).click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByLabel('Notes').fill('Bring water')
+  await context.setOffline(true)
+  await expect(page.getByText('You are offline. Keep this open')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save stop' })).toBeDisabled()
+  await context.setOffline(false)
+  await expect(page.getByLabel('Notes')).toHaveValue('Bring water')
+  await page.getByRole('button', { name: 'Save stop' }).click()
+  await expect(page.getByText('Bring water')).toBeVisible()
+
+  await expect.poll(() => kept(page)).toContain('Bring water')
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('map-tiles')).keys()).length)).toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'Your trips' }).click()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByLabel('Password')).toBeVisible()
+  // Longer than the pause between two saves to the device.
+  await page.waitForTimeout(1500)
+  expect(await kept(page)).not.toMatch(/Lisbon|Belém|Bring water/)
+  const mapAreas = () => page.evaluate(async () => {
+    const found = await Promise.all((await caches.keys()).filter((name) => name.startsWith('map-')).map(async (name) => (await caches.open(name)).keys()))
+    return found.flat().map((r) => r.url)
+  })
+  expect(await mapAreas()).toEqual([])
+  await page.reload()
+  await expect(page.getByLabel('Password')).toBeVisible()
+})
+
+test('it can be installed', async ({ page, request }) => {
+  await page.goto('/')
+  const link = await page.locator('link[rel=manifest]').getAttribute('href')
+  const manifest = await (await request.get(link ?? '')).json() as { name: string; display: string; icons: { src: string }[] }
+  expect(manifest).toMatchObject({ name: 'Trip planner', display: 'standalone' })
+  for (const { src } of manifest.icons) expect((await request.get(src)).headers()['content-type']).toBe('image/png')
+})

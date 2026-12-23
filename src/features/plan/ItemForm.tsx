@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { webLink } from '../../lib/links'
 import { moneyInput, parseMoney } from '../../lib/money'
+import { useOnline } from '../../lib/offline'
 import type { ItemType, PlanItem } from '../../lib/types'
 import type { ItemPatch } from './editor'
 
@@ -17,6 +18,7 @@ type Props = {
 }
 
 export function ItemForm({ heading, item, currency, onSave, onCancel }: Props) {
+  const online = useOnline()
   const [error, setError] = useState<string | null>(null)
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -64,9 +66,10 @@ export function ItemForm({ heading, item, currency, onSave, onCancel }: Props) {
       <label>Link<input name="link" inputMode="url" defaultValue={item.link ?? ''} maxLength={2000} /></label>
       <label>Notes<textarea name="notes" rows={3} defaultValue={item.notes ?? ''} maxLength={4000} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {!online && <p className="form-note is-warning" role="status">You are offline. Keep this open, and save it when you are connected again.</p>}
       <div className="actions">
         <button type="button" className="button quiet" onClick={onCancel}>Cancel</button>
-        <button className="button primary">Save stop</button>
+        <button className="button primary" disabled={!online}>Save stop</button>
       </div>
     </form>
   )

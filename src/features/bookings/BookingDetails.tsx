@@ -73,11 +73,12 @@ export function BookingDetails({ booking, currency, editor, onEdit, onClose }: P
           {booking.files.map((file) => (
             <li key={file.id}>
               <span>{file.name}</span>
-              <button type="button" className="link" aria-label={`Open ${file.name}`} onClick={() => void open(file)}>Open</button>
+              {editor && <button type="button" className="link" aria-label={`Open ${file.name}`} onClick={() => void open(file)}>Open</button>}
             </li>
           ))}
         </ul>
       )}
+      {booking.files.length > 0 && !editor && <p className="form-note">Files open only with a connection.</p>}
       {(booking.coords || booking.link || status) && (
         <div className="stop-actions">
           {booking.coords && <a href={directionsUrl(null, booking.coords, null)} target="_blank" rel="noreferrer">Directions</a>}

@@ -20,7 +20,13 @@ body, h1, h2, p, ol, ul { margin: 0; padding: 0; }
 button { font: inherit; font-variation-settings: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-.plan-screen { position: relative; height: 100dvh; overflow: hidden; }
+.offline-bar {
+  position: sticky; top: 0; z-index: 10; min-height: var(--offline-bar); padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  font-size: 0.875rem; text-align: center; color: var(--night); background: #ffbe5c;
+}
+:root:has(.offline-bar) { --offline-bar: calc(2.25rem + env(safe-area-inset-top)); }
+
+.plan-screen { position: relative; height: calc(100dvh - var(--offline-bar, 0px)); overflow: hidden; }
 .plan-panel {
   position: absolute; z-index: 5; inset: 1rem auto 1rem 1rem; width: min(26rem, 42vw);
   overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--raised) transparent;
@@ -247,7 +253,8 @@ option { background: var(--panel); color: var(--ink); }
 .budget strong { font-weight: 500; font-variant-numeric: tabular-nums; }
 .budget .budget-spent strong { font-weight: 300; }
 .expense { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; min-width: 0; margin: 0 -0.75rem; padding: 0.375rem 0.75rem; text-align: left; border-radius: 0.875rem; }
-.expense:hover { background: var(--raised); }
+.expense:disabled { cursor: default; }
+.expense:enabled:hover { background: var(--raised); }
 .budget summary { min-height: 2.75rem; padding: 0.625rem 0; color: var(--ink-soft); cursor: pointer; }
 .breakdown { display: grid; gap: 0.875rem; }
 .breakdown li { display: grid; grid-template-columns: 1fr auto; gap: 0.375rem 1rem; align-items: baseline; }
@@ -265,7 +272,7 @@ option { background: var(--panel); color: var(--ink); }
 .year-nav { display: flex; gap: 0.5rem; }
 .year-top { display: grid; gap: 2.5rem 4rem; margin-bottom: 3rem; }
 .year-top section { min-width: 0; }
-.year-settings { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; margin: 1.25rem 0 0.75rem; }
+.year-settings { min-width: 0; padding: 0; border: 0; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; margin: 1.25rem 0 0.75rem; }
 .year-settings label { display: grid; gap: 0.375rem; font-size: 0.875rem; color: var(--ink-soft); }
 .year-settings input, .year-settings select {
   width: 100%; min-height: 2.75rem; padding: 0 0.875rem; font: inherit; font-size: 1rem; color: var(--ink);
@@ -468,10 +475,16 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .trip-line { grid-column: 1 / -1; display: flex; gap: 3px; height: 4px; margin-top: 0.875rem; }
 .trip-line span { flex: 0 1 2.25rem; min-width: 0; border-radius: 2px; }
 
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) {
+  .add-stop, .stop-actions > *, .stop-actions select, .meal-actions .link, .add-options .link, .add-options select, .leg-pick, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button { min-height: 2.75rem; }
+  .trip-map .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
+}
+
 @media (max-width: 47.99rem) {
   .auth { grid-template-columns: minmax(0, 28rem); gap: 2rem; }
   .trips { padding-top: 2rem; }
-  .plan-panel { inset: 0; width: auto; padding: 1.5rem 1.25rem 6.5rem; border: 0; border-radius: 0; background: var(--panel); }
+  .plan-panel { inset: 0; width: auto; padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem calc(6.5rem + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: var(--panel); }
   .trip-header h1 { font-size: 2.375rem; }
   .trip-map { visibility: hidden; }
   [data-view='map'] .trip-map { visibility: visible; }

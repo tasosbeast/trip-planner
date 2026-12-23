@@ -3,10 +3,12 @@ import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, today } from '../../lib/dates'
+import { useOnline } from '../../lib/offline'
 import { loadCountries, loadHolidays } from '../../services/holidays'
 import { Toast } from '../../ui/Toast'
+import { Waiting } from '../../ui/Waiting'
 import { useUser } from '../auth/session'
-import { listTrips } from '../trips/api'
+import { useTrips } from '../trips/useTrips'
 import { getCountry, listAllowances, listLeave, saveAllowance, saveCountry, useLeaveEditor } from './api'
 import { YearCalendar } from './YearCalendar'
 import { allowanceFor, daysWithoutLeave, inYear, isWeekend, leaveInYear, leaveTotal, nextPortion, parseDays } from './yearOps'
@@ -21,7 +23,8 @@ export function YearScreen() {
   const user = useUser()
   const queryClient = useQueryClient()
   const leaveKey = ['leave', user.id, year]
-  const trips = useQuery({ queryKey: ['trips', user.id], queryFn: listTrips })
+  const trips = useTrips(user.id)
+  const online = useOnline()
   const leave = useQuery({ queryKey: leaveKey, queryFn: () => listLeave(year) })
   const allowances = useQuery({ queryKey: ['allowances', user.id], queryFn: listAllowances })
   const country = useQuery({ queryKey: ['country', user.id], queryFn: () => getCountry(user.id) })
@@ -45,7 +48,7 @@ export function YearScreen() {
   const holidaysReady = code !== null && holidayYears.every((q) => q.data)
   const offWork = new Set([...holidays.values()].filter((h) => h.everywhere).map((h) => h.date))
 
-  if (trips.isError || leave.isError || allowances.isError || country.isError) {
+  if (trips.isLoadingError || leave.isLoadingError || allowances.isLoadingError || country.isLoadingError) {
     return (
       <p className="page-message" role="alert">
         Your year could not load.{' '}
@@ -53,7 +56,7 @@ export function YearScreen() {
       </p>
     )
   }
-  if (!trips.data || !leave.data || !allowances.data || country.data === undefined) return <p className="page-message" role="status">Opening your year</p>
+  if (!trips.data || !leave.data || !allowances.data || country.data === undefined) return <Waiting>Opening your year</Waiting>
 
   const marked = leave.data
   const used = leaveInYear(marked, year)
@@ -91,7 +94,7 @@ export function YearScreen() {
             {left === null ? `${used === 1 ? 'day' : 'days'} of leave marked` : left < 0 ? <span className="is-over">leave days too many</span> : `leave ${left === 1 ? 'day' : 'days'} left`}
           </p>
           {allowance && <p>{used} of {allowance.days} used.</p>}
-          <div className="year-settings">
+          <fieldset className="year-settings" disabled={!online}>
             <AllowanceForm
               key={`${year}-${allowance?.days ?? ''}`}
               value={allowance?.days ?? null}
@@ -106,8 +109,8 @@ export function YearScreen() {
                 {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
               </select>
             </label>
-          </div>
-          {(holidaysDown || countries.isError) && (
+          </fieldset>
+          {online && (holidaysDown || countries.isError) && (
             <p className="form-note is-warning" role="status">
               Public holidays are not loading, so they are not counted.{' '}
               <button type="button" className="link" onClick={() => { void countries.refetch(); holidayYears.forEach((q) => { if (q.isError) void q.refetch() }) }}>Try again</button>
@@ -132,7 +135,7 @@ export function YearScreen() {
                         {need > 0 ? `, ${days(need)} without leave` : ', leave covered'}
                       </small>
                     </span>
-                    {need > 0 && (
+                    {online && need > 0 && (
                       <button
                         type="button"
                         className="button quiet"
@@ -159,7 +162,7 @@ export function YearScreen() {
         <span className="key-half">Half day</span>
         <span className="key-holiday">Public holiday</span>
       </p>
-      <p className="form-note">Choose a day to mark leave, again for half a day, and once more to clear it.</p>
+      {online && <p className="form-note">Choose a day to mark leave, again for half a day, and once more to clear it.</p>}
       <YearCalendar
         key={year}
         year={year}
@@ -167,7 +170,7 @@ export function YearScreen() {
         trips={shown}
         holidays={holidays}
         leave={marked}
-        onToggle={(date) => editor.mark({ [date]: nextPortion(marked[date]) })}
+        onToggle={online ? (date) => editor.mark({ [date]: nextPortion(marked[date]) }) : undefined}
       />
 
       {inThisYear.length > 0 && (

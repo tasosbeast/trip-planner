@@ -65,6 +65,12 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - "Who owes whom" suggests at most one payment fewer than the people involved. Recorded payments are notes: the app moves no money.
 - Money is shown only once saved, unlike stops. Everyone on the trip can add, change and delete expenses.
 
+### Phone and offline
+- The app can be installed. A new version waits until you choose to reload.
+- Trips, budgets and years you opened are kept on the device and can be read offline, also after the sign-in has run out. Nothing can be changed offline. An open form stays open.
+- Map areas you looked at while signed in are kept too. Files need a connection.
+- Signing out removes all of it from the device. So does losing access to a trip, the next time the trip list loads.
+
 ### Year
 - Each trip shows how many working days have no leave yet: weekends (Saturday and Sunday) and national holidays do not count. Holidays of only some regions are shown but not counted.
 - One button marks leave for a whole trip. Days can also be marked one by one, full or half. Changing or deleting a trip leaves marked days as they are.

@@ -14,9 +14,10 @@ type Props = {
   open: OpenBooking | null
   onOpen: (open: OpenBooking | null) => void
   editor?: BookingEditor | undefined
+  readOnly?: boolean
 }
 
-export function BookingDialogs({ trip, near, open, onOpen, editor }: Props) {
+export function BookingDialogs({ trip, near, open, onOpen, editor, readOnly = false }: Props) {
   const [notUploaded, setNotUploaded] = useState<string[]>([])
   const close = () => onOpen(null)
   const viewed = open?.mode === 'view' ? trip.bookings.find((b) => b.id === open.id) : undefined
@@ -28,7 +29,7 @@ export function BookingDialogs({ trip, near, open, onOpen, editor }: Props) {
           <BookingDetails
             booking={viewed}
             currency={trip.currency}
-            editor={editor}
+            editor={readOnly ? undefined : editor}
             onEdit={() => onOpen({ mode: 'edit', booking: viewed, isNew: false })}
             onClose={close}
           />

@@ -95,6 +95,8 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
+  /** Goes up to build the map again once there is a connection. */
+  const [attempt, setAttempt] = useState(0)
   const [badges, setBadges] = useState<Badge[]>([])
   const [stayPins, setStayPins] = useState<StayPin[]>([])
   const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
@@ -123,6 +125,13 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
     }
     instance.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
     let loaded = false
+    let incomplete = false
+    const retry = () => {
+      if (!incomplete) return
+      setFailed(false)
+      setAttempt((n) => n + 1)
+    }
+    window.addEventListener('online', retry)
     // Fires before the tiles arrive, so the day lines do not wait for a slow map service.
     instance.once('style.load', () => {
       addDayLayers(instance)
@@ -133,16 +142,18 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
       setFailed(false)
     })
     instance.on('error', () => {
+      incomplete = true
       if (!loaded) setFailed(true)
     })
     instance.setStyle(STYLE_URL, { transformStyle: (_previous, next) => nightStyle(next) })
     setMap(instance)
     return () => {
+      window.removeEventListener('online', retry)
       instance.remove()
       setMap(null)
       setReady(false)
     }
-  }, [])
+  }, [attempt])
 
   // Leans over when you zoom in close and lies flat again when you zoom out. A tilt you set yourself is kept.
   useEffect(() => {
@@ -256,14 +267,15 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
         pin.type = 'button'
         pin.className = 'pin'
         pin.classList.toggle('is-idea', day === null)
-        pin.classList.toggle('is-numbered', day !== null && day === focusedDay)
+        const numbered = day !== null && day === focusedDay
+        pin.classList.toggle('is-numbered', numbered)
         pin.classList.toggle('is-faded', focusedDay !== null && day !== focusedDay)
         pin.classList.toggle('is-selected', selected)
         if (day !== null) pin.style.setProperty('--day', dayColor(day))
-        pin.setAttribute('aria-label', item.title)
+        pin.setAttribute('aria-label', numbered ? `${item.title}, stop ${index + 1}` : item.title)
         const dot = document.createElement('span')
         dot.className = 'pin-dot'
-        dot.textContent = day === null ? '' : String(index + 1)
+        dot.textContent = numbered ? String(index + 1) : ''
         pin.append(dot)
         if (selected) {
           const label = document.createElement('span')
@@ -422,7 +434,7 @@ export function TripMap({ trip, focusedDay, selectedId, onSelect, onOpenBooking,
       )}
       {failed && (
         <p className="map-message" role="status">
-          The map could not load. Check your connection, then reload the page. Your plan still works.
+          {navigator.onLine ? 'The map could not load. Try reloading the page.' : 'This part of the map is not saved on this device.'} Your plan still works.
         </p>
       )}
     </div>
