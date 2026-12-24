@@ -18,6 +18,10 @@ Before the last step, copy `.env.example` to `.env.local` and fill in the addres
 
 `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run test:e2e`.
 
+## Put it online
+
+The online app has its own settings in `.env.online`, with the same names as `.env.local`. `npm run build:online` writes it to `dist-online`, away from the build the tests use, and `npx wrangler deploy` sends that to Cloudflare. Database changes go separately: `npx supabase db push --remote`.
+
 ## Contact
 
 Questions and problems: [open an issue](https://github.com/tasosbeast/trip-planner/issues).
