@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import type { Database } from '../../lib/database.types'
 import { removeTripFiles } from './bookingsApi'
+import type { DayChange } from '../plan/planOps'
 import type { TripSummary } from '../../lib/types'
 
 type Row = Database['public']['Tables']['trips']['Row']
@@ -77,6 +78,11 @@ export async function updateTrip(id: string, input: TripInput): Promise<TripSumm
     .single()
   if (error) throw error
   return fromRow(data)
+}
+
+export async function changeDays(id: string, { at, by }: DayChange): Promise<void> {
+  const { error } = await supabase.rpc(by > 0 ? 'insert_day' : 'remove_empty_day', { trip: id, at_day: at })
+  if (error) throw error
 }
 
 export async function deleteTrip(id: string): Promise<void> {

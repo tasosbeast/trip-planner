@@ -25,11 +25,18 @@ import { ItemForm } from './ItemForm'
 import { MealFinder, type FoodChoice } from './MealFinder'
 import { MEALS, missingMeals, type MissingMeal } from './meals'
 import { DayPlanner } from './DayPlanner'
+import { DayStrip } from './DayStrip'
+import { goToDay } from './goToDay'
 import { newItem, suggestMode, type Arrangement } from './planOps'
 import { RouteChooser } from './RouteChooser'
 import { earliestTimes, offeredTime, tooSoon, type Earliest } from './timing'
 import { TripMap } from './TripMap'
 import { useLegs, type Leg } from './useLegs'
+
+/** From here on the days no longer fit on a screen or two. */
+const LONG_TRIP = 5
+/** As the database allows. */
+const MOST_DAYS = 366
 
 const VIEWS = [
   { id: 'plan', label: 'Plan' },
@@ -85,6 +92,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   const [booking, setBooking] = useState<OpenBooking | null>(null)
   const [planning, setPlanning] = useState(false)
   const [planned, setPlanned] = useState<{ before: Arrangement[]; count: number } | null>(null)
+  const [addedDay, setAddedDay] = useState<{ at: number; kept: number } | null>(null)
   const [finding, setFinding] = useState<(MissingMeal & { day: number }) | null>(null)
   const [skipped, setSkipped] = useState<{ day: number; meal: Meal } | null>(null)
   /** Shown at once, while it is being saved. */
@@ -94,6 +102,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   const [hoursOf, setHoursOf] = useState<string | null>(null)
   const [checkingHours, setCheckingHours] = useState(false)
   const search = useRef<HTMLInputElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const pointerY = useRef(0)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -136,6 +145,38 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     // Keep the overview unless a different day is in focus, which would hide the stop.
     setFocusedDay((current) => (current === null ? null : day))
   }, [items])
+
+  /** Bookings are real, so they keep their dates while the days of the plan move. */
+  function addDay(at: number) {
+    if (!editor) return
+    const date = days[at]
+    editor.addDay(at)
+    const follow = (day: number | null) => (day !== null && day >= at ? day + 1 : day)
+    setFocusedDay(follow)
+    setTarget(follow)
+    // What these would undo is counted in the days as they were.
+    setRemoved(null)
+    setPlanned(null)
+    setSkipped(null)
+    setAddedDay({ at, kept: at === 0 || !date ? 0 : bookings.filter((b) => b.endDate >= date).length })
+  }
+
+  function undoAddDay(at: number) {
+    editor?.removeDay(at)
+    const follow = (day: number | null) => (day === null || day < at ? day : day === at ? null : day - 1)
+    setFocusedDay(follow)
+    setTarget(follow)
+    setRemoved(null)
+    setPlanned(null)
+    setSkipped(null)
+    setAddedDay(null)
+  }
+
+  // Once it is there. Changes are shown a moment after they are asked for.
+  const dayCount = days.length
+  useEffect(() => {
+    if (addedDay && panel.current) goToDay(panel.current, addedDay.at)
+  }, [addedDay, dayCount])
 
   const openBooking = useCallback((id: string) => setBooking({ mode: 'view', id }), [])
 
@@ -224,6 +265,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
 
   function applyPlan(changes: Arrangement[], count: number) {
     if (!editor) return
+    setAddedDay(null)
     setPlanned({ before: items.map(({ id, dayIndex, position, travelMode }) => ({ id, dayIndex, position, travelMode })), count })
     editor.arrange(changes)
     setPlanning(false)
@@ -287,6 +329,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
       editor.skipMeal(day, meal, true)
       setSkipped({ day, meal })
     },
+    onAddDay: days.length < MOST_DAYS ? addDay : undefined,
     onAddTo: (day) => {
       setTarget(day)
       search.current?.focus()
@@ -322,7 +365,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
           setDrop(null)
         }}
       >
-        <div className="plan-panel">
+        <div ref={panel} className="plan-panel">
           <header className="trip-header">
             {actions && <div className="trip-actions">{actions}</div>}
             <h1>{trip.name}</h1>
@@ -360,6 +403,8 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
             </button>
           )}
 
+          {days.length >= LONG_TRIP && <DayStrip dates={days} panel={panel} />}
+
           {days.map((date, index) => (
             <DayLine
               key={date}
@@ -389,6 +434,10 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
               editing={editing}
             />
           ))}
+
+          {editing?.onAddDay && (
+            <button type="button" className="button quiet plan-button" onClick={() => addDay(days.length)}>Add a day</button>
+          )}
 
           <DayLine
             day={null}
@@ -492,6 +541,15 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
         <Toast seconds={20} onClose={() => setPlanned(null)}>
           {planned.count === 0 ? 'Your days are in a new order' : `${planned.count} ${planned.count === 1 ? 'stop' : 'stops'} placed on your days`}
           <button type="button" className="link" onClick={() => { editor?.arrange(planned.before); setPlanned(null) }}>Undo</button>
+        </Toast>
+      )}
+      {addedDay && dayLabels[addedDay.at] && (
+        <Toast key={addedDay.at} seconds={20} onClose={() => setAddedDay(null)}>
+          <span>
+            Added {dayLabels[addedDay.at]}.
+            {addedDay.kept > 0 && ` ${addedDay.kept === 1 ? '1 booking keeps its dates' : `${addedDay.kept} bookings keep their dates`}, so check ${addedDay.kept === 1 ? 'it' : 'them'}.`}
+          </span>
+          {itemsForDay(items, addedDay.at).length === 0 && <button type="button" className="link" onClick={() => undoAddDay(addedDay.at)}>Undo</button>}
         </Toast>
       )}
       {finding && editor && (

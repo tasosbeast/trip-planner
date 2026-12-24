@@ -4,7 +4,7 @@ import type { Booking, PlanItem, SkippedMeal } from '../../lib/types'
 import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import type { PlanEditor } from './editor'
-import { addItem, arrangeItems, moveItem, removeItem, updateItem } from './planOps'
+import { addItem, arrangeItems, moveItem, removeItem, shiftDates, shiftDays, updateItem, type DayChange } from './planOps'
 import { PlanScreen } from './PlanScreen'
 import { sampleTrip } from './sampleTrip'
 
@@ -13,18 +13,28 @@ export function ExampleScreen() {
   const [items, setItems] = useState<PlanItem[]>(sampleTrip.items)
   const [bookings, setBookings] = useState<Booking[]>(sampleTrip.bookings)
   const [skippedMeals, setSkippedMeals] = useState<SkippedMeal[]>([])
-  const trip = useMemo(() => ({ ...sampleTrip, items, bookings, skippedMeals }), [items, bookings, skippedMeals])
-  const editor = useMemo<PlanEditor>(() => ({
-    add: (item) => setItems((now) => addItem(now, item)),
-    update: (id, patch) => setItems((now) => updateItem(now, id, patch)),
-    remove: (id) => setItems((now) => removeItem(now, id)),
-    move: (id, day, beforeId) => setItems((now) => moveItem(now, id, day, beforeId)),
-    arrange: (places) => setItems((now) => arrangeItems(now, places)),
-    skipMeal: (dayIndex, meal, skipped) => setSkippedMeals((now) => {
-      const others = now.filter((m) => m.dayIndex !== dayIndex || m.meal !== meal)
-      return skipped ? [...others, { dayIndex, meal }] : others
-    }),
-  }), [])
+  const [dates, setDates] = useState({ startDate: sampleTrip.startDate, endDate: sampleTrip.endDate })
+  const trip = useMemo(() => ({ ...sampleTrip, ...dates, items, bookings, skippedMeals }), [dates, items, bookings, skippedMeals])
+  const editor = useMemo<PlanEditor>(() => {
+    const changeDays = (change: DayChange) => {
+      setDates((now) => shiftDates(now, change))
+      setItems((now) => shiftDays(now, change))
+      setSkippedMeals((now) => shiftDays(now, change))
+    }
+    return {
+      addDay: (at) => changeDays({ at, by: 1 }),
+      removeDay: (at) => changeDays({ at, by: -1 }),
+      add: (item) => setItems((now) => addItem(now, item)),
+      update: (id, patch) => setItems((now) => updateItem(now, id, patch)),
+      remove: (id) => setItems((now) => removeItem(now, id)),
+      move: (id, day, beforeId) => setItems((now) => moveItem(now, id, day, beforeId)),
+      arrange: (places) => setItems((now) => arrangeItems(now, places)),
+      skipMeal: (dayIndex, meal, skipped) => setSkippedMeals((now) => {
+        const others = now.filter((m) => m.dayIndex !== dayIndex || m.meal !== meal)
+        return skipped ? [...others, { dayIndex, meal }] : others
+      }),
+    }
+  }, [])
   const bookingEditor = useMemo<BookingEditor>(() => ({
     save: (booking, _isNew, { add, remove }) => {
       // Here a file's path is its address in this browser tab.

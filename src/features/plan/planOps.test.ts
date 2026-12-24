@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { PlanItem } from '../../lib/types'
-import { addItem, moveItem, newItem, suggestMode } from './planOps'
+import { addItem, moveItem, newItem, shiftDates, shiftDays, suggestMode } from './planOps'
 
 const make = (id: string, dayIndex: number | null, position: number): PlanItem => ({
   ...newItem({ title: id }), id, dayIndex, position,
@@ -42,4 +42,16 @@ it('suggests walking only when it is close', () => {
   expect(suggestMode(castle, { lat: 38.7163, lng: -9.1316 })).toBe('walk')
   expect(suggestMode(castle, { lat: 38.7876, lng: -9.3906 })).toBeNull()
   expect(suggestMode(null, castle)).toBeNull()
+})
+
+it('puts an empty day in, and takes it out again', () => {
+  const list = [{ dayIndex: 0 }, { dayIndex: 1 }, { dayIndex: 2 }, { dayIndex: null }]
+  const dates = { startDate: '2027-05-10', endDate: '2027-05-12' }
+  const more = shiftDays(list, { at: 1, by: 1 })
+  expect(more.map((x) => x.dayIndex)).toEqual([0, 2, 3, null])
+  expect(shiftDays(more, { at: 1, by: -1 })).toEqual(list)
+  expect(shiftDates(dates, { at: 1, by: 1 })).toEqual({ ...dates, endDate: '2027-05-13' })
+  // Before the first day, everything else keeps its date.
+  expect(shiftDates(dates, { at: 0, by: 1 })).toEqual({ ...dates, startDate: '2027-05-09' })
+  expect(shiftDates(shiftDates(dates, { at: 0, by: 1 }), { at: 0, by: -1 })).toEqual(dates)
 })

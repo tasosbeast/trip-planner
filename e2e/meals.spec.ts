@@ -42,7 +42,7 @@ test('lunch goes in the middle of the day, by name when the service is down', as
   await finder.getByLabel('Somewhere else').fill('Picnic')
   await finder.getByRole('button', { name: 'Add “Picnic” without a location' }).click()
   await expect(friday.locator('.stop-title')).toHaveText(['Rossio station', 'Pena Palace', 'Quinta da Regaleira', 'Picnic', 'Cabo da Roca at sunset'])
-  await friday.getByRole('button', { name: 'No dinner needed' }).click()
+  await friday.getByRole('button', { name: 'Not needed: dinner' }).click()
   await expect(friday.getByText(/No place for/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(friday.getByText('No place for dinner yet')).toBeVisible()
@@ -75,7 +75,7 @@ test('a food idea can fill a meal, and "not needed" is remembered', async ({ pag
   await page.getByRole('dialog').getByRole('button', { name: /Idea Bistro/ }).click()
   await moved
   const saved = page.waitForResponse((r) => r.url().includes('skipped_meals') && r.request().method() === 'POST' && r.ok())
-  await wednesday.getByRole('button', { name: 'No dinner needed' }).click()
+  await wednesday.getByRole('button', { name: 'Not needed: dinner' }).click()
   await saved
   await page.reload()
   await expect(wednesday.locator('.stop-title')).toHaveText(['Castle', 'Idea Bistro'])
@@ -87,7 +87,7 @@ test('a food idea can fill a meal, and "not needed" is remembered', async ({ pag
   await wednesday.getByRole('button', { name: 'Remove' }).click()
   await expect(wednesday.getByText('No place for lunch yet')).toBeVisible()
   await page.route('**/rest/v1/skipped_meals*', (route) => route.request().method() === 'POST' ? route.abort() : route.continue())
-  await wednesday.getByRole('button', { name: 'No lunch needed' }).click()
+  await wednesday.getByRole('button', { name: 'Not needed: lunch' }).click()
   await expect(page.getByText('That change was not saved')).toBeVisible()
   await expect(wednesday.getByText('No place for lunch yet')).toBeVisible()
 })

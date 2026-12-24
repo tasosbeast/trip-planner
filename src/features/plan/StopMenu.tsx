@@ -1,7 +1,16 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
-/** The less common things to do with a stop. It stays open, so a stop can move several places. */
-export function StopMenu({ title, children }: { title: string; children: ReactNode }) {
+type Props = {
+  label: string
+  /** What the button shows. */
+  sign?: ReactNode
+  /** Otherwise it stays open, so a stop can move several places. */
+  closes?: boolean
+  children: ReactNode
+}
+
+/** The less common things to do with a stop or a day. */
+export function StopMenu({ label, sign = 'More', closes = false, children }: Props) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const area = useRef<HTMLDivElement>(null)
@@ -29,10 +38,10 @@ export function StopMenu({ title, children }: { title: string; children: ReactNo
 
   return (
     <div ref={area} className="stop-menu">
-      <button ref={button} type="button" aria-label={`More for ${title}`} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-        More
+      <button ref={button} type="button" aria-label={label} title={sign === 'More' ? undefined : label} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+        {sign}
       </button>
-      {open && <div ref={list} id={id} role="group" aria-label={`More for ${title}`} className="stop-menu-list">{children}</div>}
+      {open && <div ref={list} id={id} role="group" aria-label={label} className="stop-menu-list" onClick={closes ? () => setOpen(false) : undefined}>{children}</div>}
     </div>
   )
 }

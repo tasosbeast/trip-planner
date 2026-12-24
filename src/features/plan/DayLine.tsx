@@ -1,4 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
+import { CalendarPlus } from 'lucide-react'
 import { Fragment, useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
 import { BookingIcon } from '../bookings/BookingIcon'
 import { DayBookings } from '../bookings/BookingList'
@@ -44,6 +45,8 @@ export type Editing = {
   onTravelBy: (leg: Leg, mode: TravelMode | null) => void
   onHours: (id: string) => void
   onRemove: (id: string) => void
+  /** Puts an empty day at this place. Missing when the trip is as long as it can be. */
+  onAddDay?: ((at: number) => void) | undefined
   onAddTo: (day: number | null) => void
   onMoveTo: (id: string, day: number | null) => void
   onFindMeal: (day: number, missing: MissingMeal) => void
@@ -118,6 +121,12 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
         </h2>
         {color && totalKm > 0 && <span title={legs.every((way) => way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>}
         {color && cost > 0 && <span className="cost">{formatMoney(cost, currency)}</span>}
+        {editing?.onAddDay && day !== null && (
+          <StopMenu label={`Add a day next to ${title}`} sign={<CalendarPlus size={18} aria-hidden />} closes>
+            <button type="button" onClick={() => editing.onAddDay?.(day)}>Add a day before</button>
+            <button type="button" onClick={() => editing.onAddDay?.(day + 1)}>Add a day after</button>
+          </StopMenu>
+        )}
       </div>
       {color && travel > 0 && <p className="day-travel">About {formatMinutes(travel)} of travel</p>}
       <DayBookings entries={bookings} onOpen={onOpenBooking} />
@@ -279,7 +288,7 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
             {editing && (
               <>
                 <button type="button" onClick={() => editing.onEdit(item.id)}>Edit</button>
-                <StopMenu title={item.title}>
+                <StopMenu label={`More for ${item.title}`}>
                   {hasHours(item) && <button type="button" onClick={() => editing.onHours(item.id)}>Opening hours</button>}
                   {website}
                   {previousId && (

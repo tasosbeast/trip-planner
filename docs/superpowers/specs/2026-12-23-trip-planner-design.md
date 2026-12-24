@@ -122,6 +122,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 
 ### A chosen stop
 - Arrival time and visit length change right on the stop, and are saved as you leave the field or pause. A time you cannot make is not saved, and the soonest one is offered. Pressing the time in the list goes straight to it.
+- An empty day can be added at the end, or before or after any day. Later stops move one day on, bookings keep their real dates and are pointed out, and Undo takes the day out again. Trips of five days or more have a row of days to go straight to one.
 - Edit has an address, which finds its own place on the map. Only a match on both the street and the area is taken by itself, it is shown before saving, and a stop already on the map moves only when you choose a place.
 - Directions and Edit are always there. Opening hours, website, earlier, later, another day and remove are under More.
 

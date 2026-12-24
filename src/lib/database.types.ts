@@ -338,6 +338,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"insert_day":
+{ Args: { "at_day": number,"trip": string }; Returns: undefined
+                           },
 "join_trip":
 { Args: { "token": string }; Returns: string
                            },
@@ -351,6 +354,9 @@ isOneToOne: false
 { Args: { "token": string }; Returns: {
               "end_date": string,"invited_by": string,"joined": boolean,"name": string,"start_date": string,"trip_id": string
             }[]
+                           },
+"remove_empty_day":
+{ Args: { "at_day": number,"trip": string }; Returns: undefined
                            },
 "remove_member":
 { Args: { "member": string,"trip": string }; Returns: undefined

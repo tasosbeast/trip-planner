@@ -1,4 +1,5 @@
 import { distanceKm } from '../../lib/geo'
+import { addDays } from '../../lib/dates'
 import type { Coords, PlanItem, TravelMode } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 
@@ -54,6 +55,20 @@ export function arrangeItems(items: PlanItem[], places: Arrangement[]): PlanItem
   const days = [...new Set(placed.map((i) => i.dayIndex))]
   const order = new Map(days.flatMap((day) => itemsForDay(placed, day).map((i, position) => [i.id, position] as const)))
   return placed.map((i) => ({ ...i, position: order.get(i.id) ?? i.position }))
+}
+
+/** One empty day more (by 1) or less (by -1). Mirrors insert_day and remove_empty_day in the database. */
+export type DayChange = { at: number; by: 1 | -1 }
+
+/** For anything that is kept by day. */
+export function shiftDays<T extends { dayIndex: number | null }>(list: T[], { at, by }: DayChange): T[] {
+  const first = by > 0 ? at : at + 1
+  return list.map((x) => (x.dayIndex !== null && x.dayIndex >= first ? { ...x, dayIndex: x.dayIndex + by } : x))
+}
+
+/** Before the first day the trip starts earlier, so no other date changes. */
+export function shiftDates<T extends { startDate: string; endDate: string }>(trip: T, { at, by }: DayChange): T {
+  return at === 0 ? { ...trip, startDate: addDays(trip.startDate, -by) } : { ...trip, endDate: addDays(trip.endDate, by) }
 }
 
 /** Walking when it is close; otherwise the traveller decides. */

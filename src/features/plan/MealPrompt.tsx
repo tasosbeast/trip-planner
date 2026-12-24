@@ -10,7 +10,7 @@ export function MealPrompt({ meal, dayTitle, onFind, onSkip }: Props) {
       <span className="meal-text">No place for {meal} yet</span>
       <span className="meal-actions">
         <button type="button" className="link" aria-label={`Find a place for ${meal} on ${dayTitle}`} onClick={onFind}>Find a place</button>
-        <button type="button" className="link" aria-label={`No ${meal} needed on ${dayTitle}`} onClick={onSkip}>Not needed</button>
+        <button type="button" className="link" aria-label={`Not needed: ${meal} on ${dayTitle}`} onClick={onSkip}>Not needed</button>
       </span>
     </div>
   )

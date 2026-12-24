@@ -30,7 +30,7 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 .plan-panel {
   position: absolute; z-index: 5; inset: 1rem auto 1rem 1rem; width: min(26rem, 42vw);
   overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--raised) transparent;
-  padding: 1.75rem 1.5rem 2.5rem; scroll-padding: 4.5rem 0;
+  padding: 1.75rem 1.5rem 2.5rem; scroll-padding: 5.25rem 0 4.5rem;
   background: rgb(13 21 51 / 0.86); backdrop-filter: blur(20px) saturate(1.4);
   border: 1px solid var(--edge); border-radius: 1.75rem;
 }
@@ -42,7 +42,24 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 }
 .trip-header p { margin-top: 0.5rem; color: var(--ink-soft); }
 
+.day-strip {
+  position: sticky; z-index: 6; top: -1.75rem; display: flex; gap: 0.25rem; margin: 0 -1.5rem 1.25rem; padding: 0.625rem 1.25rem;
+  overflow-x: auto; scrollbar-width: none; background: var(--panel); border-block: 1px solid var(--edge);
+}
+.day-strip button {
+  flex: none; display: grid; place-content: center; justify-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.375rem;
+  line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--day, var(--ink)); border-radius: 0.875rem; transition: background 0.2s, color 0.2s;
+}
+.day-strip small { font-size: 0.75rem; color: var(--ink-soft); }
+.day-strip button:hover { background: color-mix(in srgb, var(--day, var(--ink)) 16%, transparent); }
+.day-strip button[aria-current] { color: var(--night); background: var(--day, var(--ink)); }
+.day-strip button[aria-current] small { color: inherit; }
+.day-strip button:focus-visible { outline-offset: -2px; }
+
 .day { margin-bottom: 2.25rem; }
+.day-heading .stop-menu > button { width: 2.25rem; padding: 0; justify-content: center; color: var(--ink-soft); background: transparent; }
+.day-heading .stop-menu > button:is(:hover, [aria-expanded='true']) { color: var(--ink); background: rgb(150 172 255 / 0.12); }
+.day-heading:has(.stop-menu-list) { position: relative; z-index: 5; }
 .day-heading {
   display: flex; align-items: center; gap: 0.875rem; margin-bottom: 0.75rem;
   color: var(--ink-soft); font-size: 0.875rem; font-variant-numeric: tabular-nums;
@@ -605,6 +622,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .next-trip { margin: 13rem 0 3.5rem; }
   .plan-panel { inset: 0; width: auto; padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem calc(6.5rem + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: var(--panel); }
   .trip-header h1 { font-size: 2.375rem; }
+  .day-strip { top: -1.5rem; margin-inline: -1.25rem; }
   .trip-map { visibility: hidden; }
   [data-view='map'] .trip-map { visibility: visible; }
   [data-view='map'] .plan-panel { visibility: hidden; }
