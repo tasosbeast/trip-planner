@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react'
+import { useState, type ReactNode, type Ref } from 'react'
 import type { Coords } from '../../lib/types'
 import type { Place } from '../../services/places'
 import { usePlaceSearch } from '../../services/usePlaceSearch'
@@ -13,11 +13,12 @@ type Props = {
   near: Coords | null
   /** With its number in OpenStreetMap, where it came from the search. */
   onAdd: (item: PlanItem, osmId?: string) => void
-  onPin: () => void
+  /** What cannot be searched for. */
+  others: ReactNode
   inputRef: Ref<HTMLInputElement>
 }
 
-export function AddPlace({ days, target, onTarget, near, onAdd, onPin, inputRef }: Props) {
+export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef }: Props) {
   const [text, setText] = useState('')
   const typed = text.trim()
   const { places, isError, isFetching } = usePlaceSearch(typed, near)
@@ -50,7 +51,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, onPin, inputRef 
             {days.map((label, i) => <option key={label} value={i}>{label}</option>)}
           </select>
         </label>
-        <button type="button" className="link" onClick={onPin}>Pin on the map</button>
+        {others}
       </div>
       {typed && (
         <ul className="place-results">

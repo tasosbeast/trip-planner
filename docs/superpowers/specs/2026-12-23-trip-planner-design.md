@@ -80,6 +80,11 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - "Leave by" is for a time you set. Without one, the time is an estimate and says "about". Flights are met 2 hours before, ferries 30 minutes, trains and buses 15.
 - Until 5 in the morning, an evening with a stop after midnight is still the same day.
 
+### Getting around a trip
+
+- On a phone a bar at the bottom holds Today (on the days of the trip), Plan, Map and Budget, on every screen of the trip. Wider screens have these at the top.
+- The top of the plan is short, so the days start high: search, "Stay, ticket or pin", "Plan my days" and the opening hours to check. People, Edit trip and Delete trip are under "More".
+
 ### Phone and offline
 - The app can be installed. A new version waits until you choose to reload.
 - Trips, budgets and years you opened are kept on the device and can be read offline, also after the sign-in has run out. Nothing can be changed offline. An open form stays open.

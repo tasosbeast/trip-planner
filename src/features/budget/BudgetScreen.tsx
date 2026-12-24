@@ -13,6 +13,8 @@ import { listMembers } from '../people/api'
 import { getTrip } from '../trips/api'
 import { listBookings } from '../trips/bookingsApi'
 import { listItems } from '../trips/itemsApi'
+import { dayNow } from '../today/steps'
+import { TripBar } from '../trips/TripBar'
 import { useLiveTrip } from '../trips/useLiveTrip'
 import { deleteExpense, deletePayment, loadMoney, saveExpense, savePayment } from './api'
 import { ExpenseForm } from './ExpenseForm'
@@ -98,7 +100,7 @@ export function BudgetScreen() {
     <main className="budget">
       <header className="trips-header">
         <div>
-          <Link to={`/trips/${trip.id}`} className="button quiet">Back to the plan</Link>
+          <Link to={`/trips/${trip.id}`} className="button quiet in-bar">Back to the plan</Link>
           <h1>Budget</h1>
           <p>{trip.name}</p>
         </div>
@@ -247,6 +249,7 @@ export function BudgetScreen() {
         </Toast>
       )}
       {failed && <Toast onClose={() => setFailed(false)}>That change was not saved. Check your connection, then try again.</Toast>}
+      <TripBar current="budget" tripId={trip.id} day={dayNow(trip, new Date())?.day} />
     </main>
   )
 }

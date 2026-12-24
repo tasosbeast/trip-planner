@@ -26,6 +26,7 @@ test('create, edit, reload and delete a trip; nobody else can open it', async ({
   await expect(page.getByRole('region', { name: 'Saturday 15 May' })).toBeVisible()
   const address = page.url()
 
+  await page.getByRole('button', { name: 'More about this trip' }).click()
   await page.getByRole('button', { name: 'Edit trip' }).click()
   await expect(page.getByLabel(/Budget/)).toHaveValue('1200.50')
   await page.getByLabel('Last day').fill('2027-05-16')
@@ -39,7 +40,8 @@ test('create, edit, reload and delete a trip; nobody else can open it', async ({
   await expect(other.getByText('This trip does not exist, or you are not on it.')).toBeVisible()
   await expect(other.getByText('Λισαβόνα')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'More about this trip' }).click()
+  await page.getByRole('button', { name: 'Delete trip' }).click()
   await page.getByRole('button', { name: 'Delete trip' }).click()
   await expect(page.getByText('Where to first?')).toBeVisible()
 })

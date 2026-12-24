@@ -13,7 +13,8 @@ test('a hotel found by search appears on its days and on the map', async ({ page
     geometry: { coordinates: [-9.142, 38.716] },
   }] } }))
   await page.goto('/example')
-  await page.getByRole('button', { name: 'Add a stay' }).click()
+  await page.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
+  await page.getByRole('button', { name: 'Add a stay', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'New stay' })
   await form.getByLabel('Hotel or place').fill('avenida')
   await form.getByRole('button', { name: /Hotel Avenida/ }).click()
@@ -45,6 +46,7 @@ test('a ticket and its files are saved, opened, changed and removed', async ({ p
   await page.getByLabel('Last day').fill('2027-05-14')
   await page.getByRole('button', { name: 'Create trip' }).click()
 
+  await page.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
   await page.getByRole('button', { name: 'Add a ticket' }).click()
   const form = page.getByRole('dialog', { name: 'New ticket' })
   await form.getByLabel('Name or number').fill('A3 750')
@@ -101,6 +103,7 @@ test('a ticket and its files are saved, opened, changed and removed', async ({ p
   await expect(list(page).getByRole('button', { name: /A3 751/ })).not.toContainText('file')
 
   // Moving the trip leaves the ticket on its own date, marked.
+  await page.getByRole('button', { name: 'More about this trip' }).click()
   await page.getByRole('button', { name: 'Edit trip' }).click()
   await page.getByLabel('First day').fill('2027-05-14')
   await expect(page.getByText('Stays and tickets keep their own dates.')).toBeVisible()
@@ -113,13 +116,15 @@ test('a ticket and its files are saved, opened, changed and removed', async ({ p
   await expect(list(page).getByText('Hotels, flights and other tickets')).toBeVisible()
 
   // Deleting a trip takes its files with it.
+  await page.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
   await page.getByRole('button', { name: 'Add a ticket' }).click()
   await form.getByLabel('Name or number').fill('Ferry')
   await form.getByLabel('Add files').setInputFiles([pdf('ferry.pdf')])
   await form.getByRole('button', { name: 'Save ticket' }).click()
   await expect(list(page).getByText('1 file')).toBeVisible()
   const removed = page.waitForResponse((r) => r.url().endsWith('/object/trip-files') && r.request().method() === 'DELETE')
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'More about this trip' }).click()
+  await page.getByRole('button', { name: 'Delete trip' }).click()
   await page.getByRole('button', { name: 'Delete trip' }).click()
   expect(await (await removed).json()).toHaveLength(1)
   await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible()
@@ -136,6 +141,7 @@ test('a PDF ticket fills in the form, one flight at a time', async ({ page, brow
   await printer.close()
 
   await page.goto('/example')
+  await page.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
   await page.getByRole('button', { name: 'Add a ticket' }).click()
   const form = page.getByRole('dialog', { name: 'New ticket' })
   await form.getByLabel('Add files').setInputFiles([{ name: 'scan.pdf', mimeType: 'application/pdf', buffer: scan }])

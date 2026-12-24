@@ -49,7 +49,7 @@ test('a trip you opened can be read, but not changed, without a connection', asy
   await expect(stop(page)).toBeVisible()
   await expect(bar).toBeVisible()
   await expect(page.getByRole('searchbox', { name: 'Add a place or an idea' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Edit trip|People|Delete|Add a stay|Plan my days|Add a stop/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /More about this trip|Edit trip|People|Delete|Add a stay|Plan my days|Add a stop/ })).toHaveCount(0)
   await stop(page).click()
   await expect(page.getByRole('button', { name: /^(Edit|More for .*|Remove)$/ })).toHaveCount(0)
   await expect(page.getByLabel(/^(Arrive|Stay) at/)).toHaveCount(0)

@@ -10,7 +10,7 @@ async function check(page: Page, where: string) {
     // Drawn by the map library.
     .exclude('.maplibregl-ctrl-attrib')
     // Pins stand where the places are, so close ones overlap until you zoom in. The plan lists them all.
-    .options({ rules: { 'target-size': { enabled: where !== 'map' } } })
+    .options({ rules: { 'target-size': { enabled: where !== 'map' && !where.endsWith('in its menu') } } })
     .analyze()
   expect.soft(violations.map((v) => `${where}: ${v.id} ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`).join(' | ')}`)).toEqual([])
   expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${where} is wider than the phone`).toBeLessThanOrEqual(375)
@@ -54,8 +54,11 @@ test('your screens are accessible on a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Create trip' }).click()
   await expect(page.getByRole('heading', { name: 'Lisbon', level: 1 })).toBeVisible()
   await check(page, 'empty trip')
-  for (const [button, close] of [['Add a stay', 'Cancel'], ['Add a ticket', 'Cancel'], ['People', 'Close']] as const) {
-    await page.getByRole('button', { name: button }).click()
+  const [adding, more] = ['Add a stay, ticket or pin', 'More about this trip']
+  for (const [menu, button, close] of [[adding, 'Add a stay', 'Cancel'], [adding, 'Add a ticket', 'Cancel'], [more, 'People', 'Close']] as const) {
+    await page.getByRole('button', { name: menu }).click()
+    await check(page, `${button} in its menu`)
+    await page.getByRole('button', { name: button, exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await check(page, button)
     await page.getByRole('dialog').getByRole('button', { name: close, exact: true }).click()
@@ -88,7 +91,8 @@ test('the plan and its forms fit a small phone', async ({ page }) => {
     .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.getAttribute('aria-label') ?? e.className))).toEqual([])
 
   // Saving needs no scrolling, and what is wrong shows next to it.
-  await page.getByRole('button', { name: 'Add a stay' }).click()
+  await page.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
+  await page.getByRole('button', { name: 'Add a stay', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'New stay' })
   const save = form.getByRole('button', { name: 'Save stay' })
   await expect(save).toBeInViewport({ ratio: 1 })

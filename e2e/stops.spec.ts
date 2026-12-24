@@ -88,6 +88,7 @@ test('when search is down, a stop can still be typed or pinned', async ({ page }
   await page.getByRole('button', { name: /without a location/ }).click()
   await expect(titles(page, 'Ideas').last()).toHaveText('Secret beach')
 
+  await page.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
   await page.getByRole('button', { name: 'Pin on the map' }).click()
   await expect(page.getByText('Click the map where it is')).toBeVisible()
   await page.locator('.maplibregl-canvas').click({ position: { x: 900, y: 200 } })
@@ -129,6 +130,7 @@ test('stops are saved, kept when a trip is shortened, and taken back when saving
   await expect(page.getByText('That change was not saved')).toBeVisible()
   await expect(page.locator('.stop-title', { hasText: 'Never saved' })).toHaveCount(0)
 
+  await page.getByRole('button', { name: 'More about this trip' }).click()
   await page.getByRole('button', { name: 'Edit trip' }).click()
   await page.getByLabel('Last day').fill('2027-05-12')
   await expect(page.getByText('2 stops are on days you are removing')).toBeVisible()

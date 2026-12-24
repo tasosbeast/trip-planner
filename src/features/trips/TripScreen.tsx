@@ -15,6 +15,8 @@ import { deleteTrip, getTrip, updateTrip } from './api'
 import { bookingEditor, listBookings } from './bookingsApi'
 import { listItems } from './itemsApi'
 import { useSkippedMeals } from './mealsApi'
+import { StopMenu } from '../plan/StopMenu'
+import { TripBar } from './TripBar'
 import { TripForm } from './TripForm'
 import { useLiveTrip } from './useLiveTrip'
 import { useTripEditor } from './useTripEditor'
@@ -69,20 +71,24 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
     )
   }
 
+  const day = dayNow(trip, new Date())?.day
   if (view === 'today') {
     return (
-      <TodayScreen
-        trip={trip}
-        readOnly={!online}
-        bookingEditor={bookingChanges}
-        actions={
-          <>
-            <Link to="/" className="button quiet">Your trips</Link>
-            <Link to={`/trips/${tripId}`} state={{ day: dayNow(trip, new Date())?.day } satisfies PlanStart} className="button quiet">Plan and map</Link>
-            <Link to={`/trips/${tripId}/budget`} className="button quiet">Budget</Link>
-          </>
-        }
-      />
+      <>
+        <TodayScreen
+          trip={trip}
+          readOnly={!online}
+          bookingEditor={bookingChanges}
+          actions={
+            <>
+              <Link to="/" className="button quiet">Your trips</Link>
+              <Link to={`/trips/${tripId}`} state={{ day } satisfies PlanStart} className="button quiet in-bar">Plan and map</Link>
+              <Link to={`/trips/${tripId}/budget`} className="button quiet in-bar">Budget</Link>
+            </>
+          }
+        />
+        <TripBar current="today" tripId={tripId} day={day} />
+      </>
     )
   }
 
@@ -103,18 +109,21 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
       <PlanScreen
         trip={trip}
         start={start ?? undefined}
+        bar={{ tripId, day }}
         editor={editor}
         readOnly={!online}
         bookingEditor={bookingChanges}
         actions={
           <>
             <Link to="/" className="button quiet">Your trips</Link>
-            {dayNow(trip, new Date()) && <Link to={`/trips/${tripId}/today`} className="button quiet">Today</Link>}
-            {online && <button type="button" className="button quiet" onClick={() => setOpen('edit')}>Edit trip</button>}
-            <Link to={`/trips/${tripId}/budget`} className="button quiet">Budget</Link>
-            {online && <button type="button" className="button quiet" onClick={() => setOpen('people')}>People</button>}
-            {online && trip.ownerId === user.id && (
-              <button type="button" className="button quiet" onClick={() => setOpen('delete')}>Delete</button>
+            {day !== undefined && <Link to={`/trips/${tripId}/today`} className="button quiet in-bar">Today</Link>}
+            <Link to={`/trips/${tripId}/budget`} className="button quiet in-bar">Budget</Link>
+            {online && (
+              <StopMenu label="More about this trip" closes>
+                <button type="button" onClick={() => setOpen('people')}>People</button>
+                <button type="button" onClick={() => setOpen('edit')}>Edit trip</button>
+                {trip.ownerId === user.id && <button type="button" className="is-remove" onClick={() => setOpen('delete')}>Delete trip</button>}
+              </StopMenu>
             )}
           </>
         }

@@ -3,7 +3,9 @@ import {
   type CollisionDetection, type Over,
 } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { createPortal } from 'react-dom'
+import { TripBar } from '../trips/TripBar'
 import { BookingDialogs, type OpenBooking } from '../bookings/BookingDialogs'
 import { BookingList } from '../bookings/BookingList'
 import { bookingsOnDay, newBooking } from '../bookings/bookingOps'
@@ -30,6 +32,7 @@ import { goToDay } from './goToDay'
 import { newItem, suggestMode, type Arrangement } from './planOps'
 import { RouteChooser } from './RouteChooser'
 import { earliestTimes, offeredTime, tooSoon, type Earliest } from './timing'
+import { StopMenu } from './StopMenu'
 import { TripMap } from './TripMap'
 import { useLegs, type Leg } from './useLegs'
 
@@ -38,17 +41,14 @@ const LONG_TRIP = 5
 /** As the database allows. */
 const MOST_DAYS = 366
 
-const VIEWS = [
-  { id: 'plan', label: 'Plan' },
-  { id: 'map', label: 'Map' },
-] as const
-
 /** Where to open the plan. */
-export type PlanStart = { day?: number | undefined; /** Look for a place for it at once. */ meal?: MissingMeal }
+export type PlanStart = { day?: number | undefined; /** Look for a place for it at once. */ meal?: MissingMeal; view?: 'plan' | 'map' }
 
 type Props = {
   trip: Trip
   start?: PlanStart | undefined
+  /** For the other screens of a saved trip, with the day it is now. */
+  bar?: { tripId: string; day: number | undefined }
   actions?: ReactNode
   editor?: PlanEditor
   bookingEditor?: BookingEditor
@@ -80,10 +80,10 @@ function middle(places: { coords: Coords | null }[]): Coords | null {
   return { lat: mean(points.map((p) => p.lat)), lng: mean(points.map((p) => p.lng)) }
 }
 
-export function PlanScreen({ trip, start, actions, editor, bookingEditor, readOnly = false }: Props) {
+export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, readOnly = false }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [focusedDay, setFocusedDay] = useState<number | null>(null)
-  const [view, setView] = useState<'plan' | 'map'>('plan')
+  const [focusedDay, setFocusedDay] = useState<number | null>(start?.view === 'map' ? start.day ?? null : null)
+  const [view, setView] = useState<'plan' | 'map'>(start?.view ?? 'plan')
   const [target, setTarget] = useState<number | null>(null)
   const [placing, setPlacing] = useState(false)
   const [form, setForm] = useState<{ item: PlanItem; isNew: boolean } | null>(null)
@@ -391,25 +391,25 @@ export function PlanScreen({ trip, start, actions, editor, bookingEditor, readOn
               onTarget={setTarget}
               near={near}
               onAdd={add}
-              onPin={() => { setPlacing(true); setJourney(false); setView('map') }}
+              others={
+                <StopMenu label="Add a stay, ticket or pin" sign={<>Stay, ticket or pin <ChevronDown size={16} aria-hidden /></>} closes>
+                  {bookingEditor && (['stay', 'flight'] as const).map((kind) => (
+                    <button key={kind} type="button" onClick={() => setBooking({ mode: 'edit', booking: newBooking(kind, trip.startDate, trip.endDate), isNew: true })}>
+                      {kind === 'stay' ? 'Add a stay' : 'Add a ticket'}
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => { setPlacing(true); setJourney(false); setView('map') }}>Pin on the map</button>
+                </StopMenu>
+              }
               inputRef={search}
             />
           )}
 
-          {bookingEditor && !readOnly && (
-            <div className="booking-add">
-              <button type="button" className="button quiet" onClick={() => setBooking({ mode: 'edit', booking: newBooking('stay', trip.startDate, trip.endDate), isNew: true })}>Add a stay</button>
-              <button type="button" className="button quiet" onClick={() => setBooking({ mode: 'edit', booking: newBooking('flight', trip.startDate, trip.endDate), isNew: true })}>Add a ticket</button>
+          {editing && (items.length > 0 || checks.length > 0) && (
+            <div className="plan-tools">
+              {items.length > 0 && <button type="button" className="button quiet" onClick={() => setPlanning(true)}>Plan my days</button>}
+              {checks.length > 0 && <button type="button" className="button quiet" onClick={() => setCheckingHours(true)}>Opening hours: {checks.length} to check</button>}
             </div>
-          )}
-
-          {editing && items.length > 0 && (
-            <button type="button" className="button quiet plan-button" onClick={() => setPlanning(true)}>Plan my days</button>
-          )}
-          {editing && checks.length > 0 && (
-            <button type="button" className="button quiet plan-button hours-button" onClick={() => setCheckingHours(true)}>
-              Opening hours: {checks.length} to check
-            </button>
           )}
 
           {days.length >= LONG_TRIP && <DayStrip dates={days} panel={panel} />}
@@ -485,13 +485,7 @@ export function PlanScreen({ trip, start, actions, editor, bookingEditor, readOn
         </div>
       )}
 
-      <div className="view-switch" role="group" aria-label="View">
-        {VIEWS.map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <TripBar current={view} tripId={bar?.tripId} day={bar?.day} onView={setView} />
 
       {form && editor && (
         <Dialog label={form.isNew ? 'New stop' : 'Edit stop'} onClose={() => setForm(null)}>

@@ -27,6 +27,7 @@ const addExpense = async (page: Page, what: string, amount: string) => {
 test('two people share costs, see the same balance live, and settle up', async ({ page: anna, browser }) => {
   const ben = await (await browser.newContext()).newPage()
   await newTrip(anna, '500')
+  await anna.getByRole('button', { name: 'More about this trip' }).click()
   await anna.getByRole('button', { name: 'People', exact: true }).click()
   await anna.getByRole('button', { name: 'Create invite link' }).click()
   await ben.goto(await anna.getByLabel('Invite link').inputValue())

@@ -9,7 +9,7 @@ type Props = {
   children: ReactNode
 }
 
-/** The less common things to do with a stop or a day. */
+/** The less common things to do with a stop, a day or the trip. */
 export function StopMenu({ label, sign = 'More', closes = false, children }: Props) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -38,10 +38,10 @@ export function StopMenu({ label, sign = 'More', closes = false, children }: Pro
 
   return (
     <div ref={area} className="stop-menu">
-      <button ref={button} type="button" aria-label={label} title={sign === 'More' ? undefined : label} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+      <button ref={button} type="button" aria-label={label} title={typeof sign === 'string' ? undefined : label} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
         {sign}
       </button>
-      {open && <div ref={list} id={id} role="group" aria-label={label} className="stop-menu-list" onClick={closes ? () => setOpen(false) : undefined}>{children}</div>}
+      {open && <div ref={list} id={id} role="group" aria-label={label} className="stop-menu-list" onClick={closes ? () => { button.current?.focus(); setOpen(false) } : undefined}>{children}</div>}
     </div>
   )
 }
