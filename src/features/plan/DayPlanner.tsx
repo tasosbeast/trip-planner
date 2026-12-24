@@ -42,7 +42,7 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
     <div className="fields plan-days">
       <div>
         <h2>Plan my days</h2>
-        <p className="form-note">Puts your ideas on days, close ones together, with time for travel and meals. Times are estimates.</p>
+        <p className="form-note">Puts your ideas on days, close ones together and each day near the last, with time for travel and meals. Times are estimates.</p>
       </div>
       {trip.endDate < today() && (
         <p className="form-note is-warning">
@@ -73,6 +73,9 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
       {plan.changes.length > 0 && plan.days.map((day) => (
         <section key={day.dayIndex} className="plan-day" style={{ '--day': dayColor(day.dayIndex) } as CSSProperties} aria-label={dayLabels[day.dayIndex]}>
           <h3>{dayLabels[day.dayIndex]}</h3>
+          {day.farFromLast !== null && (
+            <p className="form-note">Starts about {Math.round(day.farFromLast / 10) * 10} km from where the day before ends. Allow time to get there.</p>
+          )}
           {day.travel > 0 && <p className="form-note">About {formatMinutes(day.travel)} of travel</p>}
           {day.tooFull && (
             <p className="form-note is-warning">

@@ -3,6 +3,7 @@ import { distanceKm } from '../../lib/geo'
 import { firstFit, openings } from '../../lib/hours'
 import { travelMinutes } from '../../lib/travelTime'
 import type { Booking, Coords, PlanItem, SkippedMeal } from '../../lib/types'
+import { orderDays } from './dayOrder'
 import { itemsForDay } from './groupItems'
 import { awayTimes, clock, DAY_STARTS, MEALS, visitLength } from './meals'
 import { suggestMode, type Arrangement } from './planOps'
@@ -25,6 +26,12 @@ const NEW_DAY = 30
 const NO_STAY = 60
 /** Minutes per km on top of travel time, whose rounding would otherwise hide a detour. */
 const DISTANCE = 1
+/** More than any gain, so an order of days that does not work never wins. */
+const BROKEN = 1e6
+/** How many empty days, besides those in use, a day out may move to. */
+const SPARE_DAYS = 14
+/** A day that starts further than this from where the last one ended, in km, says so. */
+const FAR = 50
 
 export type PlanInput = {
   items: PlanItem[]
@@ -40,7 +47,15 @@ export type PlanInput = {
 
 export type PlannedStop = { id: string; title: string; /** Minutes after midnight, estimated. */ start: number; isNew: boolean }
 export type Proposal = {
-  days: { dayIndex: number; stops: PlannedStop[]; travel: number; /** Runs past midnight. */ tooFull: boolean }[]
+  days: {
+    dayIndex: number
+    stops: PlannedStop[]
+    travel: number
+    /** Runs past midnight. */
+    tooFull: boolean
+    /** Km from where the day before ended, when that is a journey of its own. */
+    farFromLast: number | null
+  }[]
   left: { id: string; title: string; reason: string }[]
   /** Every stop of each day that changes, in its new order. */
   changes: Arrangement[]
@@ -55,12 +70,15 @@ type Day = {
   last: number
   morning: Coords | null
   evening: Coords | null
+  /** Where a ticket brings you before the stops of this day, and where one leaves from after them. */
+  tickets: { before: Ticket[]; after: Ticket[] }
   opening: number
   lunchSkipped: boolean
   stops: PlanItem[]
   /** Problems the day already had, which must not grow. */
   allowed: Problems
 }
+type Ticket = { from: Coords | null; to: Coords | null }
 type Problems = { late: number; over: number; clashes: number }
 type Run = Problems & { cost: number; travel: number; starts: number[] }
 
@@ -68,6 +86,8 @@ const legMinutes = (from: Coords, to: Coords) => {
   const km = distanceKm(from, to)
   return travelMinutes(km, km <= 1.5 ? 'walk' : km <= 25 ? 'bus' : 'car')
 }
+
+const legCost = (from: Coords, to: Coords) => legMinutes(from, to) + distanceKm(from, to) * DISTANCE
 
 /** Walks through a day in order and adds up travel, waiting and anything that does not work. */
 function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
@@ -143,9 +163,52 @@ function freeTime(date: string, { startDate, endDate, bookings, pace }: PlanInpu
   return { from, last, to: Math.min(last, DAY_ENDS[pace]) }
 }
 
+/** The journeys of one day, before or after its stops. Rental cars go where you go, so they say nothing. */
+function ticketsOn(date: string, freeFrom: number, bookings: Booking[]): Day['tickets'] {
+  const tickets: Day['tickets'] = { before: [], after: [] }
+  const time = (b: Booking) => (b.startDate === date ? b.startTime : b.endTime) ?? ''
+  const today = bookings.filter((b) => b.kind !== 'stay' && b.kind !== 'car' && (b.startDate === date || b.endDate === date))
+  for (const b of today.toSorted((x, y) => time(x).localeCompare(time(y)))) {
+    const lands = b.endDate === date
+    const from = b.startDate === date ? b.fromCoords : null
+    const isBefore = lands && (!b.endTime || clock(b.endTime) <= freeFrom)
+    tickets[isBefore ? 'before' : 'after'].push({ from, to: lands ? b.toCoords : null })
+  }
+  return tickets
+}
+
+/** Follows the trip from day to day, and gives each day the place it starts from when no hotel says so. */
+function follow(days: Day[], stopsOf: (day: Day) => PlanItem[], start: Coords | null, onLeg: (from: Coords, to: Coords, day: Day, isFirstStop: boolean) => void) {
+  let here = start
+  const go = (to: Coords | null, day: Day, isFirstStop = false) => {
+    if (here && to) onLeg(here, to, day, isFirstStop)
+    here = to ?? here
+  }
+  for (const day of days) {
+    if (day.morning) here = day.morning
+    for (const ticket of day.tickets.before) {
+      go(ticket.from, day)
+      here = ticket.to ?? here
+    }
+    const stops = stopsOf(day)
+    const first = stops.find((s) => s.coords)?.coords
+    // The way from and to a known hotel is already part of the day itself.
+    if (first) {
+      if (!day.morning || day.tickets.before.length > 0) go(first, day, true)
+      here = stops.findLast((s) => s.coords)?.coords ?? here
+      if (day.evening && day.tickets.after.length === 0) here = day.evening
+    }
+    for (const ticket of day.tickets.after) {
+      go(ticket.from, day)
+      here = ticket.to ?? here
+    }
+    go(day.evening, day)
+  }
+}
+
 /**
  * Spreads places over the days of a trip: close ones together, in an order that avoids doubling back,
- * within the time there is. The same input always gives the same plan.
+ * with each day starting near where the last one ended, within the time there is. The same input always gives the same plan.
  */
 export function planDays(input: PlanInput): Proposal {
   const { items, bookings, skippedMeals, startDate, endDate, today, rearrange } = input
@@ -167,8 +230,9 @@ export function planDays(input: PlanInput): Proposal {
     const stay = (sleeps: (b: Booking) => boolean) => bookings.find((b) => b.kind === 'stay' && b.coords && sleeps(b))?.coords ?? null
     const morning = stay((b) => b.startDate < date && b.endDate >= date)
     const evening = stay((b) => b.startDate <= date && b.endDate > date)
+    const free = freeTime(date, input)
     return [{
-      index, date, ...freeTime(date, input), morning, evening,
+      index, date, ...free, morning, evening, tickets: ticketsOn(date, free.from, bookings),
       opening: NEW_DAY + (hasStays ? (morning ? 0 : NO_STAY) + (evening ? 0 : NO_STAY) : 0),
       lunchSkipped: skippedMeals.some((m) => m.dayIndex === index && m.meal === 'lunch'),
       stops: itemsForDay(items, index),
@@ -278,9 +342,81 @@ export function planDays(input: PlanInput): Proposal {
     }
   }
 
+  /** Where you are when the days to plan begin, during a trip. */
+  const start = items
+    .filter((i) => i.coords && i.dayIndex !== null && i.dayIndex < (days[0]?.index ?? 0))
+    .sort((a, b) => a.dayIndex! - b.dayIndex! || a.position - b.position).at(-1)?.coords ?? null
+
+  /** Swaps the contents of whole days, so the trip is one route and not a jump back and forth. */
+  function connect() {
+    const isUsed = (day: Day) => day.stops.some((s) => movable.has(s.id))
+    // Without anything tied to a date, one empty day is as good as another.
+    const isTied = days.some((d) => d.morning || d.evening || d.tickets.before.length + d.tickets.after.length > 0 || d.stops.some((s) => !movable.has(s.id)))
+    const spare = new Set(days.filter((d) => isTied && !isUsed(d) && d.to > d.from && d.allowed.over === 0).slice(0, SPARE_DAYS))
+    const slots = days.filter((d) => isUsed(d) || spare.has(d))
+    const matters = days.filter((d) => slots.includes(d) || d.stops.length > 0 || d.morning || d.evening || d.tickets.before.length + d.tickets.after.length > 0)
+    const slotOf = new Map(slots.map((d, i) => [d, i]))
+    const fixed = slots.map((d) => d.stops.filter((s) => !movable.has(s.id)))
+    const first = slots.map((d) => d.stops.filter((s) => movable.has(s.id)))
+
+    type Filled = { stops: PlanItem[]; cost: number }
+    const known = slots.map((day, i) => new Map<PlanItem[], Filled>([[first[i]!, { stops: day.stops, cost: costOf(day) }]]))
+    /** The best way to fit a day out into a day, around what is fixed there. */
+    function fill(slot: number, block: PlanItem[]): Filled {
+      const before = known[slot]!.get(block)
+      if (before) return before
+      const [day, stay] = [slots[slot]!, fixed[slot]!]
+      let best: Filled = { stops: stay, cost: Infinity }
+      for (let at = 0; at <= (block.length ? stay.length : 0); at++) {
+        const stops = stay.toSpliced(at, 0, ...block)
+        const r = run(day, stops, movable)
+        const fits = works(r, day) && (block.length === 0 || (day.to > day.from && day.allowed.over === 0))
+        const cost = r.cost + (fits ? 0 : BROKEN)
+        if (cost < best.cost) best = { stops, cost }
+      }
+      known[slot]!.set(block, best)
+      return best
+    }
+    const turned = new Map<PlanItem[], PlanItem[]>()
+    const turn = (block: PlanItem[]) => {
+      if (block.length < 2) return block
+      const back = turned.get(block) ?? block.toReversed()
+      turned.set(block, back).set(back, block)
+      return back
+    }
+
+    // The same few legs are asked for many thousands of times.
+    const legs = new Map<Coords, Map<Coords, number>>()
+    const leg = (from: Coords, to: Coords) => {
+      const row = legs.get(from) ?? new Map<Coords, number>()
+      const cost = row.get(to) ?? legCost(from, to)
+      legs.set(from, row.set(to, cost))
+      return cost
+    }
+
+    const order = orderDays({
+      first, turn,
+      isEmpty: (block) => block.length === 0,
+      gap: (a, b) => leg(a.at(-1)!.coords!, b[0]!.coords!),
+      cost: (blocks) => {
+        let total = 0
+        blocks.forEach((block, i) => { total += fill(i, block).cost })
+        const stopsOf = (day: Day) => {
+          const slot = slotOf.get(day)
+          return slot === undefined ? day.stops : fill(slot, blocks[slot]!).stops
+        }
+        follow(matters, stopsOf, start, (from, to) => { total += leg(from, to) })
+        return total
+      },
+    })
+    const next = order.map((block, i) => fill(i, block).stops)
+    slots.forEach((day, i) => { day.stops = next[i]! })
+  }
+
   let rest = placeAll(pool)
   improve()
   if (rest.length > 0) rest = placeAll(rest)
+  connect()
 
   for (const item of rest) {
     const home = days.find((d) => d.index === item.dayIndex)
@@ -299,6 +435,11 @@ export function planDays(input: PlanInput): Proposal {
     left.push({ id: item.id, title: item.title, reason })
   }
 
+  const far = new Map<number, number>()
+  follow(days, (d) => d.stops, start, (from, to, day, isFirstStop) => {
+    const km = distanceKm(from, to)
+    if (isFirstStop && km >= FAR) far.set(day.index, km)
+  })
   const changed = days.filter((d) => {
     const was = original.get(d.index) ?? []
     return was.length !== d.stops.length || was.some((s, i) => s !== d.stops[i])
@@ -306,7 +447,7 @@ export function planDays(input: PlanInput): Proposal {
   return {
     days: days.filter((d) => d.stops.length > 0).map((d) => {
       const { starts, travel } = run(d, d.stops, movable)
-      return { dayIndex: d.index, travel, tooFull: Math.max(...starts) >= clock('24:00'), stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index })) }
+      return { dayIndex: d.index, travel, farFromLast: far.get(d.index) ?? null, tooFull: Math.max(...starts) >= clock('24:00'), stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index })) }
     }),
     left,
     changes: changed.flatMap((d) => d.stops.map((stop, position) => ({

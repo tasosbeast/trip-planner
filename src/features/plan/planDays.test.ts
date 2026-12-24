@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { distanceKm } from '../../lib/geo'
 import type { Coords, PlanItem } from '../../lib/types'
 import { newBooking } from '../bookings/bookingOps'
 import { planDays, type PlanInput } from './planDays'
@@ -145,4 +146,70 @@ it('loses and repeats nothing on a long trip, and stays quick', () => {
   const ids = [...p.days.flatMap((d) => d.stops.map((s) => s.id)), ...p.left.map((l) => l.id)]
   expect(ids.toSorted()).toEqual(items.map((i) => i.id).toSorted())
   expect(plan(items, { endDate: '2027-05-25' })).toEqual(p)
+})
+
+const EAST_AFRICA: Record<string, [lat: number, lng: number]> = {
+  jozani: [-6.26, 39.41], stoneTown: [-6.16, 39.19], jambiani: [-6.33, 39.55], paje: [-6.27, 39.54], kizimkazi: [-6.45, 39.47],
+  nairobiPark: [-1.39, 36.87], sheldrick: [-1.38, 36.77], giraffes: [-1.38, 36.75], mara: [-1.49, 35.11], masaiVillage: [-1.6, 35.42],
+  balloon: [-1.09, 35.88], nakuru: [-0.39, 36.09], naivasha: [-0.76, 36.36], arusha: [-3.37, 36.75], diani: [-4.31, 39.58],
+  ngorongoro: [-2.65, 35.55], watamu: [-3.36, 40.02], amboseli: [-2.64, 37.24], kilimanjaro: [-3.24, 37.39], dar: [-6.82, 39.28],
+  mnemba: [-5.82, 39.38], nungwi: [-5.73, 39.29], kendwa: [-5.75, 39.29], tarangire: [-4.12, 36.09], manyara: [-3.62, 35.81],
+  serengeti: [-2.37, 34.7], mafia: [-7.82, 39.81],
+}
+const place = (id: string): Coords => ({ lat: EAST_AFRICA[id]![0], lng: EAST_AFRICA[id]![1] })
+/** Km travelled between the end of each day and the start of the next. */
+const between = (p: ReturnType<typeof plan>, where: (id: string) => Coords) =>
+  p.days.slice(1).reduce((sum, d, i) => sum + distanceKm(where(p.days[i]!.stops.at(-1)!.id), where(d.stops[0]!.id)), 0)
+
+it('makes one route of a long trip, without going back and forth', () => {
+  const items = Object.keys(EAST_AFRICA).map((id) => make(id, place(id)))
+  const p = plan(items, { startDate: '2029-01-07', endDate: '2029-01-28' })
+  expect(p.left).toEqual([])
+  expect(p.days.flatMap((d) => d.stops)).toHaveLength(items.length)
+  expect(between(p, place)).toBeLessThan(2300)
+  // The islands are one part of the trip, not visited twice.
+  const islands = ['jozani', 'stoneTown', 'jambiani', 'paje', 'kizimkazi', 'mnemba', 'nungwi', 'kendwa']
+  const on = p.days.flatMap((d, i) => (d.stops.some((s) => islands.includes(s.id)) ? [i] : []))
+  expect(on.at(-1)! - on[0]!).toBe(on.length - 1)
+  // The same places already on days are put in order too.
+  const again = plan(items.map((item, i) => ({ ...item, dayIndex: (i * 5) % 22, position: i })), { startDate: '2029-01-07', endDate: '2029-01-28', rearrange: true })
+  expect(between(again, place)).toBeLessThan(2300)
+})
+
+it('starts where you land and ends where you leave', () => {
+  const ticket = (date: string, extra: object) => ({ ...newBooking('flight', date, date), ...extra })
+  const bookings = [
+    ticket('2027-05-12', { endTime: '08:00', toCoords: at(300) }), ticket('2027-05-15', { startTime: '20:00', fromCoords: at(0) }),
+  ]
+  const items = [0, 100, 200, 300].map((km) => make(`km${km}`, at(km), { visitMinutes: 240 }))
+  expect(layout(plan(items, { endDate: '2027-05-15', bookings }))).toEqual(['km300', 'km200', 'km100', 'km0'])
+  const back = [{ ...bookings[0]!, toCoords: at(0) }, { ...bookings[1]!, fromCoords: at(300) }]
+  expect(layout(plan(items, { endDate: '2027-05-15', bookings: back }))).toEqual(['km0', 'km100', 'km200', 'km300'])
+})
+
+it('fits the route around days that are fixed and hotels', () => {
+  const booked = make('tour', at(400), { dayIndex: 0, position: 0, time: '11:00', visitMinutes: 400 })
+  const items = [0, 100, 200, 300].map((km) => make(`km${km}`, at(km), { visitMinutes: 240 }))
+  expect(layout(plan([booked, ...items], { endDate: '2027-05-16' }))).toEqual(['tour', 'km300', 'km200', 'km100', 'km0'])
+  const hotel = (from: string, to: string, km: number) => ({ ...newBooking('stay', from, to), coords: at(km) })
+  const bookings = [hotel('2027-05-12', '2027-05-14', 200), hotel('2027-05-14', '2027-05-16', 0)]
+  const days = plan([make('a', at(1)), make('b', at(201)), make('c', at(-1), { visitMinutes: 400 }), make('d', at(199), { visitMinutes: 400 })], { endDate: '2027-05-16', bookings }).days
+  for (const { dayIndex, stops } of days) for (const { id } of stops) expect(['b', 'd'].includes(id) ? dayIndex <= 2 : dayIndex >= 2).toBe(true)
+})
+
+it('says when a day starts far from where the last one ended', () => {
+  const p = plan([make('a', at(0), { visitMinutes: 300 }), make('b', at(250), { visitMinutes: 300 })])
+  expect(p.days.map((d) => d.farFromLast && Math.round(d.farFromLast))).toEqual([null, expect.closeTo(250, -1)])
+  expect(plan([make('a', at(0), { visitMinutes: 400 }), make('b', at(5), { visitMinutes: 400 })]).days.map((d) => d.farFromLast)).toEqual([null, null])
+})
+
+it('stays quick on a very long trip', () => {
+  let seed = 11
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const items = Array.from({ length: 60 }, (_, i) => make(`p${i}`, at(random() * 1500, random() * 1500)))
+  const started = performance.now()
+  const p = plan(items, { endDate: '2027-08-20' })
+  // Far more than any real trip. It must not freeze the screen for long, even on a busy computer.
+  expect(performance.now() - started).toBeLessThan(5000)
+  expect(p.days.length).toBeGreaterThan(30)
 })

@@ -48,6 +48,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 
 ### Plan my days
 - Works from the places in Ideas and the trip's length. It groups nearby places into the same day, orders each day to avoid doubling back, and fills it up to a realistic length.
+- The days themselves form one route: each starts near where the last one ended, going by hotels, tickets and stops with a fixed day. A day that still starts 50 km or more away says so.
 - Each place has a visit duration, with a default by type that you can change. Travel time is estimated from distance and transport mode, and the mode is suggested (walk when close).
 - Places with a set day or time stay where they are. Meals keep a gap at lunch and dinner time.
 - Long trips get a few good days out rather than one stop on each, first on the days with a hotel nearby. Days gone by are skipped only while the trip is under way; dates in the past are pointed out.
