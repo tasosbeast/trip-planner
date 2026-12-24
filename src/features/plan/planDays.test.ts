@@ -213,3 +213,29 @@ it('stays quick on a very long trip', () => {
   expect(performance.now() - started).toBeLessThan(5000)
   expect(p.days.length).toBeGreaterThan(30)
 })
+
+it('keeps days close to the hotel of that night, and says which are far', () => {
+  const hotel = (from: string, to: string, lat: number, lng: number) => ({ ...newBooking('stay', from, to), coords: { lat, lng } })
+  const bookings = [hotel('2029-01-06', '2029-01-15', -1.29, 36.79), hotel('2029-01-15', '2029-01-21', -2.23, 34.92), hotel('2029-01-21', '2029-01-28', -6.16, 39.19)]
+  // Already on days, and not on good ones.
+  const items = Object.keys(EAST_AFRICA).map((id, i) => make(id, place(id), { dayIndex: (i * 5) % 22, position: i }))
+  for (const pace of ['relaxed', 'normal', 'full'] as const) {
+    const p = plan(items, { startDate: '2029-01-06', endDate: '2029-01-28', bookings, rearrange: true, pace })
+    const dayOf = (id: string) => p.days.find((d) => d.stops.some((s) => s.id === id))!
+    expect(p.days.flatMap((d) => d.stops)).toHaveLength(items.length)
+    expect(p.days.some((d) => d.tooFull)).toBe(false)
+    for (const id of ['nairobiPark', 'sheldrick', 'giraffes', 'naivasha', 'nakuru']) expect(dayOf(id).dayIndex).toBeLessThanOrEqual(9)
+    for (const id of ['mara', 'masaiVillage', 'serengeti', 'ngorongoro']) expect(dayOf(id).dayIndex).toSatisfy((d: number) => d >= 9 && d <= 15)
+    for (const id of ['jozani', 'stoneTown', 'paje', 'jambiani', 'kizimkazi', 'nungwi', 'kendwa', 'mnemba', 'dar', 'mafia', 'diani']) expect(dayOf(id).dayIndex).toBeGreaterThanOrEqual(15)
+    expect(dayOf('diani')).toMatchObject({ farFromStay: true })
+    for (const d of p.days) for (const s of d.stops) expect(s.start).toBeLessThan(21 * 60)
+    expect(dayOf('nungwi')).toMatchObject({ farFromStay: false })
+  }
+})
+
+it('leaves an idea that is too far from every hotel in Ideas, and says so', () => {
+  const bookings = [{ ...newBooking('stay', '2027-05-12', '2027-05-14'), coords: at(0) }]
+  const p = plan([make('near', at(2)), make('trip', at(100)), make('far', at(400))], { endDate: '2027-05-14', bookings })
+  expect(p.days.flatMap((d) => d.stops.map((s) => s.id)).toSorted()).toEqual(['near', 'trip'])
+  expect(p.left).toEqual([expect.objectContaining({ id: 'far', reason: expect.stringMatching(/Too far from where you sleep/) })])
+})

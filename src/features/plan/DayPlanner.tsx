@@ -77,6 +77,12 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
             <p className="form-note">Starts about {Math.round(day.farFromLast / 10) * 10} km from where the day before ends. Allow time to get there.</p>
           )}
           {day.travel > 0 && <p className="form-note">About {formatMinutes(day.travel)} of travel</p>}
+          {day.farFromStay && (
+            <p className="form-note is-warning">Far from where you sleep. A stay closer by would help.</p>
+          )}
+          {day.toNextStay !== null && (
+            <p className="form-note">Your next stay is about {Math.round(day.toNextStay / 10) * 10} km from the last stop. Allow time to get there.</p>
+          )}
           {day.tooFull && (
             <p className="form-note is-warning">
               More than fits in one day.{!rearrange && ' Tick “Also rearrange” above to spread it out.'}

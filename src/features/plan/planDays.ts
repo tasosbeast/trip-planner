@@ -17,6 +17,15 @@ const LAST_DINNER = clock('22:00')
 const MEAL_MINUTES = 60
 /** A longer leg than this, in minutes, is a journey of its own and not part of a day out. */
 const LONGEST_LEG = 150
+/** The same for the way from or back to where you sleep, and for all the travel of a day out. */
+const LONGEST_FROM_STAY = 180
+const LONGEST_DAY_OUT = 360
+/** Far stops share a day only up to this much travel. */
+const LONGEST_FAR_DAY = 540
+/** Moving to a stay further away than this, in minutes, is probably a flight. */
+const LONGEST_MOVE = 300
+/** After sightseeing ends, how long until you should be back. */
+const BACK_BY = 120
 /** Prefers evenly filled days, but less than it dislikes travel. */
 const BALANCE = 0.15
 const WAITING = 0.05
@@ -55,6 +64,10 @@ export type Proposal = {
     tooFull: boolean
     /** Km from where the day before ended, when that is a journey of its own. */
     farFromLast: number | null
+    /** Too far from where you sleep for a normal day out. */
+    farFromStay: boolean
+    /** Km from the last stop to a new stay, when that is a journey of its own. */
+    toNextStay: number | null
   }[]
   left: { id: string; title: string; reason: string }[]
   /** Every stop of each day that changes, in its new order. */
@@ -75,6 +88,8 @@ type Day = {
   opening: number
   lunchSkipped: boolean
   stops: PlanItem[]
+  /** Holds a stop that is too far from every stay, for want of a better day. */
+  isFar: boolean
   /** Problems the day already had, which must not grow. */
   allowed: Problems
 }
@@ -103,10 +118,16 @@ function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
   let waiting = 0
   let busy = 0
   let km = 0
+  /** The way to a new stay is travelled anyway, so it does not count as a detour. */
+  const move = day.morning && day.evening && day.morning !== day.evening ? legMinutes(day.morning, day.evening) : 0
+  const reach = Math.max(LONGEST_FROM_STAY, move)
+  /** A far stop with the day to itself takes the time it takes. */
+  const isAlone = day.isFar && stops.length === 1
 
   for (const stop of stops) {
     const travel = here && stop.coords ? legMinutes(here, stop.coords) : 0
-    if (travel > LONGEST_LEG && movable.has(stop.id)) result.clashes++
+    const isFromStay = here !== null && here === day.morning
+    if (!(isFromStay && day.isFar) && travel > (isFromStay ? reach : LONGEST_LEG) && movable.has(stop.id)) result.clashes++
     const arrive = free + travel
     const visit = visitLength(stop)
     const open = movable.has(stop.id) ? openings(stop.hours, day.date) : null
@@ -136,7 +157,7 @@ function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
         lunchGap = false
       }
       start = whenOpen(start)
-      result.over += Math.max(0, start + visit - day.to)
+      result.over += Math.max(0, start + visit - (isAlone ? day.last : day.to))
     }
     result.starts.push(stop.time ? clock(stop.time) : start)
     result.travel += travel
@@ -147,6 +168,14 @@ function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
     here = stop.coords ?? here
   }
   const home = here && day.evening && stops.length > 0 ? legMinutes(here, day.evening) : 0
+  if (!isAlone) {
+    if (home > reach && !day.isFar) result.clashes++
+    if ((day.morning || day.evening) && result.travel + home - move > (day.isFar ? LONGEST_FAR_DAY : LONGEST_DAY_OUT)) result.clashes++
+    const last = stops.at(-1)
+    if (last && last.type !== 'food' && !last.time && movable.has(last.id)) {
+      result.over += Math.max(0, free + Math.min(home, LONGEST_MOVE) - Math.max(day.to, Math.min(day.last, day.to + BACK_BY)))
+    }
+  }
   if (here && day.evening && stops.length > 0) km += distanceKm(here, day.evening)
   result.cost = (stops.length > 0 ? day.opening : 0) + result.travel + home + km * DISTANCE + waiting * WAITING + (BALANCE * busy ** 2) / Math.max(60, day.to - day.from)
   return result
@@ -236,6 +265,7 @@ export function planDays(input: PlanInput): Proposal {
       opening: NEW_DAY + (hasStays ? (morning ? 0 : NO_STAY) + (evening ? 0 : NO_STAY) : 0),
       lunchSkipped: skippedMeals.some((m) => m.dayIndex === index && m.meal === 'lunch'),
       stops: itemsForDay(items, index),
+      isFar: false,
       allowed: { late: 0, over: 0, clashes: 0 },
     }]
   })
@@ -413,19 +443,52 @@ export function planDays(input: PlanInput): Proposal {
     slots.forEach((day, i) => { day.stops = next[i]! })
   }
 
-  let rest = placeAll(pool)
+  /** The least bad day for a stop that no stay is close to. */
+  function bestFar(item: PlanItem): Spot | null {
+    let best: Spot | null = null
+    for (const day of days) {
+      const was = day.isFar
+      day.isFar = true
+      const spot = bestIn(day, item)
+      day.isFar = was
+      if (spot && (!best || spot.added < best.added)) best = spot
+    }
+    return best
+  }
+  function placeFar(item: PlanItem, { day, at }: Spot) {
+    day.isFar = true
+    day.stops = day.stops.toSpliced(at, 0, item)
+  }
+
+  // Stops far from every stay suit few days, so those that must have a day choose first.
+  const farOff = pool.filter((item) => days.every((d) => !bestIn(d, item)))
+  const placed = new Set<PlanItem>()
+  for (const item of farOff) {
+    const spot = item.dayIndex === null ? null : bestFar(item)
+    if (!spot) continue
+    placeFar(item, spot)
+    placed.add(item)
+  }
+  let rest = placeAll(pool.filter((i) => !placed.has(i)))
   improve()
   if (rest.length > 0) rest = placeAll(rest)
   connect()
 
   for (const item of rest) {
+    const far = bestFar(item)
+    if (far && item.dayIndex !== null) {
+      placeFar(item, far)
+      continue
+    }
     const home = days.find((d) => d.index === item.dayIndex)
     if (home) {
       // It had a day already, so it stays there even when the day is too full.
       home.stops = [...home.stops, item]
       continue
     }
-    const reason = !days.some((d) => d.to > d.from)
+    const reason = far
+      ? 'Too far from where you sleep for a day out. Add a stay closer to it.'
+      : !days.some((d) => d.to > d.from)
       ? 'There is no free day left in this trip.'
       : days.every((d) => openings(item.hours, d.date)?.length === 0)
         ? 'It is closed on every day you could go.'
@@ -434,6 +497,9 @@ export function planDays(input: PlanInput): Proposal {
         : 'It does not fit in the time left. Try a fuller pace or a shorter visit.'
     left.push({ id: item.id, title: item.title, reason })
   }
+
+  // The first far stops may have taken the days that suit the later ones better.
+  if (days.some((d) => d.isFar)) improve()
 
   const far = new Map<number, number>()
   follow(days, (d) => d.stops, start, (from, to, day, isFirstStop) => {
@@ -447,7 +513,10 @@ export function planDays(input: PlanInput): Proposal {
   return {
     days: days.filter((d) => d.stops.length > 0).map((d) => {
       const { starts, travel } = run(d, d.stops, movable)
-      return { dayIndex: d.index, travel, farFromLast: far.get(d.index) ?? null, tooFull: Math.max(...starts) >= clock('24:00'), stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index })) }
+      const end = d.tickets.after.length === 0 ? d.stops.findLast((s) => s.coords)?.coords : null
+      const back = end && d.evening ? distanceKm(end, d.evening) : 0
+      const isMoving = d.morning !== d.evening && back >= FAR
+      return { dayIndex: d.index, travel: travel + (end && d.evening && !isMoving ? legMinutes(end, d.evening) : 0), farFromStay: d.isFar && !works(run({ ...d, isFar: false }, d.stops, movable), d), toNextStay: isMoving ? back : null, farFromLast: far.get(d.index) ?? null, tooFull: Math.max(...starts) >= clock('24:00'), stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index })) }
     }),
     left,
     changes: changed.flatMap((d) => d.stops.map((stop, position) => ({
