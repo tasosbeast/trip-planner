@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 const stop = (page: Page, name: string) => page.locator('.plan-panel li', { has: page.locator('.stop-title', { hasText: name }) })
 const openHours = async (page: Page, name: string) => {
   await page.locator('.stop', { hasText: name }).click()
+  await stop(page, name).getByRole('button', { name: /^More for/ }).click()
   await stop(page, name).getByRole('button', { name: 'Opening hours', exact: true }).click()
 }
 
@@ -75,6 +76,7 @@ test('a new stop brings its hours from OpenStreetMap, and confirming them is sav
   const tower = stop(page, 'Tower of Belém')
   await expect(tower.locator('.stop-warning')).toHaveText('Closed on Mondays (hours not confirmed)')
   expect(asked).toContain('osm_ids=W1')
+  await tower.getByRole('button', { name: /^More for/ }).click()
   await expect(tower.getByRole('link', { name: 'Website' })).toBeVisible()
 
   await tower.getByRole('button', { name: 'Opening hours', exact: true }).click()

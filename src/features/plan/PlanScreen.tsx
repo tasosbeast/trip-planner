@@ -273,6 +273,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     days: dayLabels,
     drop,
     focusId,
+    earliest,
     onEdit: (id) => {
       const item = items.find((i) => i.id === id)
       if (item) setForm({ item, isNew: false })

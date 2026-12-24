@@ -1,6 +1,6 @@
 import { distanceKm } from '../../lib/geo'
 import { timeOf } from '../../lib/hours'
-import { travelMinutes } from '../../lib/travelTime'
+import { formatMinutes, travelMinutes } from '../../lib/travelTime'
 import type { PlanItem } from '../../lib/types'
 import { clock } from './meals'
 import { legTime, type Leg } from './useLegs'
@@ -42,11 +42,11 @@ export function earliestTimes(items: PlanItem[], legs: Leg[]): Map<string, Earli
     const leg = legs.find((l) => l.id === item.id && !l.arrival)
     if (from) {
       const way = leg ? Math.round(minutesOnTheWay(leg)) : 0
-      from = { at: from.at + way, parts: way > 0 ? [...from.parts, `${way} min on the way`] : from.parts }
+      from = { at: from.at + way, parts: way > 0 ? [...from.parts, `${formatMinutes(way)} on the way`] : from.parts }
       if (from.parts.length > 0) times.set(item.id, { at: from.at, why: listed(from.parts) })
     }
     const stay = item.visitMinutes ?? 0
-    const parts = stay > 0 ? [`${stay} min at ${item.title}`] : []
+    const parts = stay > 0 ? [`${formatMinutes(stay)} at ${item.title}`] : []
     // Your own time starts the count again, unless you cannot be there by then.
     const set: number | null = item.time ? minuteOf(item.time, from?.at ?? 0) : null
     if (set !== null && set >= (from?.at ?? 0)) from = { at: set + stay, parts }

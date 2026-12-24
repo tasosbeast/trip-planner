@@ -36,6 +36,7 @@ test('find a place, choose transport, edit, move and undo a removal', async ({ p
   await page.getByRole('textbox', { name: 'Link' }).fill('torrebelem.gov.pt')
   await page.getByRole('button', { name: 'Save stop' }).click()
   await expect(saturday.getByText('17:30')).toBeVisible()
+  await saturday.getByRole('button', { name: /^More for/ }).click()
   await expect(saturday.getByRole('link', { name: 'Website' })).toHaveAttribute('href', 'https://torrebelem.gov.pt/')
 
   await saturday.getByRole('button', { name: 'Earlier' }).click()
@@ -45,6 +46,7 @@ test('find a place, choose transport, edit, move and undo a removal', async ({ p
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(titles(page, 'Saturday 15 May')).toHaveText(['Gulbenkian Museum', 'Tower of Belém', 'Time Out Market'])
 
+  await saturday.getByRole('button', { name: /^More for/ }).click()
   await saturday.getByLabel('Move Tower of Belém to').selectOption('Ideas')
   await expect(titles(page, 'Ideas')).toHaveText(['Oceanário', 'LX Factory', 'A fado night somewhere', 'Tower of Belém'])
   await expect(page.getByRole('button', { name: /^Tower of Belém/ }).first()).toBeFocused()
@@ -115,6 +117,7 @@ test('stops are saved, kept when a trip is shortened, and taken back when saving
   await search(page).fill('Dinner')
   await page.getByRole('button', { name: /without a location/ }).click()
   const saved = page.waitForResponse((r) => r.url().includes('move_item') && r.ok())
+  await day(page, 'Thursday 13 May').getByRole('button', { name: /^More for/ }).click()
   await day(page, 'Thursday 13 May').getByRole('button', { name: 'Earlier' }).click()
   await saved
   await page.reload()

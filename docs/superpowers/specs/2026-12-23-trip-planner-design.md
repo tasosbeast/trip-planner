@@ -120,6 +120,10 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - An answer that starts more than 1 km from the place is dropped: the service moves places at sea to the nearest road.
 - The day's total appears once every leg has a transport mode.
 
+### A chosen stop
+- Arrival time and visit length change right on the stop, and are saved as you leave the field or pause. A time you cannot make is not saved, and the soonest one is offered. Pressing the time in the list goes straight to it.
+- Directions and Edit are always there. Opening hours, website, earlier, later, another day and remove are under More.
+
 ### Meal reminders
 - Each day checks for a food stop around lunch (12:00 to 15:30) and dinner (19:00 to 22:30). A food stop with no time counts for the first empty meal.
 - If one is missing, the day shows a gentle prompt in the right place on its line, with "Find a place nearby". A meal can be dismissed ("not needed").

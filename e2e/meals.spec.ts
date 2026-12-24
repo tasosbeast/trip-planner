@@ -83,6 +83,7 @@ test('a food idea can fill a meal, and "not needed" is remembered', async ({ pag
   await expect(wednesday.getByText(/No place for/)).toHaveCount(0)
 
   await wednesday.getByRole('button', { name: /Idea Bistro/ }).click()
+  await wednesday.getByRole('button', { name: /^More for/ }).click()
   await wednesday.getByRole('button', { name: 'Remove' }).click()
   await expect(wednesday.getByText('No place for lunch yet')).toBeVisible()
   await page.route('**/rest/v1/skipped_meals*', (route) => route.request().method() === 'POST' ? route.abort() : route.continue())
@@ -123,6 +124,7 @@ test('in a saved trip, a suggestion and an undone removal keep their place in th
   await wednesday.getByRole('button', { name: 'Find a place for lunch' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /Corner Tavern/ }).click()
   await expect(wednesday.locator('.stop-title')).toHaveText(order)
+  await wednesday.getByRole('button', { name: /^More for/ }).click()
   await wednesday.getByRole('button', { name: 'Remove' }).click()
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(() => moves).toBe(2)

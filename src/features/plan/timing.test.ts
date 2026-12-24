@@ -13,7 +13,7 @@ const check = (items: PlanItem[], legs: Leg[]) => tooSoon(items, earliestTimes(i
 it('counts the stay and the way before the next stop', () => {
   const museum = stop('Museum', { time: '11:00', visitMinutes: 60 })
   expect(check([museum, stop('Cafe', { time: '11:30' })], [walk('Cafe', 15)]).get('Cafe'))
-    .toEqual({ text: 'You can be here at 12:15: 60 min at Museum and 15 min on the way', time: '12:15' })
+    .toEqual({ text: 'You can be here at 12:15: 1 h at Museum and 15 min on the way', time: '12:15' })
   expect(check([museum, stop('Cafe', { time: '12:14' })], [walk('Cafe', 15)]).size).toBe(1)
   expect(check([museum, stop('Cafe', { time: '12:15' })], [walk('Cafe', 15)]).size).toBe(0)
 })
