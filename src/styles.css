@@ -584,6 +584,8 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 250; line-height: 1.04; letter-spacing: -0.045em;
   font-variation-settings: 'SHRP' 100, 'CRSV' 0; text-wrap: balance; overflow-wrap: anywhere;
 }
+.next-trip h2.is-long { font-size: clamp(2rem, 4.5vw, 3rem); letter-spacing: -0.04em; }
+.next-trip h2.is-very-long { font-size: clamp(1.625rem, 3vw, 2rem); line-height: 1.12; letter-spacing: -0.03em; }
 .next-count { color: var(--day); }
 .next-trip p { margin-top: 0.875rem; color: var(--ink-soft); }
 .next-trip p strong { margin-right: 0.75rem; font-weight: 500; color: var(--day); }

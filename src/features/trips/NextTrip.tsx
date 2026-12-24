@@ -14,6 +14,9 @@ type Props = { trip: TripSummary; userId: string; now: string; color: string }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+/** Long names get smaller letters, so they take a few lines and not half the page. */
+const nameSize = (name: string) => (name.length > 45 ? 'is-very-long' : name.length > 16 ? 'is-long' : undefined)
+
 /** The trip you are on, or the one you are waiting for. */
 export function NextTrip({ trip, userId, now, color }: Props) {
   // Shared with the trip itself, so the next trip can also be read offline without opening it first.
@@ -31,7 +34,7 @@ export function NextTrip({ trip, userId, now, color }: Props) {
 
   return (
     <section className="next-trip" aria-labelledby="next-trip" style={{ '--day': color } as CSSProperties}>
-      <h2 id="next-trip">
+      <h2 id="next-trip" className={nameSize(trip.name)}>
         {until > 0 ? <><span className="next-count">{count(until, 'day', 'days')}</span> to {trip.name}</> : trip.name}
       </h2>
       <p className="next-dates">
