@@ -441,11 +441,19 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
             heading={form.isNew ? 'New stop' : 'Edit stop'}
             item={form.item}
             currency={trip.currency}
+            near={near}
             earliest={form.isNew ? earliestFor(form.item, form.item.dayIndex, null) : earliest.get(form.item.id)}
             onCancel={() => setForm(null)}
             onSave={(patch) => {
               if (form.isNew) add({ ...form.item, ...patch })
-              else editor.update(form.item.id, patch)
+              else {
+                const { item } = form
+                const day = itemsForDay(items, item.dayIndex)
+                const before = day.slice(0, day.findIndex((i) => i.id === item.id)).findLast((i) => i.coords)
+                // Its first place on the map also gives it a way to get there.
+                const isPlaced = !item.coords && patch.coords && !item.travelMode && item.dayIndex !== null
+                editor.update(item.id, { ...patch, ...(isPlaced && { travelMode: suggestMode(before?.coords ?? null, patch.coords ?? null) }) })
+              }
               setForm(null)
             }}
           />

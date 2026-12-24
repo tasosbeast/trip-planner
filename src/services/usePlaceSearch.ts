@@ -16,7 +16,7 @@ function useDebounced(value: string, ms: number) {
 export function usePlaceSearch(typed: string, near: Coords | null) {
   const query = useDebounced(typed, 350)
   const area = near && `${near.lat.toFixed(1)},${near.lng.toFixed(1)}`
-  const { data, isError, isFetching } = useQuery({
+  const { data, isError, isFetching, isPlaceholderData } = useQuery({
     queryKey: ['places', query.toLowerCase(), area],
     queryFn: ({ signal }) => searchPlaces(query, near, signal),
     enabled: query.length >= 3 && typed.length >= 3,
@@ -25,5 +25,7 @@ export function usePlaceSearch(typed: string, near: Coords | null) {
     retry: false,
   })
   const active = typed.length >= 3
-  return { places: active ? data : undefined, isError: active && isError, isFetching }
+  /** The answer belongs to what is written now, and not to a moment ago. */
+  const isCurrent = active && query === typed && !isFetching && !isPlaceholderData
+  return { places: active ? data : undefined, isError: active && isError, isFetching, isCurrent }
 }

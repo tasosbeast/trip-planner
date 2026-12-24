@@ -2,7 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { webLink } from '../../lib/links'
 import { moneyInput, parseMoney } from '../../lib/money'
 import { useOnline } from '../../lib/offline'
-import type { ItemType, PlanItem } from '../../lib/types'
+import type { Coords, ItemType, PlanItem } from '../../lib/types'
+import { addressQuery, atAddress } from '../../services/address'
+import { searchPlaces, type Place } from '../../services/places'
+import { usePlaceSearch } from '../../services/usePlaceSearch'
+import { AddressField } from './AddressField'
 import type { ItemPatch } from './editor'
 import { timeOf } from '../../lib/hours'
 import { isTooSoon, offeredTime, type Earliest } from './timing'
@@ -15,19 +19,46 @@ type Props = {
   heading: string
   item: PlanItem
   currency: string
+  /** The middle of the trip, to find the right one of several streets. */
+  near: Coords | null
   /** The soonest you can be there, when the stops before it say so. */
   earliest?: Earliest | undefined
   onSave: (patch: ItemPatch) => void
   onCancel: () => void
 }
 
-export function ItemForm({ heading, item, currency, earliest, onSave, onCancel }: Props) {
+export function ItemForm({ heading, item, currency, near, earliest, onSave, onCancel }: Props) {
   const online = useOnline()
   const [error, setError] = useState<string | null>(null)
   const [time, setTime] = useState(item.time ?? '')
+  const [address, setAddress] = useState(item.address ?? '')
+  const [chosen, setChosen] = useState<Place | null>(null)
+  const [busy, setBusy] = useState(false)
+  const isTyped = address.trim() !== (item.address ?? '')
+  // Without an address, the name may be one, or the name of the place.
+  const wanted = chosen ? '' : isTyped ? address : item.coords ? '' : address || item.title
+  const query = addressQuery(wanted)
+  const search = usePlaceSearch(query, near)
+  const matches = search.isCurrent ? atAddress(wanted, search.places ?? [], near) : []
+  /** Only an address you wrote puts a stop on the map by itself, and only one that was not there yet. */
+  const finds = isTyped && !item.coords && !chosen
+  const target = chosen ?? (finds ? matches[0] ?? null : null)
   const offered = earliest && offeredTime(earliest)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  /** The answer when saving comes before it. */
+  async function locate() {
+    if (!finds || query.length < 3 || search.isCurrent) return target
+    setBusy(true)
+    try {
+      return atAddress(wanted, await searchPlaces(query, near, AbortSignal.timeout(5000)), near)[0] ?? null
+    } catch {
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const text = (name: string) => String(form.get(name) ?? '').trim()
@@ -40,6 +71,7 @@ export function ItemForm({ heading, item, currency, earliest, onSave, onCancel }
     if (earliest && time && time !== item.time && isTooSoon(time, earliest)) return setError(offered ? `You can be here at ${timeOf(earliest.at)} at the earliest. Choose that or later.` : 'There is no time left for this stop on this day.')
     if (text('cost') && cost === null) return setError('Write the cost as a plain amount, like 12 or 12,50.')
     if (text('link') && !link) return setError('The link must be a web address, like museum.com.')
+    const place = await locate()
     onSave({
       title: text('title'),
       type: text('type') as ItemType,
@@ -49,6 +81,8 @@ export function ItemForm({ heading, item, currency, earliest, onSave, onCancel }
       link,
       bookingRef: text('bookingRef') || null,
       notes: text('notes') || null,
+      ...(isTyped && { address: address.trim() || null }),
+      ...(place && { coords: place.coords }),
     })
   }
 
@@ -62,6 +96,19 @@ export function ItemForm({ heading, item, currency, earliest, onSave, onCancel }
           {Object.entries(TYPES).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
         </select>
       </label>
+      <AddressField
+        value={address}
+        onType={(text) => { setAddress(text); setChosen(null) }}
+        isLocated={item.coords !== null}
+        target={target}
+        // Until an address is written, only places that fit the name are worth showing.
+        choices={isTyped && search.isCurrent && matches.length === 0 ? search.places ?? [] : matches}
+        onChoose={(place) => {
+          setChosen(place)
+          setAddress([place.name, place.address].filter(Boolean).join(', ').slice(0, 300))
+        }}
+        status={!isTyped || !address.trim() || chosen ? 'idle' : search.isError ? 'failed' : query.length < 3 ? 'idle' : search.isCurrent ? 'done' : 'searching'}
+      />
       <div className="field-row">
         <label>Time<input name="time" type="time" value={time} aria-describedby={earliest && 'earliest-time'} onChange={(e) => { setTime(e.target.value); setError(null) }} /></label>
         <label>Visit length, minutes<input name="minutes" inputMode="numeric" defaultValue={item.visitMinutes ?? ''} /></label>
@@ -83,7 +130,7 @@ export function ItemForm({ heading, item, currency, earliest, onSave, onCancel }
       {!online && <p className="form-note is-warning" role="status">You are offline. Keep this open, and save it when you are connected again.</p>}
       <div className="actions">
         <button type="button" className="button quiet" onClick={onCancel}>Cancel</button>
-        <button className="button primary" disabled={!online}>Save stop</button>
+        <button className="button primary" disabled={!online || busy}>Save stop</button>
       </div>
     </form>
   )
