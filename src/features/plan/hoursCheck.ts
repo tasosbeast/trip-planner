@@ -3,7 +3,7 @@ import { firstFit, FRESH_DAYS, isKnown, openings, timeOf, weekdayOf, WEEKDAYS, t
 import type { PlanItem } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 import { clock, DAY_STARTS, MEALS, visitLength } from './meals'
-import { minutesOnTheWay } from './timing'
+import { minuteOf, minutesOnTheWay } from './timing'
 import type { Leg } from './useLegs'
 
 const AFTER_LANDING = 60
@@ -26,7 +26,7 @@ export function arrivals(items: PlanItem[], legs: Leg[], date: string): Map<stri
   for (const item of items) {
     const leg = legs.find((l) => l.id === item.id)
     const travel = leg ? minutesOnTheWay(leg) : 0
-    let arrive = item.time ? clock(item.time) : free + travel
+    let arrive = item.time ? minuteOf(item.time, free) : free + travel
     if (!item.time && item.type === 'food') {
       arrive = Math.max(arrive, !hadLunch && arrive <= LAST_LUNCH ? MEALS.lunch.from : MEALS.dinner.from)
       hadLunch = true
@@ -92,7 +92,7 @@ export function hoursProblems(items: PlanItem[], legs: Leg[], dates: string[]): 
       if (!time || !problem) continue
       const others = dates.flatMap((other, day) => {
         const open = day === index ? null : openings(item.hours, other)
-        const works = open && (item.time ? fits(open, clock(item.time), item.visitMinutes ?? SHORT_VISIT) : firstFit(open, DAY_STARTS, visitLength(item)) !== null)
+        const works = open && (item.time ? fits(open, time.arrive, item.visitMinutes ?? SHORT_VISIT) : firstFit(open, DAY_STARTS, visitLength(item)) !== null)
         return works ? [day] : []
       })
       const day = others.sort((a, b) => Math.abs(a - index) - Math.abs(b - index) || b - a)[0] ?? null

@@ -43,8 +43,12 @@ const VIEWS = [
   { id: 'map', label: 'Map' },
 ] as const
 
+/** Where to open the plan. */
+export type PlanStart = { day?: number | undefined; /** Look for a place for it at once. */ meal?: MissingMeal }
+
 type Props = {
   trip: Trip
+  start?: PlanStart | undefined
   actions?: ReactNode
   editor?: PlanEditor
   bookingEditor?: BookingEditor
@@ -76,7 +80,7 @@ function middle(places: { coords: Coords | null }[]): Coords | null {
   return { lat: mean(points.map((p) => p.lat)), lng: mean(points.map((p) => p.lng)) }
 }
 
-export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = false }: Props) {
+export function PlanScreen({ trip, start, actions, editor, bookingEditor, readOnly = false }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusedDay, setFocusedDay] = useState<number | null>(null)
   const [view, setView] = useState<'plan' | 'map'>('plan')
@@ -93,7 +97,7 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
   const [planning, setPlanning] = useState(false)
   const [planned, setPlanned] = useState<{ before: Arrangement[]; count: number } | null>(null)
   const [addedDay, setAddedDay] = useState<{ at: number; kept: number } | null>(null)
-  const [finding, setFinding] = useState<(MissingMeal & { day: number }) | null>(null)
+  const [finding, setFinding] = useState<(MissingMeal & { day: number }) | null>(start?.meal && start.day !== undefined ? { ...start.meal, day: start.day } : null)
   const [skipped, setSkipped] = useState<{ day: number; meal: Meal } | null>(null)
   /** Shown at once, while it is being saved. */
   const [transfer, setTransfer] = useState<{ id: string; mode: TravelMode | null } | null>(null)
@@ -171,6 +175,11 @@ export function PlanScreen({ trip, actions, editor, bookingEditor, readOnly = fa
     setSkipped(null)
     setAddedDay(null)
   }
+
+  const startDay = start?.day
+  useEffect(() => {
+    if (startDay && panel.current) goToDay(panel.current, startDay)
+  }, [startDay])
 
   // Once it is there. Changes are shown a moment after they are asked for.
   const dayCount = days.length

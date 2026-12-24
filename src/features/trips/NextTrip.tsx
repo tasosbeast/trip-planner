@@ -59,7 +59,7 @@ export function NextTrip({ trip, userId, now, color }: Props) {
             </ul>
           )
       )}
-      <Link to={`/trips/${trip.id}`} className="button primary" aria-label={`Open the trip: ${trip.name}`}>Open the trip</Link>
+      <Link to={until > 0 ? `/trips/${trip.id}` : `/trips/${trip.id}/today`} className="button primary" aria-label={`Open the trip: ${trip.name}`}>Open the trip</Link>
     </section>
   )
 }

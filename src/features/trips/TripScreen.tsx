@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useOnline } from '../../lib/offline'
 import type { Trip } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
@@ -8,7 +8,9 @@ import { Toast } from '../../ui/Toast'
 import { Waiting } from '../../ui/Waiting'
 import { useUser } from '../auth/session'
 import { PeopleDialog } from '../people/PeopleDialog'
-import { PlanScreen } from '../plan/PlanScreen'
+import { PlanScreen, type PlanStart } from '../plan/PlanScreen'
+import { dayNow } from '../today/steps'
+import { TodayScreen } from '../today/TodayScreen'
 import { deleteTrip, getTrip, updateTrip } from './api'
 import { bookingEditor, listBookings } from './bookingsApi'
 import { listItems } from './itemsApi'
@@ -17,10 +19,16 @@ import { TripForm } from './TripForm'
 import { useLiveTrip } from './useLiveTrip'
 import { useTripEditor } from './useTripEditor'
 
-export function TripScreen() {
+export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
   const { tripId = '' } = useParams()
   const user = useUser()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [start] = useState(location.state as PlanStart | null)
+  // Used once, so a reload or going back does not open the same thing again.
+  useEffect(() => {
+    if (location.state) void navigate('.', { replace: true, state: null })
+  }, [location.state, navigate])
   const queryClient = useQueryClient()
   const online = useOnline()
   const [open, setOpen] = useState<'edit' | 'delete' | 'people' | null>(null)
@@ -61,6 +69,23 @@ export function TripScreen() {
     )
   }
 
+  if (view === 'today') {
+    return (
+      <TodayScreen
+        trip={trip}
+        readOnly={!online}
+        bookingEditor={bookingChanges}
+        actions={
+          <>
+            <Link to="/" className="button quiet">Your trips</Link>
+            <Link to={`/trips/${tripId}`} state={{ day: dayNow(trip, new Date())?.day } satisfies PlanStart} className="button quiet">Plan and map</Link>
+            <Link to={`/trips/${tripId}/budget`} className="button quiet">Budget</Link>
+          </>
+        }
+      />
+    )
+  }
+
   async function remove() {
     setDeleteFailed(false)
     try {
@@ -77,12 +102,14 @@ export function TripScreen() {
     <>
       <PlanScreen
         trip={trip}
+        start={start ?? undefined}
         editor={editor}
         readOnly={!online}
         bookingEditor={bookingChanges}
         actions={
           <>
             <Link to="/" className="button quiet">Your trips</Link>
+            {dayNow(trip, new Date()) && <Link to={`/trips/${tripId}/today`} className="button quiet">Today</Link>}
             {online && <button type="button" className="button quiet" onClick={() => setOpen('edit')}>Edit trip</button>}
             <Link to={`/trips/${tripId}/budget`} className="button quiet">Budget</Link>
             {online && <button type="button" className="button quiet" onClick={() => setOpen('people')}>People</button>}

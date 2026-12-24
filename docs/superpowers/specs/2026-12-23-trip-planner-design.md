@@ -73,6 +73,13 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Finished trips show their days, stops and flights.
 - The next trip's plan is loaded here, so it can be read offline without opening it first.
 
+### Today
+
+- On the days of a trip, "Open the trip" opens Today: what is next and when to leave, what comes later, tonight's bed, and what was earlier. The plan is one tap away.
+- It goes by the clock and the plan. Where you are is not tracked, so the way is counted from the stop before, or from where you slept.
+- "Leave by" is for a time you set. Without one, the time is an estimate and says "about". Flights are met 2 hours before, ferries 30 minutes, trains and buses 15.
+- Until 5 in the morning, an evening with a stop after midnight is still the same day.
+
 ### Phone and offline
 - The app can be installed. A new version waits until you choose to reload.
 - Trips, budgets and years you opened are kept on the device and can be read offline, also after the sign-in has run out. Nothing can be changed offline. An open form stays open.

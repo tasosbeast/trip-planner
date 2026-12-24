@@ -51,3 +51,8 @@ it('plans a stop only on a day it is open, waiting for the doors', () => {
   expect(p.days.map((d) => [d.dayIndex, d.stops[0]!.start])).toEqual([[1, 900]])
   expect(plan([stop('a', { dayIndex: null, coords: at, hours: open('Mon-Tue closed') })]).left[0]?.reason).toContain('closed on every day')
 })
+
+it('takes a stop after midnight as the same evening', () => {
+  const items = [stop('dinner', { type: 'food', time: '21:00' }), stop('bar', { position: 1, time: '01:00', hours: open('Daily 18:00-03:00') })]
+  expect(hoursProblems(items, [], dates).get('bar')).toBeUndefined()
+})

@@ -50,7 +50,8 @@ function Screens() {
           <Route path="/new-password" element={<NewPasswordScreen />} />
           <Route path="/join" element={<JoinScreen />} />
           <Route path="/trips/:tripId/budget" element={<BudgetScreen />} />
-          <Route path="/trips/:tripId" element={<TripScreen />} />
+          <Route path="/trips/:tripId/today" element={<TripScreen key="today" view="today" />} />
+          <Route path="/trips/:tripId" element={<TripScreen key="plan" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </>
       )}
