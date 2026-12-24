@@ -1,3 +1,4 @@
+import { CONTACT_URL } from '../../lib/contact'
 import type { CSSProperties } from 'react'
 import { dayColor } from '../../lib/dayColors'
 import map from './night-map.webp'
@@ -37,7 +38,8 @@ export function NightMap() {
       </div>
       <p className="night-credit">
         Map: OpenFreeMap <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>{' '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>{' '}
+        <a href={CONTACT_URL} target="_blank" rel="noreferrer">Contact</a>
       </p>
     </>
   )

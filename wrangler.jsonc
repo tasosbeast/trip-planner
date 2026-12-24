@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare serves the built app. There is no server code.
+  "name": "trip-planner",
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "./dist",
+    // Addresses such as /trips/… exist only inside the app.
+    "not_found_handling": "single-page-application"
+  }
+}

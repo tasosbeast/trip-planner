@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { CONTACT_URL } from '../../lib/contact'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, today, tripDays, tripStatus } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
@@ -93,7 +94,8 @@ export function TripsScreen() {
       </div>
       <p className="map-credit">
         Map: <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>{' '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>{' '}
+        <a href={CONTACT_URL} target="_blank" rel="noreferrer">Contact</a>
       </p>
     </main>
   )

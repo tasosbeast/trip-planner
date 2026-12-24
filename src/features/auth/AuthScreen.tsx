@@ -14,6 +14,7 @@ export function AuthScreen() {
   const invited = pathname === '/join'
   // A link that works signs you in, so being here means that it did not.
   const linkFailed = pathname === '/new-password'
+  const sendsEmails = import.meta.env.VITE_PASSWORD_EMAILS !== 'no'
   // Someone following an invite is most likely new here.
   const [mode, setMode] = useState<Mode>(invited ? 'create' : linkFailed ? 'forgot' : 'sign-in')
   const [error, setError] = useState<string | null>(null)
@@ -55,7 +56,10 @@ export function AuthScreen() {
       </div>
       <form className="sheet fields" onSubmit={submit}>
         <h2>{TITLES[mode]}</h2>
-        {mode === 'forgot' && !sentTo && (
+        {mode === 'forgot' && !sendsEmails && (
+          <p className="form-note">This app cannot send emails yet, so a forgotten password cannot be changed here.</p>
+        )}
+        {mode === 'forgot' && sendsEmails && !sentTo && (
           <p className="form-note">
             {linkFailed && 'That link has expired or was already used. '}
             Write the email of your account, and you get a link to choose a new password.
@@ -68,7 +72,7 @@ export function AuthScreen() {
           </label>
         )}
         {/* Kept while switching, so an email is typed only once. */}
-        <label hidden={sentTo !== null}>
+        <label hidden={sentTo !== null || (mode === 'forgot' && !sendsEmails)}>
           Email
           <input name="email" type="email" autoComplete="email" required />
         </label>
@@ -86,7 +90,7 @@ export function AuthScreen() {
             />
           </label>
         )}
-        {mode === 'create' && <small id="password-hint">At least 8 characters.</small>}
+        {mode === 'create' && <small id="password-hint">At least 8 characters.{!sendsEmails && ' Keep it somewhere safe, because it cannot be reset yet.'}</small>}
         {mode === 'sign-in' && <button type="button" className="link forgot" onClick={() => show('forgot')}>Forgot your password?</button>}
         <div role="status">
           {sentTo && (
@@ -94,7 +98,7 @@ export function AuthScreen() {
           )}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
-        {!sentTo && <button className="button primary" disabled={busy}>{ACTIONS[mode]}</button>}
+        {!sentTo && (mode !== 'forgot' || sendsEmails) && <button className="button primary" disabled={busy}>{ACTIONS[mode]}</button>}
         {sentTo && <button type="button" className="button quiet" onClick={() => setSentTo(null)}>Send it again</button>}
         <button type="button" className="button quiet" onClick={() => show(mode === 'sign-in' ? 'create' : 'sign-in')}>
           {mode === 'sign-in' ? 'Create an account' : mode === 'create' ? 'I already have an account' : 'Back to sign in'}
