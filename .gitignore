@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-online
+backups
 coverage
 .env
 .env.*

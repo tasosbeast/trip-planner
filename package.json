@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:online": "tsc --noEmit && vite build --mode online --outDir dist-online",
+    "backup": "node scripts/backup.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
