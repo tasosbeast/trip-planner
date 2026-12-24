@@ -25,6 +25,8 @@ test('the plan is accessible on a phone', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: /MAAT|São Jorge/ }).first().click()
   await page.getByLabel(/^Paste the hours/).fill('Wed 9:00-13:00, 15:00-19:00')
   await expect(page.getByLabel('Wednesday opens again')).toHaveValue('15:00')
+  // At the end, where the buttons cover no field.
+  await page.getByRole('dialog').evaluate((e) => e.scrollTo(0, e.scrollHeight))
   await check(page, 'opening hours')
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
@@ -69,4 +71,31 @@ test('your screens are accessible on a phone', async ({ page }) => {
   await page.goto('/year/2027')
   await expect(page.getByRole('region', { name: 'May 2027' })).toBeVisible()
   await check(page, 'year')
+})
+
+test('the plan and its forms fit a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/example')
+  const heading = page.getByRole('button', { name: 'Wednesday 12 May', exact: true })
+  await expect(heading).toBeVisible()
+  // On one line.
+  expect((await heading.boundingBox())!.height).toBeLessThan(46)
+
+  await page.locator('.stop-title').first().click()
+  await expect(page.getByLabel(/^Arrive at /)).toBeVisible()
+  // An iPhone zooms in on a field with smaller letters.
+  expect(await page.evaluate(() => [...document.querySelectorAll('input, select, textarea')]
+    .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.getAttribute('aria-label') ?? e.className))).toEqual([])
+
+  // Saving needs no scrolling, and what is wrong shows next to it.
+  await page.getByRole('button', { name: 'Add a stay' }).click()
+  const form = page.getByRole('dialog', { name: 'New stay' })
+  const save = form.getByRole('button', { name: 'Save stay' })
+  await expect(save).toBeInViewport({ ratio: 1 })
+  const [sheet, bar] = [await form.boundingBox(), await form.locator('.actions').boundingBox()]
+  expect(Math.abs(sheet!.y + sheet!.height - bar!.y - bar!.height)).toBeLessThan(3)
+  // Straight from the browser, so it does not scroll the form first.
+  await save.evaluate((button: HTMLButtonElement) => button.click())
+  await expect(form.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/small-form.png` })
 })

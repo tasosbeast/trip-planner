@@ -98,7 +98,7 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 }
 .leg-mode { color: var(--ink); }
 /* Close to its heading, which it belongs to. */
-.day-travel { margin: -0.375rem 0 0.75rem 0.5rem; font-size: 0.875rem; color: var(--ink-soft); }
+.day-travel { display: flex; flex-wrap: wrap; gap: 0 0.875rem; margin: -0.375rem 0 0.75rem 0.5rem; font-size: 0.875rem; color: var(--ink-soft); }
 .leg-time { color: var(--ink); white-space: nowrap; }
 .terminal .station { border-color: transparent; background: var(--ink); color: var(--night); }
 .terminal .station svg { width: 1rem; height: 1rem; }
@@ -209,7 +209,7 @@ button.leg-time:hover { text-decoration-color: currentColor; }
   background: var(--night); border: 1px solid #5c6da8; border-radius: 1.5rem;
 }
 .add-place input::placeholder { color: var(--ink-soft); opacity: 1; }
-.add-options { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.5rem; padding: 0 0.25rem; font-size: 0.875rem; color: var(--ink-soft); }
+.add-options { display: flex; flex-wrap: wrap; white-space: nowrap; align-items: center; justify-content: space-between; gap: 0 1rem; margin-top: 0.5rem; padding: 0 0.25rem; font-size: 0.875rem; color: var(--ink-soft); }
 .add-options .link { min-height: 2.25rem; color: var(--ink); }
 .add-options select, .leg-pick {
   field-sizing: content; min-height: 2.25rem; max-width: 13rem; font: inherit; color: var(--ink); background: transparent; border: 0; border-radius: 0.5rem; cursor: pointer;
@@ -368,6 +368,7 @@ option { background: var(--panel); color: var(--ink); }
 .holiday-list li { display: grid; grid-template-columns: 6.5rem 1fr; padding: 0.375rem 0; break-inside: avoid; }
 .holiday-list time { color: var(--ink-soft); }
 .holiday-list small { display: block; margin: 0; }
+@media (max-width: 30rem) { .year-settings { grid-template-columns: 1fr; } }
 @media (min-width: 52rem) { .year-top { grid-template-columns: 1fr 1fr; } }
 
 /* The suggested plan, before it is used. */
@@ -504,6 +505,13 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .fields small { margin-top: -0.625rem; font-size: 0.8125rem; color: var(--ink-soft); }
 .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr)); gap: 1.125rem 0.875rem; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.625rem; }
+/* A long form keeps its buttons, and what is wrong, in sight. */
+@media (min-height: 30rem) {
+  dialog.sheet { scroll-padding-bottom: 5.5rem; }
+  /* The sheet's own padding counts, so these reach below it to the edge. */
+  dialog.sheet > .fields > .actions { position: sticky; z-index: 2; bottom: -1.75rem; margin: -0.5rem -1.75rem -1.75rem; padding: 0.75rem 1.75rem 1.25rem; background: var(--panel); }
+  dialog.sheet > .fields > .form-error:has(~ .actions) { position: sticky; z-index: 2; bottom: 3rem; padding-block: 0.5rem; background: var(--panel); }
+}
 .fields textarea { padding-block: 0.625rem; resize: vertical; }
 .form-error { color: #ff9aa3; }
 .form-note { font-size: 0.875rem; }
@@ -608,6 +616,9 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 @media (pointer: coarse) {
   .add-stop, .stop-actions > :not(.stop-menu), .stop-menu > button, .stop-menu-list > *, .stop-when input, .stop-when select, .meal-actions .link, .add-options .link, .add-options select, .leg-pick, button.leg-time, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button { min-height: 2.75rem; }
   .trip-map .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
+  .stop::before { inset-block: -0.4375rem; }
+  /* An iPhone zooms the whole page in when the letters of a field are smaller. */
+  .add-options select, .leg-pick, .stop-when input, .stop-when select, .stop-menu-list > select { font-size: 1rem; }
 }
 
 @media (max-width: 47.99rem) {
@@ -619,9 +630,12 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   /* The map gets its own place between the buttons and the words. */
   .world { top: 7.5rem; mask-image: linear-gradient(transparent, #000 8%, #000 40%, transparent 62%); }
   .trips-page::before { display: none; }
-  .next-trip { margin: 13rem 0 3.5rem; }
+  .trips-header h1 { flex-basis: 100%; }
+  .next-trip { margin: 11.5rem 0 3.5rem; }
   .plan-panel { inset: 0; width: auto; padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem calc(6.5rem + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: var(--panel); }
   .trip-header h1 { font-size: 2.375rem; }
+  .day-heading { gap: 0.625rem; }
+  .route-pick { grid-template-columns: auto 1fr auto auto; gap: 0.625rem; }
   .day-strip { top: -1.5rem; margin-inline: -1.25rem; }
   .trip-map { visibility: hidden; }
   [data-view='map'] .trip-map { visibility: visible; }
@@ -631,7 +645,12 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .view-switch {
     position: absolute; z-index: 6; left: 50%; translate: -50% 0;
     bottom: calc(1.25rem + env(safe-area-inset-bottom));
-    display: flex; padding: 0.25rem; background: rgb(26 37 80 / 0.92); border: 1px solid var(--edge); border-radius: 2rem;
+    display: flex; padding: 0.25rem; background: var(--raised); border: 1px solid var(--edge); border-radius: 2rem;
+  }
+  /* The plan fades out behind the switch, so its words do not run through it. */
+  [data-view='plan']::after {
+    content: ''; position: absolute; z-index: 5; inset: auto 0 0; height: calc(6.5rem + env(safe-area-inset-bottom)); pointer-events: none;
+    background: linear-gradient(transparent, var(--panel) 45%);
   }
   .view-switch button { min-width: 5.5rem; min-height: 2.75rem; border-radius: 2rem; font-weight: 500; }
   .view-switch button[aria-pressed='true'] { background: var(--ink); color: var(--night); }

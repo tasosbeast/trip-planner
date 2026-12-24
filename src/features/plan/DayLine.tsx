@@ -119,7 +119,6 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
             title
           )}
         </h2>
-        {color && totalKm > 0 && <span title={legs.every((way) => way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>}
         {color && cost > 0 && <span className="cost">{formatMoney(cost, currency)}</span>}
         {editing?.onAddDay && day !== null && (
           <StopMenu label={`Add a day next to ${title}`} sign={<CalendarPlus size={18} aria-hidden />} closes>
@@ -128,7 +127,12 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
           </StopMenu>
         )}
       </div>
-      {color && travel > 0 && <p className="day-travel">About {formatMinutes(travel)} of travel</p>}
+      {color && totalKm > 0 && (
+        <p className="day-travel">
+          <span title={legs.every((way) => way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>
+          {travel > 0 && <span>About {formatMinutes(travel)} of travel</span>}
+        </p>
+      )}
       <DayBookings entries={bookings} onOpen={onOpenBooking} />
 
       {items.length > 0 && (
