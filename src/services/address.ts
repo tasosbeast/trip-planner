@@ -7,7 +7,7 @@ const NEAR_KM = 100
 /** Words that say nothing about which street it is, and are often written in another way. */
 const COMMON = new Set(['road', 'street', 'avenue', 'lane', 'square', 'the', 'rue', 'via', 'calle', 'rua', 'thanon', 'οδος', 'λεωφορος', 'πλατεια'])
 
-const words = (text: string) =>
+export const words = (text: string) =>
   (text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ').match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !COMMON.has(w.replace(/σ$/, 'ς')) && !COMMON.has(w))
 
 /** Drops what confuses the search: postcodes, and "off some other road". */

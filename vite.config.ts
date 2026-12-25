@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import type { Plugin } from 'vite'
+import type { Connect, Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { mapLink } from './server/mapLink.ts'
 
 // Runs inside the service worker, so it cannot use anything outside itself.
 // 'maps-allowed' exists only while someone is signed in: see src/lib/offline.ts.
@@ -27,10 +28,22 @@ const photoLanguages: Plugin = {
   },
 }
 
+// Online, server/worker.ts answers this.
+const answerMapLinks = ({ middlewares }: { middlewares: Connect.Server }) => {
+  middlewares.use('/api/map-link', (request, response) => {
+    void mapLink(new Request(new URL(request.originalUrl ?? '', 'http://localhost'), { method: request.method ?? 'GET' })).then(async (answer) => {
+      response.writeHead(answer.status, Object.fromEntries(answer.headers))
+      response.end(await answer.text())
+    })
+  })
+}
+const mapLinks: Plugin = { name: 'map-links', configureServer: answerMapLinks, configurePreviewServer: answerMapLinks }
+
 export default defineConfig({
   plugins: [
     react(),
     photoLanguages,
+    mapLinks,
     VitePWA({
       // A new version waits until you choose it, so it never interrupts a half-filled form.
       registerType: 'prompt',
@@ -75,5 +88,5 @@ export default defineConfig({
   ],
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', include: ['src/**/*.test.{ts,tsx}'] },
+  test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', include: ['{src,server}/**/*.test.{ts,tsx}'] },
 })

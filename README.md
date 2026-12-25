@@ -20,7 +20,7 @@ Before the last step, copy `.env.example` to `.env.local` and fill in the addres
 
 ## Put it online
 
-The online app has its own settings in `.env.online`, with the same names as `.env.local`. `npm run build:online` writes it to `dist-online`, away from the build the tests use, and `npx wrangler deploy` sends that to Cloudflare. Database changes go separately: `npx supabase db push --remote`.
+The online app has its own settings in `.env.online`, with the same names as `.env.local`. `npm run build:online` writes it to `dist-online`, away from the build the tests use, and `npx wrangler deploy` sends that to Cloudflare, together with `server/`, which opens short Google Maps links. Database changes go separately: `npx supabase db push --remote`.
 
 `npm run backup` saves the online trips, accounts and ticket files in `backups`, which stays out of git. Docker must be open. Take one before every database change.
 

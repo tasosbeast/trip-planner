@@ -54,14 +54,16 @@ export async function nearbyFood(at: Coords, signal: AbortSignal): Promise<Place
   return parsePlaces(await response.json())
 }
 
-/** Searches OpenStreetMap through Photon, preferring places near the trip. */
-export async function searchPlaces(query: string, near: Coords | null, signal: AbortSignal): Promise<Place[]> {
+/** Searches OpenStreetMap through Photon, preferring places near the trip. An address is looked for only among streets and houses. */
+export async function searchPlaces(query: string, near: Coords | null, signal: AbortSignal, only?: 'addresses'): Promise<Place[]> {
   const url = new URL('https://photon.komoot.io/api/')
-  url.search = new URLSearchParams({
+  const params = new URLSearchParams({
     q: query, limit: '6', lang: 'en',
     // About 10 km precision: enough to rank results without sharing exact plans.
     ...(near && { lat: near.lat.toFixed(1), lon: near.lng.toFixed(1) }),
-  }).toString()
+  })
+  if (only) for (const layer of ['house', 'street']) params.append('layer', layer)
+  url.search = params.toString()
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(`Place search failed: ${response.status}`)
   return parsePlaces(await response.json())

@@ -1,6 +1,9 @@
 import { useState, type ReactNode, type Ref } from 'react'
+import { findGoogleLink } from '../../lib/googleLink'
 import type { Coords } from '../../lib/types'
+import type { LinkedPlace } from '../../services/googlePlace'
 import type { Place } from '../../services/places'
+import { useGoogleLink } from '../../services/useGoogleLink'
 import { usePlaceSearch } from '../../services/usePlaceSearch'
 import { newItem } from './planOps'
 import type { PlanItem } from '../../lib/types'
@@ -20,17 +23,29 @@ type Props = {
 
 export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef }: Props) {
   const [text, setText] = useState('')
-  const typed = text.trim()
+  const link = findGoogleLink(text)
+  const typed = link ? '' : text.trim().slice(0, 200)
   const { places, isError, isFetching } = usePlaceSearch(typed, near)
+  const google = useGoogleLink(link, near)
+  const linked = google.data?.kind === 'place' ? google.data : null
+  const name = linked?.name ?? typed
 
-  function add(place: Place | null) {
+  function add(place: Place | LinkedPlace | null) {
+    const address = place?.address ?? linked?.address
     onAdd(newItem({
-      title: (place?.name ?? typed).slice(0, 200),
+      title: (place?.name ?? name).slice(0, 200),
       dayIndex: target,
-      ...(place && { type: place.type, coords: place.coords, address: place.address.slice(0, 300) || null }),
-    }), place?.id)
+      ...(address !== undefined && { address: address.slice(0, 300) || null }),
+      ...(place && { type: place.type, coords: place.coords }),
+    }), (place && ('osmId' in place ? place.osmId : place.id)) ?? undefined)
     setText('')
   }
+
+  const linkStatus = google.isError ? 'That link could not be opened. Try again, or type the name of the place.'
+    : google.isFetching ? 'Opening the Google Maps link'
+    : google.data?.kind === 'directions' ? 'That link is for directions. In Google Maps, open the place itself and share that.'
+    : google.data?.kind === 'unknown' ? 'That link does not lead to one place. In Google Maps, open the place itself and share that.'
+    : linked?.places.length === 0 ? 'Not found on this map. Add it without a location, or pin it on the map.' : ''
 
   return (
     <div className="add-place" role="search" aria-label="Add a stop">
@@ -38,8 +53,8 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
         ref={inputRef}
         type="search"
         value={text}
-        maxLength={200}
-        placeholder="Add a place or an idea"
+        maxLength={3000}
+        placeholder="Place, idea or Google Maps link"
         aria-label="Add a place or an idea"
         onChange={(e) => setText(e.target.value)}
       />
@@ -53,8 +68,16 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
         </label>
         {others}
       </div>
-      {typed && (
+      {name && (
         <ul className="place-results">
+          {linked?.places.map((place) => (
+            <li key={place.key}>
+              <button type="button" onClick={() => add(place)}>
+                <span>{place.name}</span>
+                <small>{place.where}</small>
+              </button>
+            </li>
+          ))}
           {places?.map((place) => (
             <li key={place.id}>
               <button type="button" onClick={() => add(place)}>
@@ -65,13 +88,13 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
           ))}
           <li>
             <button type="button" onClick={() => add(null)}>
-              <span>Add “{typed}” without a location</span>
+              <span>Add “{name}” without a location</span>
             </button>
           </li>
         </ul>
       )}
       <p className="search-status" role="status">
-        {isError
+        {link ? linkStatus : isError
           ? 'Place search is not answering. Add it without a location, or pin it on the map.'
           : isFetching ? 'Searching' : places?.length === 0 ? 'No places found with that name.' : ''}
       </p>

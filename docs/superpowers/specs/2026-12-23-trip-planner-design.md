@@ -85,6 +85,14 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - On a phone a bar at the bottom holds Today (on the days of the trip), Plan, Map and Budget, on every screen of the trip. Wider screens have these at the top.
 - The top of the plan is short, so the days start high: search, "Stay, ticket or pin", "Plan my days" and the opening hours to check. People, Edit trip and Delete trip are under "More".
 
+### Google Maps links
+
+- A Google Maps link pasted in the search adds its place. Links from the website hold the exact position, which is kept.
+- Links shared from a phone hold only the name, the address and a number for the place. The number gives an area that can be some kilometres off, so it only limits the search in OpenStreetMap: first by name, then by street. A place found only by its street says so.
+- A place that is not found is never put at a guessed position. It keeps its name and address without a location.
+- Browsers may not see where a short link leads, so `/api/map-link` opens it: a Cloudflare Worker online, Vite on this computer. It accepts only the code of a Google Maps link and answers only with a Google Maps address.
+- Nothing else is read from Google: no reviews, photos or opening hours.
+
 ### Phone and offline
 - The app can be installed. A new version waits until you choose to reload.
 - Trips, budgets and years you opened are kept on the device and can be read offline, also after the sign-in has run out. Nothing can be changed offline. An open form stays open.
@@ -153,7 +161,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Map: OpenFreeMap (no key; keep attribution visible)
 - Search: Photon (no key; fair use). Debounce 350 ms, minimum 3 characters, cancel stale requests, cache results. On failure, still allow dropping a pin.
 - Holidays: Nager.Date `/api/v4/Holidays/{country}/{year}`. Cache results; if unavailable, show the year view without them.
-- Only search text and approximate map position go to Photon, never trip or user details.
+- Only search text and approximate map position go to Photon, never trip or user details. Only the code of a pasted short link goes to Google.
 
 **Structure**
 ```
@@ -161,6 +169,7 @@ supabase/migrations/    tables, access rules, functions
 supabase/tests/         access-rule tests
 src/lib/                supabase client, money, dates, geo, settle-up
 src/services/           places.ts, holidays.ts
+server/                 opens short Google Maps links
 src/features/           auth, trips, plan, map, budget, people, year, settings
 e2e/                    browser tests
 ```
