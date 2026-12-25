@@ -678,6 +678,8 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .feedback .feedback-words { margin: 0.375rem 0 0.5rem; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 .feedback-from { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.875rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 .feedback-from a { display: inline-block; min-height: 1.5rem; }
+/* The box is at least 300px wide, a little more than the fields on a phone. */
+.robot-check { margin: 0 -0.5rem; min-width: 0; }
 .night-credit, .map-credit { position: absolute; right: 1rem; left: 1rem; width: fit-content; margin-left: auto; text-align: right; bottom: 0.5rem; font-size: 0.75rem; color: var(--ink-soft); }
 .night-credit a, .map-credit a { display: inline-block; min-height: 1.5rem; line-height: 1.5rem; margin-left: 0.375rem; }
 @media (prefers-reduced-motion: no-preference) {

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { authMessage } from './authErrors'
 import { NightMap } from './NightMap'
+import { RobotCheck } from './RobotCheck'
 
 type Mode = 'sign-in' | 'create' | 'forgot'
 const TITLES: Record<Mode, string> = { 'sign-in': 'Sign in', create: 'Create your account', forgot: 'Forgot your password?' }
@@ -19,6 +20,11 @@ export function AuthScreen() {
   const [mode, setMode] = useState<Mode>(invited ? 'create' : linkFailed ? 'forgot' : 'sign-in')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Without a key nothing is checked, as on your own computer.
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
+  const [proof, setProof] = useState<string | null>(null)
+  const [checks, setChecks] = useState(0)
+  const [checkFailed, setCheckFailed] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   function show(next: Mode) {
@@ -29,19 +35,34 @@ export function AuthScreen() {
     if (linkFailed) void navigate('/', { replace: true })
   }
 
+  function checkAgain() {
+    setProof(null)
+    setCheckFailed(false)
+    setChecks((n) => n + 1)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const text = (name: string) => String(form.get(name) ?? '')
     const email = text('email').trim()
+    if (siteKey && !proof) {
+      if (checkFailed) checkAgain()
+      return setError(checkFailed
+        ? 'The check that you are not a robot did not load. If something on this device blocks parts of pages, turn it off for this one. Then try again.'
+        : 'Still checking that you are not a robot. Try again in a moment.')
+    }
+    const checked = proof ? { captchaToken: proof } : {}
     setBusy(true)
     setError(null)
     const { error } = mode === 'create'
-      ? await supabase.auth.signUp({ email, password: text('password'), options: { data: { display_name: text('name').trim() } } })
+      ? await supabase.auth.signUp({ email, password: text('password'), options: { ...checked, data: { display_name: text('name').trim() } } })
       : mode === 'forgot'
-        ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/new-password` })
-        : await supabase.auth.signInWithPassword({ email, password: text('password') })
+        ? await supabase.auth.resetPasswordForEmail(email, { ...checked, redirectTo: `${window.location.origin}/new-password` })
+        : await supabase.auth.signInWithPassword({ email, password: text('password'), options: checked })
     setBusy(false)
+    // Each proof works once.
+    if (siteKey) checkAgain()
     if (error) setError(authMessage(error, mode === 'forgot' ? 'The email was not sent. Check your connection, then try again.' : undefined))
     else if (mode === 'forgot') setSentTo(email)
   }
@@ -97,6 +118,7 @@ export function AuthScreen() {
             <p>If {sentTo} has an account, a link is on its way. It works once, for one hour. If you do not see it, look in your spam folder.</p>
           )}
         </div>
+        {siteKey && !sentTo && <RobotCheck key={checks} siteKey={siteKey} onProof={setProof} onFail={() => setCheckFailed(true)} />}
         {error && <p className="form-error" role="alert">{error}</p>}
         {!sentTo && (mode !== 'forgot' || sendsEmails) && <button className="button primary" disabled={busy}>{ACTIONS[mode]}</button>}
         {sentTo && <button type="button" className="button quiet" onClick={() => setSentTo(null)}>Send it again</button>}

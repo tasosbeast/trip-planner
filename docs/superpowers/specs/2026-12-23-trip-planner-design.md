@@ -76,6 +76,11 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Whoever runs the app reads it at `/feedback`, from a button on the front page that also counts what is new. The database keeps who that is in `private.app_owners`, which nothing in the app can change, and answers nobody else. It is not kept on the device. `npm run feedback` shows the same in a terminal.
 - Until the app can send emails, whoever runs it makes a link for someone who forgot their password. The person chooses the new password alone. The link is used only on a press, because chat apps open links to show a preview, and its secret part is never sent to the server that hosts the app.
 
+### Against misuse
+- Anyone can make an account, so the database limits what one person can store: 50 trips, 2000 stops, 500 stays and tickets, 2000 expenses, 2000 things to pack, 50 people on a trip, and 100 files of 100 MB together. What is on a trip counts for its owner, files count for whoever added them. Requests at the same moment wait for each other, so they cannot slip past a limit. The app shows the reason as the database gives it.
+- Signing up, signing in and asking for a password email carry a proof from Cloudflare Turnstile that this is not a robot, once `VITE_TURNSTILE_SITE_KEY` is set. Supabase checks the proof. Most people never see it.
+- Order when turning it on: first the app with the site key, then the secret key in Supabase. The other way around nobody could sign in.
+
 ### Packing list
 - One list for the trip, opened from More. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.
 - What you add is yours at first. A few usual things are offered with one press, until you have them.

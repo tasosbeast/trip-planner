@@ -6,6 +6,7 @@ const MESSAGES: Record<string, string> = {
   email_address_invalid: 'Check the email address.',
   same_password: 'That is your current password. Choose a different one.',
   over_email_send_rate_limit: 'Too many emails were asked for. Wait a few minutes, then try again.',
+  captcha_failed: 'It could not be checked that you are not a robot. Try again.',
   over_request_rate_limit: 'Too many attempts. Wait a few minutes, then try again.',
 }
 
