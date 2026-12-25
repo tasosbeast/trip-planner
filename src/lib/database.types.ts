@@ -379,7 +379,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "arrange_items":
+            "app_numbers":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "people": number,"recent": number,"step": string
+            }[]
+                           },
+"arrange_items":
 { Args: { "places": Json,"trip": string }; Returns: undefined
                            },
 "create_invite":

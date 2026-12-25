@@ -10,6 +10,7 @@ import { ResetScreen } from './features/auth/ResetScreen'
 import { UserContext } from './features/auth/session'
 import { BudgetScreen } from './features/budget/BudgetScreen'
 import { FeedbackScreen } from './features/feedback/FeedbackScreen'
+import { NumbersScreen } from './features/feedback/NumbersScreen'
 import { JoinScreen } from './features/people/JoinScreen'
 import { PackingScreen } from './features/packing/PackingScreen'
 import { TripsScreen } from './features/trips/TripsScreen'
@@ -58,6 +59,7 @@ function Screens() {
           <Route path="/year/:year?" element={<YearScreen />} />
           <Route path="/new-password" element={<NewPasswordScreen />} />
           <Route path="/feedback" element={<FeedbackScreen />} />
+          <Route path="/numbers" element={<NumbersScreen />} />
           <Route path="/account" element={<AccountScreen />} />
           <Route path="/join" element={<JoinScreen />} />
           <Route path="/trips/:tripId/budget" element={<BudgetScreen />} />

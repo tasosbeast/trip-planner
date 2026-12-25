@@ -65,6 +65,9 @@ test('only who runs the app can read it there', async ({ page, browser }) => {
   await expect(tester.getByRole('link', { name: /Read feedback/ })).toHaveCount(0)
   await tester.goto('/feedback')
   await expect(tester.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+  await tester.goto('/numbers')
+  await expect(tester.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+  await expect(tester.getByRole('link', { name: 'Numbers' })).toHaveCount(0)
   await context.close()
 
   const email = await join(page, 'Olga')
@@ -85,4 +88,13 @@ test('only who runs the app can read it there', async ({ page, browser }) => {
   await page.getByRole('link', { name: /^Read feedback/ }).click()
   await expect(row).toBeVisible()
   await expect(row.getByText('New', { exact: true })).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Your trips' }).click()
+  await page.getByRole('link', { name: 'Numbers' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Sent feedback' })).toContainText(/[1-9]\d* of \d+/)
+  await expect(page.getByText('Tess')).toHaveCount(0)
+  await shot(page, 'numbers')
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await shot(page, 'numbers-wide')
 })

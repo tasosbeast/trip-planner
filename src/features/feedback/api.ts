@@ -31,6 +31,17 @@ export async function markFeedbackSeen(upTo: string): Promise<void> {
   if (error) throw error
 }
 
+/** For each step, how many people took it, and how many of those joined in the last seven days. */
+export type Numbers = Record<string, { people: number; recent: number }>
+
+/** null when this is not who runs the app. */
+export async function readNumbers(): Promise<Numbers | null> {
+  const { data, error } = await supabase.rpc('app_numbers')
+  if (error?.code === '42501') return null
+  if (error) throw error
+  return Object.fromEntries(data.map(({ step, people, recent }) => [step, { people, recent }]))
+}
+
 const PAGES: [RegExp, string][] = [
   [/^\/$/, 'Your trips'], [/^\/year/, 'Year'], [/budget$/, 'Budget'], [/packing$/, 'Packing list'], [/today$/, 'Today'], [/^\/trips\//, 'Plan'],
 ]

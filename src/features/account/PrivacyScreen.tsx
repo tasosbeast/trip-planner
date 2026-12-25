@@ -42,6 +42,7 @@ export function PrivacyScreen() {
           <li>The people on a trip see everything on it, and each other’s names. Days off are only yours.</li>
           <li>Anyone with a view-only link sees that trip’s stops, stays and journeys, but no costs, notes, files or people. That lasts until you turn the link off.</li>
           <li>The maker of the app runs the database and could look inside. That happens only to fix a problem or to keep the app safe.</li>
+          <li>The maker also sees counts without names, such as how many people planned a trip or came back.</li>
         </ul>
         <p>Do not add passports, card numbers or anything else that would hurt you if it got out.</p>
       </section>

@@ -676,10 +676,11 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .feedback-list h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.75rem; font-size: 1.0625rem; font-weight: 500; }
 .feedback-list h2 small { font-size: 0.875rem; font-weight: 350; color: var(--ink-soft); }
 .feedback-list .is-new { color: #ffbe5c; }
-.feedback .trips-header h1, .account .trips-header h1, .privacy .trips-header h1 { margin-top: 1rem; }
+.feedback .trips-header h1, .account .trips-header h1, .privacy .trips-header h1, .numbers .trips-header h1 { margin-top: 1rem; }
 .feedback .feedback-words { margin: 0.375rem 0 0.5rem; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 .feedback-from { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.875rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 .feedback-from a { display: inline-block; min-height: 1.5rem; }
+.numbers section { margin-top: 2.75rem; max-width: 40rem; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .account section, .privacy section { margin-top: 2.75rem; max-width: 40rem; }
 .account section > .button { margin-top: 1.5rem; }
@@ -815,7 +816,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
     background: linear-gradient(transparent, var(--panel) 45%);
   }
   /* These have no bar at the bottom to fade under. */
-  .feedback::after, .account::after, .privacy::after { content: none; }
+  .feedback::after, .account::after, .privacy::after, .numbers::after { content: none; }
   .today::after, .budget::after { background: linear-gradient(transparent, var(--night) 45%); }
   .trip-bar > * { display: grid; place-content: center; min-width: 4.5rem; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 2rem; font-weight: 500; text-decoration: none; }
   .trip-bar > :is([aria-pressed='true'], [aria-current]) { background: var(--ink); color: var(--night); }

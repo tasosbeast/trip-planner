@@ -88,6 +88,7 @@ export function TripsScreen() {
         <Link to="/account" className="button quiet">Account</Link>
         {online && <button type="button" className="button quiet" onClick={() => setWriting(true)}>Send feedback</button>}
         {online && newFeedback !== null && <Link to="/feedback" className="button quiet">Read feedback{newFeedback > 0 && ` (${newFeedback} new)`}</Link>}
+        {online && newFeedback !== null && <Link to="/numbers" className="button quiet">Numbers</Link>}
       </div>
 
       {writing && <FeedbackDialog onClose={() => setWriting(false)} />}

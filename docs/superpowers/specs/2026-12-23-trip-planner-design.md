@@ -87,6 +87,9 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Everyone can always open and delete files they added themselves, also after leaving a trip.
 - `/privacy` can be read without an account. It lists what is kept and which service gets what. When the app keeps something new or asks another service, that page changes too. `VITE_CONTACT_EMAIL` adds an address to it.
 
+### Numbers for who runs the app
+- `/numbers` shows how many people joined, made a trip, planned 5 stops, came back, and use each part. `app_numbers` gives counts only, refuses everyone but the owner, and leaves the owner out. "Came back" means a sign-in was used 12 hours or more after joining, so it misses someone who signed out and stayed away, and can miss a short visit.
+
 ### Packing list
 - One list for the trip, opened from More. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.
 - What you add is yours at first. A few usual things are offered with one press, until you have them.
