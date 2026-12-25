@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 const KEY = 'walkthrough'
 
@@ -67,7 +67,8 @@ export function Walkthrough({ hasStops, onClose }: { hasStops: boolean; onClose:
   const step = all[index]
   const isLast = index === all.length - 1
 
-  useEffect(() => {
+  // Before anything is measured, since a closed dialog has no size.
+  useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
     remember()
@@ -75,16 +76,18 @@ export function Walkthrough({ hasStops, onClose }: { hasStops: boolean; onClose:
   }, [])
 
   const measure = useCallback(() => {
-    if (!step || !card.current) return
+    if (!step || !card.current?.offsetWidth) return
     const box = boxOf(step.at, card.current.offsetHeight)
     setPlace({ box, card: cardPlace(box, { width: card.current.offsetWidth, height: card.current.offsetHeight }) })
   }, [step])
   useLayoutEffect(() => {
-    // After the dialog is open, when the card has its size.
-    const frame = requestAnimationFrame(measure)
+    measure()
+    // The card also changes size on its own, when its letters load or the phone turns.
+    const sizes = new ResizeObserver(measure)
+    if (card.current) sizes.observe(card.current)
     window.addEventListener('resize', measure)
     return () => {
-      cancelAnimationFrame(frame)
+      sizes.disconnect()
       window.removeEventListener('resize', measure)
     }
   }, [measure])

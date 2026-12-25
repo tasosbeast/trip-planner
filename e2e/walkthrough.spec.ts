@@ -66,3 +66,25 @@ test('can be left at once, and opened again', async ({ page }) => {
   await around(page).getByRole('button', { name: 'Skip' }).click()
   await expect(around(page)).toHaveCount(0)
 })
+
+test('the words stay on the screen of a slow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 623 })
+  // Frames that come early find the dialog still closed, as on a real phone.
+  await page.addInitScript(() => {
+    const later = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (run) => {
+      if (document.querySelector('dialog.walkthrough:not([open])')) {
+        run(performance.now())
+        return 0
+      }
+      return later(run)
+    }
+  })
+  await newTrip(page)
+  await expect(card(page)).toBeVisible()
+  await page.waitForTimeout(350)
+  const words = await card(page).boundingBox()
+  expect(words!.x).toBeGreaterThanOrEqual(0)
+  expect(words!.x + words!.width).toBeLessThanOrEqual(360)
+  expect(words!.y + words!.height).toBeLessThanOrEqual(623)
+})
