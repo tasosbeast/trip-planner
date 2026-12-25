@@ -127,6 +127,18 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - A position known only to more than 200 m starts nothing.
 - Where you are stays on the device, except for those questions, and is not kept there. It is not shared with the people on the trip.
 
+### Riding there
+
+"Start the ride" on Today, for a stop you reach by bus, metro, tram, train or ferry, opens `/trips/:tripId/ride/:placeId`: the walk to the stop, which line to take and towards where, how many stops are left, and the walk from the last stop.
+
+- One question to Transitous when you start, from where you are: which journey of the chosen kind gets there first now. "Leaves at" says "by the timetable", unless the time comes from the vehicle itself. A new question only when you press "New way from here".
+- Without a position, a connection or an answer, the typical journey of the plan can be used instead, without a time.
+- You say when you are on board. If you forget, it is noticed once you have moved 250 m along the line.
+- Stops are counted by your position on the line. Where none arrives for 45 seconds, such as underground, the time goes on from the last one, and every number says "about".
+- "Get off next" one stop before, "Get off now" within 80 m. Phones that can, vibrate. It never moves on by itself: you say that you got off.
+- Farther than 250 m from the line it says so, since you may have passed your stop.
+- It works while the app is open and the screen is on. A page the phone closed picks up where it was, for 4 hours. What it keeps for that is the journey, not your position.
+
 ### Calendar and PDF
 
 A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, also in the example and behind view links.

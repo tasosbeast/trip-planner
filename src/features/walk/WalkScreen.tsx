@@ -1,7 +1,7 @@
 import {
   ArrowUp, ArrowUpLeft, ArrowUpRight, CornerUpLeft, CornerUpRight, Flag, Ship, Undo2, type LucideIcon,
 } from 'lucide-react'
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
 import { dayColor } from '../../lib/dayColors'
 import { daysBetween, today } from '../../lib/dates'
@@ -23,9 +23,9 @@ const ICONS: Record<TurnKind, LucideIcon> = {
 /** Closer than this, a distance only distracts. */
 const NOW_M = 12
 
-type Place = { title: string; coords: { lat: number; lng: number }; day: number }
+export type Place = { title: string; coords: { lat: number; lng: number }; day: number }
 
-function findPlace(trip: Trip, id: string): Place | null {
+export function findPlace(trip: Trip, id: string): Place | null {
   const item = trip.items.find((i) => i.id === id)
   if (item) return item.coords && { title: item.title, coords: item.coords, day: item.dayIndex ?? 0 }
   const booking = trip.bookings.find((b) => b.id === id)
@@ -40,14 +40,27 @@ export function WalkScreen({ trip, placeId }: { trip: Trip; placeId: string }) {
   return place ? <WalkTo key={placeId} place={place} back={back} /> : <Navigate to={back} replace />
 }
 
+type WalkToProps = {
+  place: Place
+  back: string
+  /** You closed it, or are there. */
+  onEnd?: () => void
+  /** What comes after this walk, when it is a part of a longer way. */
+  then?: ReactNode
+  /** For such a part: goes on by itself, or when you say so yourself. */
+  onThere?: () => void
+  thereLabel?: string
+}
+
 /** The way to one place, turn by turn, for a phone in the hand. */
-function WalkTo({ place: { title, coords: { lat, lng }, day }, back }: { place: Place; back: string }) {
+export function WalkTo({ place: { title, coords: { lat, lng }, day }, back, onEnd, then, onThere, thereLabel }: WalkToProps) {
   // The same place stays the same object while the trip is refreshed, so the map does not start over.
   const to = useMemo(() => ({ lat, lng }), [lat, lng])
   const { status, fix, route, progress, detour, again } = useWalk(to)
   const [follow, setFollow] = useState(true)
   const now = useNow()
   useScreenOn(status === 'walking')
+  useEffect(() => { if (status === 'arrived') onThere?.() }, [status, onThere])
 
   const google = <a className="button quiet" href={directionsUrl(null, to, 'walk')} target="_blank" rel="noreferrer">Google Maps</a>
   const retry = <button type="button" className="button primary" onClick={again}>Try again</button>
@@ -64,8 +77,8 @@ function WalkTo({ place: { title, coords: { lat, lng }, day }, back }: { place: 
     none: { title: `No way on foot was found to ${title}`, buttons: <>{google}{retry}</> },
     failed: { title: 'The way could not load', text: `Check your connection, or try again in a minute. ${title} is ${formatMetres(awayM)} away in a straight line.`, buttons: <>{retry}{google}</> },
     arrived: awayM > 60
-      ? { title: 'The path ends here', text: `${title} is ${formatMetres(awayM)} away in a straight line.`, buttons: <Link className="button primary" to={back} replace>Back to today</Link> }
-      : { title: `You are at ${title}`, buttons: <Link className="button primary" to={back} replace>Back to today</Link> },
+      ? { title: 'The path ends here', text: `${title} is ${formatMetres(awayM)} away in a straight line.`, buttons: <Link className="button primary" to={back} replace onClick={onEnd}>Back to today</Link> }
+      : { title: `You are at ${title}`, buttons: <Link className="button primary" to={back} replace onClick={onEnd}>Back to today</Link> },
   }
   const message = messages[status]
 
@@ -84,6 +97,8 @@ function WalkTo({ place: { title, coords: { lat, lng }, day }, back }: { place: 
             {detour === 'asking' ? 'You left the way. Finding a new one.' : 'You left the way, and a new one could not load. The map still shows the last one.'}
           </p>
         )}
+        {then}
+        {onThere && <div className="today-buttons"><button type="button" className="button quiet" onClick={onThere}>{thereLabel}</button></div>}
         {status === 'walking' && fix && fix.accuracy > 50 && <p>Your position is known to about {formatMetres(fix.accuracy)}.</p>}
       </section>
 
@@ -99,7 +114,7 @@ function WalkTo({ place: { title, coords: { lat, lng }, day }, back }: { place: 
           )}
           <div className="walk-buttons">
             {route && <button type="button" className="button quiet" onClick={() => setFollow(!follow)}>{follow ? 'Whole way' : 'Follow me'}</button>}
-            <Link className="button quiet" to={back} replace>End</Link>
+            <Link className="button quiet" to={back} replace onClick={onEnd}>End</Link>
           </div>
         </div>
       )}

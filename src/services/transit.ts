@@ -19,6 +19,12 @@ export type RidePart = {
   line: [number, number][]
   /** From where you get on to where you get off. Empty when not all are known, and missing on ways kept from before. */
   calls?: Call[]
+  /** What is written on the front as where it goes. */
+  towards?: string | null
+  /** When it leaves, for a journey looked up for right now. */
+  leaves?: string | null
+  /** The time comes from the vehicle itself, and not only from the timetable. */
+  isLive?: boolean
 }
 export type Journey = Route & { parts: RidePart[] }
 
@@ -74,9 +80,13 @@ type RawLeg = {
   from?: RawStop
   to?: RawStop
   intermediateStops?: RawStop[]
+  headsign?: string
+  startTime?: string
+  realTime?: boolean
+  cancelled?: boolean
   legGeometry?: { points?: string; precision?: number }
 }
-type Raw = { itineraries?: { duration?: number; legs?: RawLeg[] }[] } | null
+type Raw = { itineraries?: { duration?: number; endTime?: string; legs?: RawLeg[] }[] } | null
 
 /** Bilingual names come as "สยาม;Siam". The last one is for visitors. */
 const stopName = (name: string | undefined) => name?.split(';').at(-1)?.trim() ?? ''
@@ -94,13 +104,13 @@ function callsOf({ from, to, intermediateStops = [] }: RawLeg): Call[] {
   return calls.length === intermediateStops.length + 2 ? calls : []
 }
 
-type Option = Journey & { /** As the service names them, for each part. */ kinds: string[] }
+type Option = Journey & { /** As the service names them, for each part. */ kinds: string[]; /** When you get there, in milliseconds. */ ends: number }
 
 export function parseJourneys(json: unknown): Option[] {
   const { itineraries } = (json as Raw) ?? {}
   if (!Array.isArray(itineraries)) throw new Error('Unexpected journey answer')
-  return itineraries.flatMap(({ duration, legs }): Option[] => {
-    if (typeof duration !== 'number' || !legs?.length) return []
+  return itineraries.flatMap(({ duration, endTime, legs }): Option[] => {
+    if (typeof duration !== 'number' || !legs?.length || legs.some((l) => l.cancelled)) return []
     const kinds: string[] = []
     const parts: RidePart[] = []
     for (const leg of legs) {
@@ -116,13 +126,13 @@ export function parseJourneys(json: unknown): Option[] {
         from: stopName(leg.from?.name), to: stopName(leg.to?.name),
         minutes: Math.max(1, Math.round((leg.duration ?? 0) / 60)),
         stops: mode === 'walk' ? 0 : (leg.intermediateStops?.length ?? 0) + 1,
-        ...(mode === 'walk' ? {} : { calls: callsOf(leg) }),
+        ...(mode === 'walk' ? {} : { calls: callsOf(leg), towards: stopName(leg.headsign) || null, leaves: leg.startTime ?? null, isLive: !!leg.realTime }),
       })
     }
     if (parts.every((p) => p.mode === 'walk')) return []
     const line = parts.flatMap((p) => p.line)
     const km = line.slice(1).reduce((sum, [lng, lat], i) => sum + distanceKm({ lng: line[i]![0], lat: line[i]![1] }, { lng, lat }), 0)
-    return [{ parts, kinds, line, km, minutes: Math.round(duration / 60) }]
+    return [{ parts, kinds, line, km, minutes: Math.round(duration / 60), ends: Date.parse(endTime ?? '') || 0 }]
   })
 }
 
@@ -134,14 +144,14 @@ const effort = (journey: Journey) => journey.minutes + CHANGE * (rides(journey).
 export const mainMode = (journey: Journey) => rides(journey).reduce((a, b) => (b.minutes > a.minutes ? b : a)).mode as TransitMode
 
 /** The easiest journey that is mostly by this kind of transport, or else uses it at all. */
-export function bestJourney(options: Option[], mode: TransitMode): Journey | null {
+export function bestJourney(options: Option[], mode: TransitMode, cost: (option: Option) => number = effort): Journey | null {
   const longest = (o: Option) => o.kinds[o.parts.indexOf(rides(o).reduce((a, b) => (b.minutes > a.minutes ? b : a)))] ?? ''
   const mostly = options.filter((o) => KINDS[mode].includes(longest(o)))
   const some = mostly.length > 0 ? mostly : options.filter((o) => o.kinds.some((k) => KINDS[mode].includes(k)))
-  const best = some.sort((a, b) => effort(a) - effort(b))[0]
+  const best = some.sort((a, b) => cost(a) - cost(b))[0]
   if (!best) return null
-  const { kinds, ...journey } = best
-  void kinds
+  const { kinds, ends, ...journey } = best
+  void [kinds, ends]
   return journey
 }
 
@@ -189,4 +199,13 @@ export function fetchJourneys(from: Coords, to: Coords, kind: DayKind, today: st
 export async function fetchJourney(mode: TransitMode, from: Coords, to: Coords, kind: DayKind, today: string, signal: AbortSignal, urgent = false): Promise<Journey | null> {
   const found = bestJourney(await fetchJourneys(from, to, kind, today, urgent), mode)
   return found ?? bestJourney(await plan(from, to, sampleTime(kind, to.lng, today), mode, signal, urgent), mode)
+}
+
+/** Which one gets you there first, setting off now. Not kept anywhere: it starts where you are. */
+export async function fetchJourneyNow(mode: TransitMode, from: Coords, to: Coords, signal: AbortSignal): Promise<Journey | null> {
+  const near = ({ lat, lng }: Coords) => ({ lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) })
+  const time = new Date().toISOString()
+  const soonest = (option: Option) => option.ends / 60_000 + CHANGE * (rides(option).length - 1)
+  const look = async (only: TransitMode | null) => bestJourney(await plan(near(from), near(to), time, only, signal, true), mode, soonest)
+  return (await look(null)) ?? look(mode)
 }

@@ -993,3 +993,5 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .walk .trip-map .maplibregl-ctrl-bottom-right { bottom: calc(7rem + env(safe-area-inset-bottom)); }
 @media (max-width: 30rem) { .walk:has(.walk-left) .trip-map .maplibregl-ctrl-bottom-right { bottom: calc(10rem + env(safe-area-inset-bottom)); } }
 .today-ways { display: flex; gap: 1.25rem; }
+.ride-icon { grid-row: span 2; color: var(--day); }
+.ride-icon svg { width: 3rem; height: 3rem; stroke-width: 1.5; }

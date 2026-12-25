@@ -5,6 +5,7 @@ import { dayColor } from '../../lib/dayColors'
 import { openings, timeOf } from '../../lib/hours'
 import { formatMinutes } from '../../lib/travelTime'
 import type { Trip } from '../../lib/types'
+import { transitFor } from '../../services/transit'
 import { BookingDialogs, type OpenBooking } from '../bookings/BookingDialogs'
 import { DayBookings } from '../bookings/BookingList'
 import { bookingsOnDay } from '../bookings/bookingOps'
@@ -36,6 +37,8 @@ function wayText({ minutes, mode, isMeasured }: Way) {
 
 /** Meant to be walked, or nobody said how. */
 const isWalk = ({ coords, way }: Step) => !!coords && (way?.mode ?? 'walk') === 'walk'
+/** By a line with stops. */
+const isRide = ({ coords, way }: Step) => !!coords && !!way && transitFor(way.mode, coords, coords) !== null
 
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const clockOf = (step: Step) => `${step.isSet ? '' : 'about '}${timeOf(step.isSet ? step.at : Math.round(step.at / 5) * 5)}`
@@ -103,9 +106,10 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
           <StepNotes step={next} hours={hoursNote(next)} />
           <div className="today-buttons">
             {isWalk(next) && <Link className="button primary" to={`${plan}/walk/${next.id}`}>Start walking</Link>}
+            {isRide(next) && <Link className="button primary" to={`${plan}/ride/${next.id}`}>Start the ride</Link>}
             {next.coords && (
-              <a className={`button ${isWalk(next) ? 'quiet' : 'primary'}`} href={directionsUrl(null, next.coords, next.way?.mode ?? null)} target="_blank" rel="noreferrer">
-                {isWalk(next) ? 'Google Maps' : 'Directions'}
+              <a className={`button ${isWalk(next) || isRide(next) ? 'quiet' : 'primary'}`} href={directionsUrl(null, next.coords, next.way?.mode ?? null)} target="_blank" rel="noreferrer">
+                {isWalk(next) || isRide(next) ? 'Google Maps' : 'Directions'}
               </a>
             )}
             {next.booking && <button type="button" className="button quiet" onClick={() => open(next.id)}>Open the ticket</button>}

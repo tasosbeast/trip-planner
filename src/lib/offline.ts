@@ -52,6 +52,8 @@ export function forgetOtherTrips(queryClient: QueryClient, userId: string, tripI
 export function forgetEverything(queryClient: QueryClient) {
   queryClient.clear()
   void del(STORE).catch(() => {})
+  // A ride under way.
+  try { sessionStorage.removeItem('ride') } catch { /* No storage, so nothing to forget. */ }
   if (!('caches' in window)) return
   // The mark goes first. Map areas still on their way are then no longer saved.
   void caches.delete(MAPS_ALLOWED)

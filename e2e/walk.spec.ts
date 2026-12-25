@@ -85,6 +85,8 @@ test('walks you to the next stop, turn by turn, and finds a new way when you lea
   const next = page.getByRole('region', { name: 'What to do next' })
   await expect(next.getByRole('heading')).toHaveText('Turn left onto Avenida Brasília')
   await expect(next).toContainText('800 m')
+  // Credited once the way is on the map.
+  await expect(page.getByRole('link', { name: 'FOSSGIS' })).toBeAttached()
   await expect(next).toContainText('Start along Praça do Império')
   await expect(page.getByText('1.5 km, there about 12:18')).toBeVisible()
   await shot(page, 'start')

@@ -2,10 +2,8 @@ import { distanceKm } from '../../lib/geo'
 import type { Coords } from '../../lib/types'
 import { profileFor } from '../../services/routes'
 import { fetchWalk, type WalkRoute } from '../../services/walk'
+import { watchPosition, type Fix } from './position'
 import { progressOn, type Progress } from './progress'
-
-/** Your position, and how many metres it may be wrong by. */
-export type Fix = { coords: Coords; accuracy: number }
 
 export type Walk = {
   /**
@@ -40,7 +38,6 @@ export function startWalk(to: Coords, show: (walk: Walk) => void): () => void {
   const gone = new AbortController()
   const { signal } = gone
   let walk = NOT_STARTED
-  let watch: number | null = null
   let offSince: number | null = null
   let isAsking = false
   let askedAt = -Infinity
@@ -89,33 +86,22 @@ export function startWalk(to: Coords, show: (walk: Walk) => void): () => void {
     }
   }
 
-  function look() {
-    if (watch !== null) navigator.geolocation.clearWatch(watch)
-    watch = navigator.geolocation.watchPosition(
-      ({ coords: { latitude: lat, longitude: lng, accuracy } }) => {
-        if (signal.aborted) return
-        const fix = { coords: { lat, lng }, accuracy }
-        if (accuracy <= WEAK_M) locate(fix)
-        else if (!walk.route) change({ status: profileFor('walk', fix.coords, to) ? 'weak' : 'far', fix })
-      },
-      (error) => {
-        if (error.code === error.PERMISSION_DENIED) change({ status: 'blocked' })
-        // On the way, the last position is better than none.
-        else if (!walk.route) change({ status: 'lost' })
-      },
-      { enableHighAccuracy: true, maximumAge: 2_000, timeout: 30_000 },
-    )
-  }
-
-  if (!('geolocation' in navigator)) {
+  const isPossible = watchPosition(
+    signal,
+    (fix) => {
+      if (fix.accuracy <= WEAK_M) locate(fix)
+      else if (!walk.route) change({ status: profileFor('walk', fix.coords, to) ? 'weak' : 'far', fix })
+    },
+    (problem) => {
+      // On the way, the last position is better than none.
+      if (problem === 'blocked' || !walk.route) change({ status: problem })
+    },
+  )
+  if (!isPossible) {
     show({ ...NOT_STARTED, status: 'blocked' })
     return () => {}
   }
-  look()
-  // Some phones stop telling the position for good once the screen was off.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) look() }, { signal })
   // Back online: no need to wait before asking again.
   window.addEventListener('online', () => { askedAt = -Infinity; if (walk.fix && walk.fix.accuracy <= WEAK_M) locate(walk.fix) }, { signal })
-  signal.addEventListener('abort', () => { if (watch !== null) navigator.geolocation.clearWatch(watch) })
   return () => gone.abort()
 }
