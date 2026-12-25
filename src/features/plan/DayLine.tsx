@@ -10,6 +10,8 @@ import { dayText, isKnown, weekdayOf } from '../../lib/hours'
 import { formatMoney } from '../../lib/money'
 import { formatMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
+import type { DayWeather } from '../weather/useTripWeather'
+import { WeatherLine } from '../weather/Weather'
 import type { PlanEditor } from './editor'
 import { MealPrompt } from './MealPrompt'
 import { hasHours, type HoursProblem } from './hoursCheck'
@@ -65,6 +67,7 @@ type Props = {
   tooSoon?: Map<string, TooSoon> | undefined
   items: PlanItem[]
   legs?: Leg[]
+  weather?: DayWeather | undefined
   /** Stays and tickets on this date. */
   bookings?: DayBooking[]
   /** Meals with no place yet. */
@@ -79,7 +82,7 @@ type Props = {
   editing?: Editing | undefined
 }
 
-export function DayLine({ day, title, date, problems, tooSoon, items, legs = [], bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
+export function DayLine({ day, title, date, problems, tooSoon, items, legs = [], weather, bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
   const headingId = useId()
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = straightLegs(items)
@@ -133,6 +136,7 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
           {travel > 0 && <span>About {formatMinutes(travel)} of travel</span>}
         </p>
       )}
+      <WeatherLine weather={weather} />
       <DayBookings entries={bookings} onOpen={onOpenBooking} />
 
       {items.length > 0 && (

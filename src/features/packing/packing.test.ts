@@ -13,6 +13,14 @@ it('asks for a new person when someone left', () => {
   expect(groupThings([thing('Stove', 'cat')], people, 'me')).toMatchObject([{ title: 'Nobody yet' }])
 })
 
+it('offers what suits the weather', () => {
+  const offered = (min: number, max: number, rainy: boolean) => usualThings([], 'me', { min, max, rainy })
+  expect(offered(18, 30, false)).toEqual(expect.arrayContaining(['Sunscreen', 'Sun hat']))
+  expect(offered(18, 30, false)).not.toContain('Rain jacket')
+  expect(offered(-2, 5, true)).toEqual(expect.arrayContaining(['Rain jacket', 'Warm jacket', 'Hat and gloves']))
+  expect(offered(-2, 5, true)).not.toContain('Sunscreen')
+})
+
 it('offers the usual things until you have them, whoever else does', () => {
   const offered = usualThings([thing(' passport or id', 'me'), thing('Medicine', 'ben')], 'me')
   expect(offered).not.toContain('Passport or ID')

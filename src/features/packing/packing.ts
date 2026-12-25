@@ -8,7 +8,20 @@ export type Thing = {
 type Person = { id: string; name: string; left: boolean }
 export type Group = { who: string | null; title: string; things: Thing[] }
 
-const USUAL = ['Passport or ID', 'Phone charger', 'Clothes', 'Toothbrush', 'Medicine', 'Plug adapter', 'Sunscreen', 'Rain jacket']
+const USUAL = ['Passport or ID', 'Phone charger', 'Clothes', 'Toothbrush', 'Medicine', 'Plug adapter']
+/** The coldest and warmest it gets, and whether it is likely to rain. */
+export type Conditions = { min: number; max: number; rainy: boolean }
+
+/** Offered whatever the weather, while it is not known. */
+function forWeather(conditions: Conditions | null): string[] {
+  if (!conditions) return ['Sunscreen', 'Rain jacket']
+  const { min, max, rainy } = conditions
+  return [
+    ...(max >= 22 ? ['Sunscreen'] : []), ...(max >= 27 ? ['Sun hat'] : []),
+    ...(rainy ? ['Rain jacket'] : []),
+    ...(min < 10 ? ['Warm jacket'] : []), ...(min < 2 ? ['Hat and gloves'] : []),
+  ]
+}
 
 const plain = (title: string) => title.trim().toLocaleLowerCase()
 
@@ -26,5 +39,5 @@ export function groupThings(things: Thing[], people: Person[], me: string): Grou
 }
 
 /** The usual things you do not bring yet. */
-export const usualThings = (things: Thing[], me: string) =>
-  USUAL.filter((title) => !things.some((t) => t.who === me && plain(t.title) === plain(title)))
+export const usualThings = (things: Thing[], me: string, conditions: Conditions | null = null) =>
+  [...forWeather(conditions), ...USUAL].filter((title) => !things.some((t) => t.who === me && plain(t.title) === plain(title)))

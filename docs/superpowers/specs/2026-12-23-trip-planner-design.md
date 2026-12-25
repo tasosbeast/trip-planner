@@ -61,7 +61,14 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Removing someone also turns off both links. People who leave can return with a link that still works.
 - The person invited sees the trip's name, dates and who invited them before joining. After that they see and change everything, tickets and files included.
 - A separate view link shows the trip without an account and changes nothing. It works until the owner turns it off, makes a new one or removes someone.
-- The view link shows days, stops, stays and tickets with times and addresses. The database names each field it sends, and leaves out booking references, costs, notes, links, files, ideas and people. Nothing of it is kept on the viewer's device.
+- The view link shows days, stops, stays and tickets with times and addresses. The database names each field it sends, and leaves out booking references, costs, notes, links, files, ideas and people. The trip itself is not kept on the viewer's device, only roads and weather already looked up.
+
+### Weather
+- Open-Meteo, free without a key for non-commercial use, up to 10,000 requests a day per address. Everything about it is in `src/services/weather.ts`, so another provider can take its place, which charging for the app would require.
+- The next 16 days have a forecast, shown on each day and on Today. Days further ahead show once per area what the last five years were like around that time, and say "Usually".
+- A day belongs to the area of its stops, or else of the bed, or else of the day before. Only that area, rounded to about 10 km, and the time of year are sent.
+- The packing list offers a rain jacket, sunscreen or warm clothes to suit. The weather is kept for reading offline, and nothing waits for it.
+- The browser tests never ask the real service.
 
 ### Packing list
 - One list for the trip, opened from More. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.

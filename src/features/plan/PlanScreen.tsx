@@ -14,6 +14,8 @@ import { dayColor } from '../../lib/dayColors'
 import { hoursOfPlace } from '../../services/osmHours'
 import { formatDay, today, tripDays } from '../../lib/dates'
 import type { Coords, Meal, PlanItem, TravelMode, Trip } from '../../lib/types'
+import { useTripWeather } from '../weather/useTripWeather'
+import { WeatherCredit } from '../weather/Weather'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
 import { AddPlace } from './AddPlace'
@@ -122,6 +124,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     [trip.bookings, transfer],
   )
   const legs = useLegs(items, bookings, trip.startDate)
+  const weather = useTripWeather(trip)
   const days = useMemo(() => tripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate])
   const dayLabels = useMemo(
     () => days.map((d) => formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')),
@@ -441,6 +444,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               color={dayColor(index)}
               items={itemsForDay(items, index)}
               legs={legs.filter((l) => l.day === index)}
+              weather={weather.get(date)}
               bookings={bookingsOnDay(bookings, date)}
               onOpenBooking={openBooking}
               meals={missingMeals({
@@ -477,6 +481,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
             />
           )}
           {(editor || bookings.length > 0) && <BookingList trip={trip} onOpen={openBooking} />}
+          {weather.size > 0 && <WeatherCredit />}
         </div>
         {/* Outside the panel, whose blur would otherwise offset it from the pointer. */}
         {createPortal(

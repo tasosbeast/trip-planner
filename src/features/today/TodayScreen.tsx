@@ -15,6 +15,8 @@ import { MEALS, missingMeals, type MissingMeal } from '../plan/meals'
 import type { PlanStart } from '../plan/PlanScreen'
 import { directionsUrl, TRAVEL_LABELS } from '../plan/travel'
 import { useLegs } from '../plan/useLegs'
+import { useTripWeather } from '../weather/useTripWeather'
+import { WeatherCredit, WeatherLine } from '../weather/Weather'
 import { BE_EARLY, dayNow, daySteps, leaveFor, staysOn, whereInDay, type Now, type Step, type Way } from './steps'
 import { useNow } from './useNow'
 
@@ -40,6 +42,7 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
   const [booking, setBooking] = useState<OpenBooking | null>(null)
   const items = useMemo(() => itemsForDay(trip.items, day), [trip.items, day])
   const legs = useLegs(items, trip.bookings, trip.startDate)
+  const weather = useTripWeather(trip).get(date)
   const steps = daySteps(trip, legs, day, date)
   const { earlier, current, next, later } = whereInDay(steps, minute)
   const problems = hoursProblems(items, legs, tripDays(trip.startDate, trip.endDate))
@@ -79,6 +82,7 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
       <header>
         <h1>{formatDay(date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</h1>
         <p><strong>{tripStatus(trip.startDate, trip.endDate, date)}</strong> {trip.name}</p>
+        <WeatherLine weather={weather} />
       </header>
 
       {current && (
@@ -169,6 +173,7 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
         </section>
       )}
 
+      {weather && <WeatherCredit />}
       <BookingDialogs
         trip={trip} open={booking} onOpen={setBooking} editor={bookingEditor} readOnly={readOnly}
         near={next?.coords ?? items.find((i) => i.coords)?.coords ?? tonight[0]?.coords ?? null}

@@ -13,8 +13,14 @@ import { listBookings } from '../trips/bookingsApi'
 import { listItems } from '../trips/itemsApi'
 import { TripBar } from '../trips/TripBar'
 import { useLiveTrip } from '../trips/useLiveTrip'
+import { useTripWeather } from '../weather/useTripWeather'
+import { WeatherCredit } from '../weather/Weather'
+import { conditions, conditionsText } from '../weather/words'
 import { groupThings, usualThings, type Thing } from './packing'
 import { usePacking } from './usePacking'
+
+/** One and the same while loading, so nothing is worked out again. */
+const NOTHING: never[] = []
 
 /** The list answers a moment later. Until then the box would jump back, so it remembers what you pressed. */
 function TickBox({ checked, disabled, onChange }: { checked: boolean; disabled: boolean; onChange: (value: boolean) => void }) {
@@ -35,9 +41,12 @@ export function PackingScreen() {
   const online = useOnline()
   const trip = useQuery({ queryKey: ['trip', user.id, tripId], queryFn: () => getTrip(tripId) })
   const members = useQuery({ queryKey: ['members', user.id, tripId], queryFn: () => listMembers(tripId), enabled: !!trip.data })
-  // Only to know whether you are on the trip now, for the bar.
+  // To know whether you are on the trip now, for the bar, and what the weather is like where you go.
   const items = useQuery({ queryKey: ['items', user.id, tripId], queryFn: () => listItems(tripId), enabled: !!trip.data })
   const bookings = useQuery({ queryKey: ['bookings', user.id, tripId], queryFn: () => listBookings(tripId), enabled: !!trip.data })
+  const weather = useTripWeather({
+    startDate: trip.data?.startDate ?? '', endDate: trip.data?.endDate ?? '', items: items.data ?? NOTHING, bookings: bookings.data ?? NOTHING,
+  })
   const { query: list, add, change, remove, failed, dismiss } = usePacking(user.id, tripId, !!trip.data)
   useLiveTrip(tripId, user.id, !!trip.data && online)
   const [removed, setRemoved] = useState<Thing | null>(null)
@@ -61,7 +70,8 @@ export function PackingScreen() {
   const things = list.data
   const packed = things.filter((t) => t.packed).length
   const groups = groupThings(things, people, user.id)
-  const usual = usualThings(things, user.id)
+  const expected = conditions([...weather.values()])
+  const usual = usualThings(things, user.id, expected)
   const isShared = here.length > 1
   const now = items.data && bookings.data ? dayNow({ ...trip.data, items: items.data, bookings: bookings.data }, new Date()) : null
   const bring = (title: string) => add({ id: crypto.randomUUID(), title, who: user.id, packed: false })
@@ -97,6 +107,7 @@ export function PackingScreen() {
             <input ref={field} aria-label="What to bring" placeholder="What to bring" maxLength={100} autoComplete="off" enterKeyHint="done" />
             <button type="submit" className="button primary">Add</button>
           </form>
+          {expected && <p className="packing-weather">{conditionsText(expected)}</p>}
           {usual.length > 0 && (
             <div className="packing-ideas" role="group" aria-label="Usual things">
               {usual.map((title) => <button key={title} type="button" className="button quiet" aria-label={`Add ${title}`} onClick={() => bring(title)}>{title}</button>)}
@@ -133,6 +144,7 @@ export function PackingScreen() {
         </section>
       ))}
 
+      {expected && online && <WeatherCredit />}
       {removed && (
         <Toast key={removed.id} onClose={() => setRemoved(null)}>
           Removed {removed.title}
