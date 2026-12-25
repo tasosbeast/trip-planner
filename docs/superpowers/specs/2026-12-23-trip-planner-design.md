@@ -111,9 +111,21 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 ### Today
 
 - On the days of a trip, "Open the trip" opens Today: what is next and when to leave, what comes later, tonight's bed, and what was earlier. The plan is one tap away.
-- It goes by the clock and the plan. Where you are is not tracked, so the way is counted from the stop before, or from where you slept.
+- It goes by the clock and the plan. Where you are is not used here, so the way is counted from the stop before, or from where you slept.
 - "Leave by" is for a time you set. Without one, the time is an estimate and says "about". Flights are met 2 hours before, ferries 30 minutes, trains and buses 15.
 - Until 5 in the morning, an evening with a stop after midnight is still the same day.
+
+### Walking there
+
+"Start walking" on Today, for a stop you walk to, opens `/trips/:tripId/walk/:placeId`: the next turn in words with its distance, a map that follows you with the way ahead pointing up, and what is left. Tonight's stay has "Walk there" too.
+
+- Walking only. Driving, cycling and public transport go to Google Maps, which knows traffic and departures.
+- It works while the app is open. The screen is kept on where the browser can; there is no voice and nothing in the background.
+- The way comes from the same route service, one question when you start and one when you have been off the way for 8 seconds (30 m plus what the position may be wrong by), at most every 20 seconds. If a new way does not load, the old one stays.
+- Turns within 18 m of each other are told as one, by the direction you end up going, since a phone cannot tell them apart.
+- You are there within 25 m of the place, or at the end of the way if the place is farther from any path. The position is then no longer read.
+- A position known only to more than 200 m starts nothing.
+- Where you are stays on the device, except for those questions, and is not kept there. It is not shared with the people on the trip.
 
 ### Calendar and PDF
 

@@ -1,5 +1,7 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
 
+export const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
+
 const LAND = '#0b1230'
 const WATER = '#13255a'
 const ROAD = '#2b3866'

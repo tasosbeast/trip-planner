@@ -1,6 +1,5 @@
 import type { Feature, FeatureCollection } from 'geojson'
-import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, type GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BookingIcon } from '../bookings/BookingIcon'
@@ -12,16 +11,14 @@ import { formatMinutes } from '../../lib/travelTime'
 import type { BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 import { lanes, lineOf, MAX_LANES } from './lanes'
-import { nightStyle } from './mapTheme'
+import { nightStyle, STYLE_URL } from './mapTheme'
+import './mapWorker'
 import { TRAVEL_LABELS, TravelIcon } from './travel'
 import { legTime, type Leg } from './useLegs'
-
-setWorkerUrl(workerUrl)
 
 /** From this zoom on, the map leans over to show the buildings in 3D. */
 const CLOSE_ZOOM = 14
 const TILT = 45
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
 /** Below this length on screen, a transport badge would cover its own stops. */
 const MIN_BADGE_LEG_PX = 76
 /** Below this length, the badge shows only its icon. */

@@ -65,6 +65,7 @@ function Screens() {
           <Route path="/trips/:tripId/budget" element={<BudgetScreen />} />
           <Route path="/trips/:tripId/packing" element={<PackingScreen />} />
           <Route path="/trips/:tripId/today" element={<TripScreen key="today" view="today" />} />
+          <Route path="/trips/:tripId/walk/:placeId" element={<TripScreen key="walk" view="walk" />} />
           <Route path="/trips/:tripId/calendar" element={<TripScreen key="calendar" view="calendar" />} />
           <Route path="/trips/:tripId" element={<TripScreen key="plan" />} />
           <Route path="*" element={<Navigate to="/" replace />} />

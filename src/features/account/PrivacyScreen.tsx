@@ -8,7 +8,7 @@ const SERVICES: { name: string; url: string; gets: string }[] = [
   { name: 'OpenFreeMap', url: 'https://openfreemap.org/privacy/', gets: 'Draws the map, so it sees which areas you look at.' },
   { name: 'Photon by komoot', url: 'https://photon.komoot.io/', gets: 'Finds places. It gets what you type in the search and the rough area of your trip, and the spot of a stop when you look for food nearby.' },
   { name: 'Transitous', url: 'https://transitous.org/', gets: 'Finds buses, trains and ferries between two stops, or a stop and your stay. It also finds places when Photon does not answer.' },
-  { name: 'FOSSGIS', url: 'https://www.fossgis.de/datenschutzerkl%C3%A4rung/', gets: 'Finds the way between two stops, or a stop and your stay, on foot, by bike or by car.' },
+  { name: 'FOSSGIS', url: 'https://www.fossgis.de/datenschutzerkl%C3%A4rung/', gets: 'Finds the way between two stops, or a stop and your stay, on foot, by bike or by car. While you walk with the app, it gets where you are when you start and when you leave the way.' },
   { name: 'OpenStreetMap', url: 'https://osmfoundation.org/wiki/Privacy_Policy', gets: 'Finds opening hours. It gets the name and spot of a place.' },
   { name: 'Open-Meteo', url: 'https://open-meteo.com/en/terms', gets: 'Tells the weather. It gets the area of a day, to about 10 km.' },
   { name: 'Nager.Date', url: 'https://date.nager.at/', gets: 'Lists public holidays. It gets a country and a year.' },
@@ -51,7 +51,7 @@ export function PrivacyScreen() {
         <h2>What stays on your device</h2>
         <p>
           Your sign-in, and copies of your trips and the map areas you looked at, so they open without a connection.
-          Signing out removes the trips and maps. There are no cookies for ads. Tickets and photos you let the app read are read on your device.
+          Signing out removes the trips and maps. Where you are is used only while “Start walking” is open, and is never saved or shown to the people on your trip. There are no cookies for ads. Tickets and photos you let the app read are read on your device.
         </p>
       </section>
 

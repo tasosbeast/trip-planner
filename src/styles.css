@@ -775,7 +775,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .add-stop, .stop-actions > :not(.stop-menu), .stop-menu > button, .stop-menu-list > *, .stop-when input, .stop-when select, .meal-actions .link, .add-options .link, .add-options select, .leg-pick, button.leg-time, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button { min-height: 2.75rem; }
   .trip-map .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
   .stop::before { inset-block: -0.4375rem; }
-  .today-list .link, .today-gap a, .today-stay > .link, .today-stay > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .today-list .link, .today-gap a, .today-stay > .link, .today-ways a, .today-current a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   /* An iPhone zooms the whole page in when the letters of a field are smaller. */
   .add-options select, .leg-pick, .stop-when input, .stop-when select, .stop-menu-list > select { font-size: 1rem; }
 }
@@ -956,3 +956,30 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .calendar .week-free { font-size: 8pt; }
   .week .week-entry button { padding: 0.5mm 1mm; border-radius: 1mm; }
 }
+
+/* Walking there: to be read at arm's length, in the sun, while moving. */
+.walk { position: relative; height: calc(100dvh - var(--offline-bar, 0px)); overflow: hidden; }
+.walk .trip-map { visibility: visible; }
+.walk-next, .walk-bottom {
+  position: absolute; z-index: 5; left: 50%; translate: -50% 0; width: min(30rem, 100% - 1.5rem);
+  padding: 1.125rem 1.25rem; background: var(--panel); border: 1px solid var(--edge); border-radius: 1.5rem;
+}
+.walk-next { top: calc(0.75rem + env(safe-area-inset-top)); max-height: 60%; overflow-y: auto; }
+.walk-next h1 { font-size: 1.5rem; font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.walk-next p { margin-top: 0.5rem; color: var(--ink-soft); }
+.walk-turn { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.25rem 1rem; }
+.walk-turn > svg { grid-row: span 2; color: var(--day); }
+.walk-turn .walk-metres { margin: 0; font-size: 2.5rem; font-weight: 300; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; color: var(--day); }
+.walk .walk-warning { color: #ffbe5c; }
+.walk-next .today-buttons { margin-top: 1rem; }
+.walk-bottom { bottom: calc(0.75rem + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.walk-left strong { display: block; font-size: 1.5rem; font-weight: 400; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.walk-left { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.walk-left strong { color: var(--ink); }
+.walk-buttons { display: flex; gap: 0.5rem; margin-left: auto; }
+.walk-you { width: 1.5rem; height: 1.5rem; border: 4px solid var(--night); border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #fff, 0 0 1.5rem 0.5rem rgb(238 242 255 / 0.55); }
+.walk-bottom:not(:has(.walk-left)) { width: auto; padding: 0.5rem; }
+/* The credits stay readable above the words at the bottom. */
+.walk .trip-map .maplibregl-ctrl-bottom-right { bottom: calc(7rem + env(safe-area-inset-bottom)); }
+@media (max-width: 30rem) { .walk:has(.walk-left) .trip-map .maplibregl-ctrl-bottom-right { bottom: calc(10rem + env(safe-area-inset-bottom)); } }
+.today-ways { display: flex; gap: 1.25rem; }

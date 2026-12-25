@@ -34,6 +34,9 @@ function wayText({ minutes, mode, isMeasured }: Way) {
   return mode ? `${time} by ${mode === 'plane' ? 'plane' : TRAVEL_LABELS[mode].toLowerCase()}` : `${time} on the way`
 }
 
+/** Meant to be walked, or nobody said how. */
+const isWalk = ({ coords, way }: Step) => !!coords && (way?.mode ?? 'walk') === 'walk'
+
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const clockOf = (step: Step) => `${step.isSet ? '' : 'about '}${timeOf(step.isSet ? step.at : Math.round(step.at / 5) * 5)}`
 
@@ -89,6 +92,7 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
         <p className="today-current">
           By the plan you are {current.booking ? 'on ' : 'at '}<strong>{current.title}</strong>
           {current.until < 1440 && ` until ${current.booking ? '' : 'about '}${timeOf(current.booking ? current.until : Math.round(current.until / 5) * 5)}`}.
+          {current.item && isWalk(current) && <> <Link to={`${plan}/walk/${current.id}`}>Not there yet? Walk there</Link></>}
         </p>
       )}
 
@@ -98,7 +102,12 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
           <NextWhen step={next} minute={minute} />
           <StepNotes step={next} hours={hoursNote(next)} />
           <div className="today-buttons">
-            {next.coords && <a className="button primary" href={directionsUrl(null, next.coords, next.way?.mode ?? null)} target="_blank" rel="noreferrer">Directions</a>}
+            {isWalk(next) && <Link className="button primary" to={`${plan}/walk/${next.id}`}>Start walking</Link>}
+            {next.coords && (
+              <a className={`button ${isWalk(next) ? 'quiet' : 'primary'}`} href={directionsUrl(null, next.coords, next.way?.mode ?? null)} target="_blank" rel="noreferrer">
+                {isWalk(next) ? 'Google Maps' : 'Directions'}
+              </a>
+            )}
             {next.booking && <button type="button" className="button quiet" onClick={() => open(next.id)}>Open the ticket</button>}
             {next.item?.link && <a className="button quiet" href={next.item.link} target="_blank" rel="noreferrer">Website</a>}
           </div>
@@ -144,7 +153,12 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
               {stay.startDate === date && stay.startTime && <p>Check in from {stay.startTime}</p>}
               {stay.address && <p>{stay.address}</p>}
               {stay.bookingRef && <p>Booking reference <strong>{stay.bookingRef}</strong></p>}
-              {stay.coords && <a href={directionsUrl(null, stay.coords, null)} target="_blank" rel="noreferrer" aria-label={`Directions to ${stay.title}`}>Directions</a>}
+              {stay.coords && (
+                <p className="today-ways">
+                  <Link to={`${plan}/walk/${stay.id}`} aria-label={`Walk there: ${stay.title}`}>Walk there</Link>
+                  <a href={directionsUrl(null, stay.coords, null)} target="_blank" rel="noreferrer" aria-label={`Directions to ${stay.title}`}>Directions</a>
+                </p>
+              )}
             </div>
           ))}
         </section>

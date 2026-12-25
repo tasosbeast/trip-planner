@@ -15,6 +15,7 @@ import { listPacking } from '../packing/api'
 import { PlanScreen, type PlanStart } from '../plan/PlanScreen'
 import { dayNow } from '../today/steps'
 import { TodayScreen } from '../today/TodayScreen'
+import { WalkScreen } from '../walk/WalkScreen'
 import { deleteTrip, getTrip, updateTrip } from './api'
 import { bookingEditor, listBookings } from './bookingsApi'
 import { listItems } from './itemsApi'
@@ -26,8 +27,8 @@ import { isNewHere, Walkthrough } from '../plan/Walkthrough'
 import { useLiveTrip } from './useLiveTrip'
 import { useTripEditor } from './useTripEditor'
 
-export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calendar' }) {
-  const { tripId = '' } = useParams()
+export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calendar' | 'walk' }) {
+  const { tripId = '', placeId = '' } = useParams()
   const user = useUser()
   const navigate = useNavigate()
   const location = useLocation()
@@ -100,6 +101,8 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calen
       </>
     )
   }
+
+  if (view === 'walk') return <WalkScreen trip={trip} placeId={placeId} />
 
   if (view === 'calendar') {
     return (

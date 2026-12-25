@@ -18,9 +18,9 @@ const PROFILES: Partial<Record<TravelMode, Profile>> = { walk: 'foot', bike: 'bi
 /** Straight-line km beyond which nobody would travel this way. */
 const FARTHEST: Record<Profile, number> = { foot: 40, bike: 150, car: 2000 }
 /** A place farther than this from any road is not reached by road, such as over the sea. */
-const MAX_WALK_TO_ROAD_M = 1000
+export const MAX_WALK_TO_ROAD_M = 1000
 
-const SERVICE = 'https://routing.openstreetmap.de'
+export const SERVICE = 'https://routing.openstreetmap.de'
 /** Run by volunteers, who allow one request per second. */
 const SPACING_MS = 1100
 
@@ -44,11 +44,12 @@ export function parseRoute(json: unknown): Route | null {
   return { km: distance / 1000, minutes: duration / 60, line: geometry.coordinates }
 }
 
-const ask = politeQueue(SPACING_MS, 'The route service')
+/** Shared by everything that asks for a route. */
+export const askRoutes = politeQueue(SPACING_MS, 'The route service')
 
 /** One at a time. What someone is waiting for goes first. */
 export const fetchRoute = (profile: Profile, from: Coords, to: Coords, signal: AbortSignal, urgent = false): Promise<Route | null> =>
-  ask(async (limit) => {
+  askRoutes(async (limit) => {
     const points = [from, to].map(({ lng, lat }) => `${lng},${lat}`).join(';')
     // Long drives are drawn from farther away, where every bend would only be weight.
     const overview = distanceKm(from, to) > 30 ? 'simplified' : 'full'
