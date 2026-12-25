@@ -71,6 +71,10 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - The packing list offers a rain jacket, sunscreen or warm clothes to suit. The weather is kept for reading offline, and nothing waits for it.
 - The browser tests never ask the real service.
 
+### Trying it with others
+- Send feedback is on the front page and in the menu of a trip. It keeps the words, the kind of page and the device, never the trip. Nobody can read it from the app; `npm run feedback` shows it to whoever runs the project. Twenty a day per person.
+- Until the app can send emails, whoever runs it makes a link for someone who forgot their password. The person chooses the new password alone. The link is used only on a press, because chat apps open links to show a preview, and its secret part is never sent to the server that hosts the app.
+
 ### Packing list
 - One list for the trip, opened from More. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.
 - What you add is yours at first. A few usual things are offered with one press, until you have them.

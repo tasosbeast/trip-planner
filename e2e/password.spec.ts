@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
@@ -60,4 +61,38 @@ test('a new password replaces the old one', async ({ page }) => {
   await page.getByLabel('Password').fill(after)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+})
+
+test('a link made by hand lets one person choose a new password, once', async ({ page, browser }) => {
+  test.slow()
+  const [email, after] = [`${randomUUID()}@example.test`, randomUUID()]
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Your name').fill('Anna')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+
+  const said = execFileSync('node', ['scripts/new-password.mjs', email, '--local'], { encoding: 'utf8' })
+  const link = /http:\/\/localhost:5173\/reset#\S+/.exec(said)?.[0] ?? ''
+  expect(said).not.toMatch(/sb_secret_|eyJ/)
+  await page.goto(link)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByText(`For ${email}`)).toBeVisible()
+  await page.getByLabel('New password').fill(after)
+  await page.getByRole('button', { name: 'Save password' }).click()
+  await expect(page.getByRole('heading', { name: 'Your password is changed' })).toBeVisible()
+
+  const other = await (await browser.newContext()).newPage()
+  await other.goto(link)
+  await other.getByRole('button', { name: 'Continue' }).click()
+  await expect(other.getByRole('heading', { name: 'This link does not work any more' })).toBeVisible()
+  await other.goto('/')
+  await other.getByLabel('Email').fill(email)
+  await other.getByLabel('Password').fill(after)
+  await other.getByRole('button', { name: 'Sign in' }).click()
+  await expect(other.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+  await other.context().close()
 })

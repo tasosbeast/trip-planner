@@ -24,6 +24,8 @@ The online app has its own settings in `.env.online`, with the same names as `.e
 
 `npm run backup` saves the online trips, accounts and ticket files in `backups`, which stays out of git. Docker must be open. Take one before every database change.
 
+`npm run feedback` shows what people wrote with Send feedback. `npm run new-password -- their@email` makes a link with which that person chooses a new password. It works once, for one hour. Both need the Supabase tool to be signed in.
+
 ## Contact
 
 Questions and problems: [open an issue](https://github.com/tasosbeast/trip-planner/issues).

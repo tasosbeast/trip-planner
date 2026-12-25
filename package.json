@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "build:online": "tsc --noEmit && vite build --mode online --outDir dist-online",
     "backup": "node scripts/backup.mjs",
+    "feedback": "node scripts/feedback.mjs",
+    "new-password": "node scripts/new-password.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

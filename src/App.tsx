@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { AuthScreen } from './features/auth/AuthScreen'
 import { NewPasswordScreen } from './features/auth/NewPasswordScreen'
+import { ResetScreen } from './features/auth/ResetScreen'
 import { UserContext } from './features/auth/session'
 import { BudgetScreen } from './features/budget/BudgetScreen'
 import { JoinScreen } from './features/people/JoinScreen'
@@ -41,6 +42,7 @@ function Screens() {
     <Routes>
       <Route path="/example" element={<ExampleScreen />} />
       <Route path="/view" element={<ViewScreen />} />
+      <Route path="/reset" element={<ResetScreen />} />
       {user === undefined ? (
         <Route path="*" element={null} />
       ) : user === null ? (

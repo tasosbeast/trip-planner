@@ -57,7 +57,7 @@ export function AuthScreen() {
       <form className="sheet fields" onSubmit={submit}>
         <h2>{TITLES[mode]}</h2>
         {mode === 'forgot' && !sendsEmails && (
-          <p className="form-note">This app cannot send emails yet, so a forgotten password cannot be changed here.</p>
+          <p className="form-note">This app cannot send emails yet. Ask the person who told you about it, and they can send you a link to choose a new password.</p>
         )}
         {mode === 'forgot' && sendsEmails && !sentTo && (
           <p className="form-note">
@@ -90,7 +90,7 @@ export function AuthScreen() {
             />
           </label>
         )}
-        {mode === 'create' && <small id="password-hint">At least 8 characters.{!sendsEmails && ' Keep it somewhere safe, because it cannot be reset yet.'}</small>}
+        {mode === 'create' && <small id="password-hint">At least 8 characters.{!sendsEmails && ' Keep it somewhere safe, because the app cannot email you a new one yet.'}</small>}
         {mode === 'sign-in' && <button type="button" className="link forgot" onClick={() => show('forgot')}>Forgot your password?</button>}
         <div role="status">
           {sentTo && (

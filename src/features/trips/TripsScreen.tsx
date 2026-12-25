@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase'
 import type { TripSummary } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { useUser } from '../auth/session'
+import { FeedbackDialog } from '../feedback/FeedbackDialog'
 import { createTrip, listOverviews, type Overview } from './api'
 import { NextTrip } from './NextTrip'
 import { TripForm } from './TripForm'
@@ -21,6 +22,7 @@ export function TripsScreen() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [creating, setCreating] = useState(false)
+  const [writing, setWriting] = useState(false)
   const { data: trips, isError, refetch } = useTrips(user.id)
   const online = useOnline()
   // Only for the map and the memories, so the page never waits for it.
@@ -79,6 +81,9 @@ export function TripsScreen() {
         </>
       )}
 
+      {online && <button type="button" className="button quiet send-feedback" onClick={() => setWriting(true)}>Send feedback</button>}
+
+      {writing && <FeedbackDialog onClose={() => setWriting(false)} />}
       {creating && (
         <Dialog label="New trip" onClose={() => setCreating(false)}>
           <TripForm

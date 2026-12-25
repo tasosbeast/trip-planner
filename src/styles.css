@@ -669,6 +669,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .night-map .night-glow { stroke-width: 18; opacity: 0.16; }
 .night-map circle { fill: var(--night); stroke: var(--day); stroke-width: 4; }
 .night-map .night-walk { stroke-dasharray: 0.1 11; stroke-width: 5; }
+.send-feedback { margin-top: 3rem; }
 .night-credit, .map-credit { position: absolute; right: 1rem; left: 1rem; width: fit-content; margin-left: auto; text-align: right; bottom: 0.5rem; font-size: 0.75rem; color: var(--ink-soft); }
 .night-credit a, .map-credit a { display: inline-block; min-height: 1.5rem; line-height: 1.5rem; margin-left: 0.375rem; }
 @media (prefers-reduced-motion: no-preference) {

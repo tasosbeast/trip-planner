@@ -6,6 +6,7 @@ import type { Trip } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
 import { Waiting } from '../../ui/Waiting'
+import { FeedbackDialog } from '../feedback/FeedbackDialog'
 import { useUser } from '../auth/session'
 import { PeopleDialog } from '../people/PeopleDialog'
 import { listPacking } from '../packing/api'
@@ -35,7 +36,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
   }, [location.state, navigate])
   const queryClient = useQueryClient()
   const online = useOnline()
-  const [open, setOpen] = useState<'edit' | 'delete' | 'people' | null>(null)
+  const [open, setOpen] = useState<'edit' | 'feedback' | 'delete' | 'people' | null>(null)
   // Not when something else was asked for, such as a place to eat.
   const [showingAround, setShowingAround] = useState(() => view === 'plan' && !start && isNewHere())
   const [deleteFailed, setDeleteFailed] = useState(false)
@@ -131,6 +132,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
                   <button type="button" onClick={() => setOpen('people')}>People</button>
                   <button type="button" onClick={() => setOpen('edit')}>Edit trip</button>
                   <button type="button" onClick={() => setShowingAround(true)}>Show me around</button>
+                  <button type="button" onClick={() => setOpen('feedback')}>Send feedback</button>
                   {trip.ownerId === user.id && <button type="button" className="is-remove" onClick={() => setOpen('delete')}>Delete trip</button>}
                 </>
               )}
@@ -140,6 +142,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
       />
       {(failed || meals.failed) && <Toast onClose={() => { dismiss(); meals.dismiss() }}>That change was not saved, so it was undone. Check your connection, then try again.</Toast>}
       {showingAround && online && <Walkthrough hasStops={trip.items.length > 0} onClose={() => setShowingAround(false)} />}
+      {open === 'feedback' && <FeedbackDialog onClose={() => setOpen(null)} />}
       {open === 'edit' && (
         <Dialog label="Edit trip" onClose={() => setOpen(null)}>
           <TripForm

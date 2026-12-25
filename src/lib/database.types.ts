@@ -109,6 +109,26 @@ isOneToOne: false
       referencedColumns: ["trip_id","user_id"]
     }
                   ]
+                },"feedback": {
+                  Row: {
+                    "created_at": string,"device": string,"id": string,"message": string,"page": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"device": string,"id"?: string,"message": string,"page": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"device"?: string,"id"?: string,"message"?: string,"page"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"items": {
                   Row: {
                     "address": string | null,"booking_ref": string | null,"created_at": string,"day_index": number | null,"id": string,"lat": number | null,"link": string | null,"lng": number | null,"notes": string | null,"opening_hours": Json | null,"planned_cost": number | null,"position": number,"time": string | null,"title": string,"travel_mode": string | null,"trip_id": string,"type": string,"updated_at": string,"visit_minutes": number | null
