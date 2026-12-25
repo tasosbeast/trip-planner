@@ -20,12 +20,13 @@ type Times = { arrive: number; /** Your own time, not an estimate. */ isSet: boo
 export function arrivals(items: PlanItem[], legs: Leg[], date: string): Map<string, Times> {
   const times = new Map<string, Times>()
   const landing = legs.find((l) => l.arrival)
-  const lands = landing?.arrival?.booking
+  // From your bed you set off early enough, so only a landing holds up the day.
+  const lands = landing?.arrival?.booking.kind === 'stay' ? undefined : landing?.arrival?.booking
   let free = lands?.endTime && lands.endDate === date ? Math.max(DAY_STARTS, clock(lands.endTime) + AFTER_LANDING) : DAY_STARTS
   let hadLunch = items.some((i) => i.type === 'food' && i.time && clock(i.time) <= MEALS.lunch.to)
   for (const item of items) {
     const leg = legs.find((l) => l.id === item.id)
-    const travel = leg ? minutesOnTheWay(leg) : 0
+    const travel = leg && leg.arrival?.booking.kind !== 'stay' ? minutesOnTheWay(leg) : 0
     let arrive = item.time ? minuteOf(item.time, free) : free + travel
     if (!item.time && item.type === 'food') {
       arrive = Math.max(arrive, !hadLunch && arrive <= LAST_LUNCH ? MEALS.lunch.from : MEALS.dinner.from)

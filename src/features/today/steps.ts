@@ -38,7 +38,7 @@ export function daySteps(trip: Pick<Trip, 'items' | 'bookings'>, legs: Leg[], da
   // The day starts where you slept, when the plan does not say otherwise.
   const bed = trip.bookings.find((b) => isStay(b) && b.coords && b.startDate < date && b.endDate >= date)
   const wayTo = (leg: Leg | undefined, coords: Coords | null, isFirst: boolean): Way | null => {
-    if (leg) return { minutes: Math.round(minutesOnTheWay(leg)), mode: leg.mode, fromName: leg.fromName, isMeasured: !!leg.route && !!leg.mode }
+    if (leg && (leg.mode || leg.arrival?.booking.kind !== 'stay')) return { minutes: Math.round(minutesOnTheWay(leg)), mode: leg.mode, fromName: leg.fromName, isMeasured: !!leg.route && !!leg.mode }
     if (!isFirst || !bed?.coords || !coords) return null
     const mode = suggestMode(bed.coords, coords)
     return { minutes: Math.round(minutesOnTheWay({ from: bed.coords, to: coords, route: null, mode })), mode, fromName: bed.title, isMeasured: false }

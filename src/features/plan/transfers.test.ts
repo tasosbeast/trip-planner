@@ -53,3 +53,30 @@ it('joins them to the day in order, and does not take over a walk meant for anot
     ['to in', 'Stop', null], ['Stop', 'Stop', 'walk'], ['Stop', 'from out', 'taxi'],
   ])
 })
+
+const KARATU = { lat: -3.34, lng: 35.67 }
+const TARANGIRE = { lat: -3.83, lng: 36.0 }
+const ARUSHA = { lat: -3.37, lng: 36.69 }
+const stay = (title: string, coords: Coords | null, startDate: string, endDate: string, startTime: string | null = null): Booking =>
+  ({ ...newBooking('stay', D1, D2), id: title, title, coords, startDate, endDate, startTime })
+
+it('goes from the stay you leave, by the stops, to the stay you get to', () => {
+  const stays = [stay('new', ARUSHA, D2, '2027-02-24', '20:00'), stay('old', KARATU, D1, D2)]
+  expect(names([stop(TARANGIRE, '08:45')], stays, D2)).toEqual(['old', 'new'])
+  const legs = tripLegs([stop(TARANGIRE, '08:45', 1)], stays, D1)
+  expect(legs.map(({ fromName, toName }) => [fromName, toName])).toEqual([['old', 'Stop'], ['Stop', 'new']])
+})
+
+it('leaves days in one stay alone, and stays without a place or right at the stop', () => {
+  expect(names([stop(TARANGIRE)], [stay('long', KARATU, D1, '2027-02-24')], D2)).toEqual([null, null])
+  expect(names([stop(TARANGIRE)], [stay('nowhere', null, D1, D2)], D2)).toEqual([null, null])
+  expect(names([stop(KARATU)], [stay('here', KARATU, D1, D2)], D2)).toEqual([null, null])
+})
+
+it('prefers the airport, and does not draw a line to a stay you fly to', () => {
+  const out = flight('hop', BKK, HKT, D2, '12:00', D2, '13:30')
+  const stays = [stay('bangkok', palace, D1, D2), stay('phuket', phuketTown, D2, '2027-02-24')]
+  expect(names([stop({ lat: 13.746, lng: 100.53 }, null, 1)], [out, ...stays], D2)).toEqual(['bangkok', 'from hop'])
+  expect(names([stop({ lat: 7.9, lng: 98.3 }, null, 1)], [out, ...stays], D2)).toEqual(['to hop', 'phuket'])
+  expect(names([stop({ lat: 13.746, lng: 100.53 }, null, 1)], [{ ...out, fromCoords: null }, ...stays], D2)).toEqual(['bangkok', null])
+})

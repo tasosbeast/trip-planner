@@ -177,6 +177,7 @@ A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, als
   - Only the way to the chosen stop is drawn along its lines, with walks dotted and a ring where you get on and off. The overview stays straight.
 - Everything else, and any route that does not load, is estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time.
 - A day you land on starts at the airport or station, and a day you leave on ends there, when the ticket has a place on the map, it is within 150 km of the stop and the times allow it.
+- A day you check out starts at that stay, and a day you check in ends at the new one, unless the airport is there already. Both are then on the line of the day, with the way and its time, and not above it. Days you stay in one place have no line to the bed.
 - Lines between the same places run side by side, on the right of the way you go, with arrows. At most four lanes.
 - Choosing a stop brings out the way to it, dims the others, and moves the map there when it is not clearly in view. Choosing it again, or its day, goes back to the overview. An airport more than 10 km away is left out of the day's own view.
 - **You cannot be at a stop before you can get there.** The soonest time is when you get to the stop before, plus the visit length you filled in, plus the way. A visit length that is not filled in counts as nothing, because it would be a guess.

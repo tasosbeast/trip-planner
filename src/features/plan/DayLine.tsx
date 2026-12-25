@@ -106,6 +106,8 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
         ))
       : []
   const drop = editing?.drop?.day === day ? editing.drop : null
+  // A stay on the line of the day is not also above it.
+  const onLine = legs.flatMap((l) => [l.arrival, l.departure]).flatMap((t) => (t?.booking.kind === 'stay' ? [t.booking.id] : []))
 
   return (
     <section
@@ -137,13 +139,13 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
         </p>
       )}
       <WeatherCard weather={weather} />
-      <DayBookings entries={bookings} onOpen={onOpenBooking} />
+      <DayBookings entries={bookings.filter((b) => !onLine.includes(b.booking.id))} onOpen={onOpenBooking} />
 
       {items.length > 0 && (
         <ol className="stops">
           {items.map((item, index) => (
             <Fragment key={item.id}>
-            {ways[index]?.arrival && <li><TerminalRow terminal={ways[index].arrival} onOpen={onOpenBooking} /></li>}
+            {ways[index]?.arrival && <li><TerminalRow terminal={ways[index].arrival} label="Check out" onOpen={onOpenBooking} /></li>}
             {prompts(item.id).map((prompt) => (
               <li key={prompt.key} className={`meal-gap${index > 0 || ways[index] ? ((ways[index] ?? { mode: item.travelMode }).mode === 'walk' ? ' on-line is-walk' : ' on-line') : ''}`}>{prompt}</li>
             ))}
@@ -172,7 +174,7 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
           {leaving?.departure && (
             <li>
               <LegRow way={leaving} height={gapHeight(straight(leaving))} editing={editing} />
-              <TerminalRow terminal={leaving.departure} onOpen={onOpenBooking} />
+              <TerminalRow terminal={leaving.departure} label="Check in" onOpen={onOpenBooking} />
             </li>
           )}
         </ol>
@@ -376,11 +378,13 @@ function LegRow({ item, way, height, editing }: { item?: PlanItem; way: Leg | nu
   )
 }
 
-function TerminalRow({ terminal, onOpen }: { terminal: Terminal; onOpen: (id: string) => void }) {
+function TerminalRow({ terminal, label, onOpen }: { terminal: Terminal; /** For a stay. */ label: string; onOpen: (id: string) => void }) {
+  const isStay = terminal.booking.kind === 'stay'
   return (
     <button type="button" className="stop terminal" onClick={() => onOpen(terminal.booking.id)}>
       <span className="station" aria-hidden="true"><BookingIcon kind={terminal.booking.kind} /></span>
-      <span className="stop-text"><span className="terminal-name">{terminal.name}</span></span>
+      <span className="stop-text"><span className="terminal-name">{isStay && <><small>{label}</small> </>}{terminal.name}</span></span>
+      {isStay && terminal.time && <span className="stop-clock"><time>{terminal.time}</time></span>}
     </button>
   )
 }

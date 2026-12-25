@@ -9,7 +9,7 @@ import { dayKind, fetchJourney, fetchJourneys, transitFor, type DayKind, type Tr
 import { itemsForDay } from './groupItems'
 import { terminals, type Terminal } from './transfers'
 
-/** The way to a stop from the one before it that day, or between a stop and the airport. */
+/** The way to a stop from the one before it that day, or between a stop and the airport or your bed. */
 export type Leg = {
   /** Of the stop it leads to, or made from the booking it leads to. */
   id: string
@@ -20,9 +20,9 @@ export type Leg = {
   to: Coords
   fromName: string
   toName: string
-  /** Where you land, on the way to a day's first stop. */
+  /** Where you land or wake up, on the way to a day's first stop. */
   arrival?: Terminal
-  /** Where you leave from, on the way from its last. */
+  /** Where you leave from or sleep, on the way from its last. */
   departure?: Terminal
   mode: TravelMode | null
   /** Along the roads or lines. Missing while it loads, and where none is known. */
