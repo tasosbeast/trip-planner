@@ -28,6 +28,8 @@ import { MealFinder, type FoodChoice } from './MealFinder'
 import { MEALS, missingMeals, type MissingMeal } from './meals'
 import { DayPlanner } from './DayPlanner'
 import { DayStrip } from './DayStrip'
+import { firstSteps } from './firstSteps'
+import { FirstStepsList } from './FirstStepsList'
 import { goToDay } from './goToDay'
 import { newItem, suggestMode, type Arrangement } from './planOps'
 import { RouteChooser } from './RouteChooser'
@@ -132,6 +134,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
   )
   const late = useMemo(() => tooSoon(items, earliest), [items, earliest])
   const checks = hoursToCheck(items, days, today())
+  const beginning = bar ? firstSteps(trip, today()) : null
   const latestItems = useRef(items)
   useEffect(() => { latestItems.current = items }, [items])
   const near = useMemo(
@@ -319,6 +322,8 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     setForm({ item: newItem({ title: '', type: 'sight', coords, dayIndex: safeTarget }), isNew: true })
   }, [safeTarget])
 
+  const startBooking = (kind: 'stay' | 'flight') => setBooking({ mode: 'edit', booking: newBooking(kind, trip.startDate, trip.endDate), isNew: true })
+
   const editing: Editing | undefined = editor && !readOnly ? {
     editor,
     days: dayLabels,
@@ -394,7 +399,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               others={
                 <StopMenu label="Add a stay, ticket or pin" sign={<>Stay, ticket or pin <ChevronDown size={16} aria-hidden /></>} closes>
                   {bookingEditor && (['stay', 'flight'] as const).map((kind) => (
-                    <button key={kind} type="button" onClick={() => setBooking({ mode: 'edit', booking: newBooking(kind, trip.startDate, trip.endDate), isNew: true })}>
+                    <button key={kind} type="button" onClick={() => startBooking(kind)}>
                       {kind === 'stay' ? 'Add a stay' : 'Add a ticket'}
                     </button>
                   ))}
@@ -410,6 +415,17 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               {items.length > 0 && <button type="button" className="button quiet" onClick={() => setPlanning(true)}>Plan my days</button>}
               {checks.length > 0 && <button type="button" className="button quiet" onClick={() => setCheckingHours(true)}>Opening hours: {checks.length} to check</button>}
             </div>
+          )}
+
+          {editing && bar && bookingEditor && beginning && (
+            <FirstStepsList
+              key={bar.tripId}
+              tripId={bar.tripId}
+              steps={beginning}
+              onTravel={() => startBooking('flight')}
+              onStay={() => startBooking('stay')}
+              onPlaces={() => search.current?.focus()}
+            />
           )}
 
           {days.length >= LONG_TRIP && <DayStrip dates={days} panel={panel} />}

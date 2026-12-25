@@ -90,6 +90,9 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - The first plan opened on a device starts with a look around in four steps: adding places, the days, "Plan my days", and the map. Each lights up the part it is about. Skip or Escape ends it.
 - It is shown once on each device, and again from "Show me around" under "More".
 
+- A new trip begins with three steps above its days: how you get there, where you sleep (not on a trip of one day) and what you want to see. Each opens where it is done and ticks itself off.
+- When all are there but the days are empty, they point to "Plan my days". They leave once the plan is under way (six stops on the days), on the first day of the trip, or with Hide, which is kept on the device.
+
 ### Google Maps links
 
 - A Google Maps link pasted in the search adds its place. Links from the website hold the exact position, which is kept.

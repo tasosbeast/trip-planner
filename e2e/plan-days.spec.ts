@@ -36,7 +36,7 @@ test('ideas are previewed, placed by area, undone and remembered', async ({ page
   const ideas = ['Belem Tower', 'Castle', 'Monastery', 'Cathedral', 'A fado night']
   await expect(titles(page, 'Ideas')).toHaveText(ideas)
 
-  await page.getByRole('button', { name: 'Plan my days' }).click()
+  await page.getByRole('button', { name: 'Plan my days', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Plan my days' })
   await expect(dialog.getByRole('region', { name: 'Stays in Ideas' })).toContainText('A fado nightNo location yet')
   await expect(dialog.getByText('From Ideas')).toHaveCount(4)
@@ -45,7 +45,7 @@ test('ideas are previewed, placed by area, undone and remembered', async ({ page
 
   // When saving fails, all of it is taken back.
   await page.route('**/rpc/arrange_items', (route) => route.abort())
-  await page.getByRole('button', { name: 'Plan my days' }).click()
+  await page.getByRole('button', { name: 'Plan my days', exact: true }).click()
   await dialog.getByRole('button', { name: 'Use this plan' }).click()
   await expect(page.getByText('That change was not saved')).toBeVisible()
   await expect(titles(page, 'Ideas')).toHaveText(ideas)
@@ -53,7 +53,7 @@ test('ideas are previewed, placed by area, undone and remembered', async ({ page
 
   const apply = async () => {
     const saved = page.waitForResponse((r) => r.url().includes('arrange_items') && r.ok())
-    await page.getByRole('button', { name: 'Plan my days' }).click()
+    await page.getByRole('button', { name: 'Plan my days', exact: true }).click()
     await dialog.getByRole('button', { name: 'Use this plan' }).click()
     await saved
   }
@@ -86,7 +86,7 @@ test('a trip given a past year is pointed out, and can still be planned', async 
   await page.getByRole('button', { name: 'Create trip' }).click()
   await page.getByRole('searchbox', { name: 'Add a place or an idea' }).fill('Castle')
   await page.locator('.place-results').getByRole('button', { name: 'Castle', exact: true }).click()
-  await page.getByRole('button', { name: 'Plan my days' }).click()
+  await page.getByRole('button', { name: 'Plan my days', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Plan my days' })
   await expect(dialog.getByText('These dates are in the past (2025)')).toBeVisible()
   await expect(dialog.getByText('From Ideas')).toHaveCount(1)
