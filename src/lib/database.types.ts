@@ -416,12 +416,23 @@ isOneToOne: false
 "leave_trip":
 { Args: { "trip": string }; Returns: undefined
                            },
+"mark_feedback_seen":
+{ Args: { "up_to": string }; Returns: undefined
+                           },
 "move_item":
 { Args: { "before_item": string,"item": string,"to_day": number }; Returns: undefined
+                           },
+"new_feedback_count":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "preview_invite":
 { Args: { "token": string }; Returns: {
               "end_date": string,"invited_by": string,"joined": boolean,"name": string,"start_date": string,"trip_id": string
+            }[]
+                           },
+"read_feedback":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"device": string,"email": string,"id": string,"is_new": boolean,"message": string,"name": string,"page": string
             }[]
                            },
 "remove_empty_day":

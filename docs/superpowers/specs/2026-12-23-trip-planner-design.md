@@ -72,7 +72,8 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - The browser tests never ask the real service.
 
 ### Trying it with others
-- Send feedback is on the front page and in the menu of a trip. It keeps the words, the kind of page and the device, never the trip. Nobody can read it from the app; `npm run feedback` shows it to whoever runs the project. Twenty a day per person.
+- Send feedback is on the front page and in the menu of a trip. It keeps the words, the kind of page and the device, never the trip. Twenty a day per person.
+- Whoever runs the app reads it at `/feedback`, from a button on the front page that also counts what is new. The database keeps who that is in `private.app_owners`, which nothing in the app can change, and answers nobody else. It is not kept on the device. `npm run feedback` shows the same in a terminal.
 - Until the app can send emails, whoever runs it makes a link for someone who forgot their password. The person chooses the new password alone. The link is used only on a press, because chat apps open links to show a preview, and its secret part is never sent to the server that hosts the app.
 
 ### Packing list

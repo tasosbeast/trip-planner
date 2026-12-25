@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase'
 import type { TripSummary } from '../../lib/types'
 import { Dialog } from '../../ui/Dialog'
 import { useUser } from '../auth/session'
+import { countNewFeedback } from '../feedback/api'
 import { FeedbackDialog } from '../feedback/FeedbackDialog'
 import { createTrip, listOverviews, type Overview } from './api'
 import { NextTrip } from './NextTrip'
@@ -27,6 +28,8 @@ export function TripsScreen() {
   const online = useOnline()
   // Only for the map and the memories, so the page never waits for it.
   const { data: overviews = [] } = useQuery({ queryKey: ['trip-overviews', user.id], queryFn: listOverviews })
+  // null for everyone but who runs the app.
+  const { data: newFeedback = null } = useQuery({ queryKey: ['new-feedback', user.id], queryFn: countNewFeedback })
   const [activeId, setActiveId] = useState<string | null>(null)
   const now = today()
   const upcoming = trips?.filter((t) => t.endDate >= now) ?? []
@@ -81,7 +84,12 @@ export function TripsScreen() {
         </>
       )}
 
-      {online && <button type="button" className="button quiet send-feedback" onClick={() => setWriting(true)}>Send feedback</button>}
+      {online && (
+        <div className="send-feedback">
+          <button type="button" className="button quiet" onClick={() => setWriting(true)}>Send feedback</button>
+          {newFeedback !== null && <Link to="/feedback" className="button quiet">Read feedback{newFeedback > 0 && ` (${newFeedback} new)`}</Link>}
+        </div>
+      )}
 
       {writing && <FeedbackDialog onClose={() => setWriting(false)} />}
       {creating && (
