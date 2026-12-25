@@ -85,6 +85,11 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - On a phone a bar at the bottom holds Today (on the days of the trip), Plan, Map and Budget, on every screen of the trip. Wider screens have these at the top.
 - The top of the plan is short, so the days start high: search, "Stay, ticket or pin", "Plan my days" and the opening hours to check. People, Edit trip and Delete trip are under "More".
 
+### The first time
+
+- The first plan opened on a device starts with a look around in four steps: adding places, the days, "Plan my days", and the map. Each lights up the part it is about. Skip or Escape ends it.
+- It is shown once on each device, and again from "Show me around" under "More".
+
 ### Google Maps links
 
 - A Google Maps link pasted in the search adds its place. Links from the website hold the exact position, which is kept.

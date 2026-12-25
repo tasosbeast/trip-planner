@@ -18,6 +18,7 @@ import { useSkippedMeals } from './mealsApi'
 import { StopMenu } from '../plan/StopMenu'
 import { TripBar } from './TripBar'
 import { TripForm } from './TripForm'
+import { isNewHere, Walkthrough } from '../plan/Walkthrough'
 import { useLiveTrip } from './useLiveTrip'
 import { useTripEditor } from './useTripEditor'
 
@@ -34,6 +35,8 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
   const queryClient = useQueryClient()
   const online = useOnline()
   const [open, setOpen] = useState<'edit' | 'delete' | 'people' | null>(null)
+  // Not when something else was asked for, such as a place to eat.
+  const [showingAround, setShowingAround] = useState(() => view === 'plan' && !start && isNewHere())
   const [deleteFailed, setDeleteFailed] = useState(false)
   const itemsKey = useMemo(() => ['items', user.id, tripId], [user.id, tripId])
   const { editor: stopEditor, failed, dismiss } = useTripEditor(tripId, itemsKey)
@@ -122,6 +125,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
               <StopMenu label="More about this trip" closes>
                 <button type="button" onClick={() => setOpen('people')}>People</button>
                 <button type="button" onClick={() => setOpen('edit')}>Edit trip</button>
+                <button type="button" onClick={() => setShowingAround(true)}>Show me around</button>
                 {trip.ownerId === user.id && <button type="button" className="is-remove" onClick={() => setOpen('delete')}>Delete trip</button>}
               </StopMenu>
             )}
@@ -129,6 +133,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
         }
       />
       {(failed || meals.failed) && <Toast onClose={() => { dismiss(); meals.dismiss() }}>That change was not saved, so it was undone. Check your connection, then try again.</Toast>}
+      {showingAround && online && <Walkthrough hasStops={trip.items.length > 0} onClose={() => setShowingAround(false)} />}
       {open === 'edit' && (
         <Dialog label="Edit trip" onClose={() => setOpen(null)}>
           <TripForm

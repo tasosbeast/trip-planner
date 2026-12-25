@@ -530,6 +530,22 @@ a { color: var(--ink); text-underline-offset: 0.2em; }
 }
 dialog.sheet { margin: auto; }
 dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6px); }
+.walkthrough { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; overflow: hidden; color: var(--ink); background: none; border: 0; }
+.walkthrough::backdrop { background: none; }
+.walkthrough-dark { position: absolute; inset: 0; background: rgb(4 7 20 / 0.78); }
+/* Its shadow darkens everything around it. */
+.walkthrough-light { position: absolute; border-radius: 1.25rem; outline: 2px solid var(--ink); box-shadow: 0 0 0 200vmax rgb(4 7 20 / 0.78); }
+.walkthrough-card { position: absolute; width: min(21rem, calc(100vw - 1.5rem)); padding: 1.25rem; background: var(--raised); border: 1px solid var(--edge); border-radius: 1.25rem; box-shadow: 0 1rem 2.5rem rgb(3 6 20 / 0.55); }
+.walkthrough-card h2 { margin-bottom: 0.5rem; font-size: 1.25rem; font-weight: 400; letter-spacing: -0.02em; }
+.walkthrough-card p { line-height: 1.5; }
+.walkthrough-actions { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; margin-top: 1.125rem; }
+.walkthrough-actions span { margin-right: auto; font-size: 0.875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.walkthrough-actions .button { min-height: 2.75rem; padding: 0 1rem; }
+.walkthrough-actions .link { min-height: 2.75rem; padding: 0 0.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .walkthrough-light { transition: top 0.25s ease-out, left 0.25s ease-out, width 0.25s ease-out, height 0.25s ease-out; }
+}
+
 .fields { display: grid; gap: 1.125rem; }
 .fields h2 { font-size: 1.5rem; font-weight: 300; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .fields label { display: grid; align-content: start; gap: 0.375rem; font-size: 0.875rem; color: var(--ink-soft); min-width: 0; }

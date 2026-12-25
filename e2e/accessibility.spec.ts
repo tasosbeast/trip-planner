@@ -35,6 +35,8 @@ test('the plan is accessible on a phone', async ({ page }) => {
 })
 
 test('your screens are accessible on a phone', async ({ page }) => {
+  // It scans fourteen screens, one after the other.
+  test.slow()
   await page.goto('/')
   await expect(page.getByLabel('Password')).toBeVisible()
   await check(page, 'sign in')
