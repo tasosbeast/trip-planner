@@ -407,6 +407,9 @@ isOneToOne: false
 "create_view_link":
 { Args: { "trip": string }; Returns: string
                            },
+"delete_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "insert_day":
 { Args: { "at_day": number,"trip": string }; Returns: undefined
                            },
@@ -421,6 +424,9 @@ isOneToOne: false
                            },
 "move_item":
 { Args: { "before_item": string,"item": string,"to_day": number }; Returns: undefined
+                           },
+"my_files":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "new_feedback_count":
 { Args: Record<PropertyKey, never>; Returns: number

@@ -84,12 +84,11 @@ export function TripsScreen() {
         </>
       )}
 
-      {online && (
-        <div className="send-feedback">
-          <button type="button" className="button quiet" onClick={() => setWriting(true)}>Send feedback</button>
-          {newFeedback !== null && <Link to="/feedback" className="button quiet">Read feedback{newFeedback > 0 && ` (${newFeedback} new)`}</Link>}
-        </div>
-      )}
+      <div className="send-feedback">
+        <Link to="/account" className="button quiet">Account</Link>
+        {online && <button type="button" className="button quiet" onClick={() => setWriting(true)}>Send feedback</button>}
+        {online && newFeedback !== null && <Link to="/feedback" className="button quiet">Read feedback{newFeedback > 0 && ` (${newFeedback} new)`}</Link>}
+      </div>
 
       {writing && <FeedbackDialog onClose={() => setWriting(false)} />}
       {creating && (
@@ -108,6 +107,7 @@ export function TripsScreen() {
       <p className="map-credit">
         Map: <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>{' '}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>{' '}
+        <Link to="/privacy">Privacy</Link>{' '}
         <a href={CONTACT_URL} target="_blank" rel="noreferrer">Contact</a>
       </p>
     </main>

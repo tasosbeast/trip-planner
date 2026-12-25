@@ -10,8 +10,9 @@ const TITLES: Record<Mode, string> = { 'sign-in': 'Sign in', create: 'Create you
 const ACTIONS: Record<Mode, string> = { 'sign-in': 'Sign in', create: 'Create account', forgot: 'Email me a link' }
 
 export function AuthScreen() {
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const navigate = useNavigate()
+  const accountDeleted = (state as { accountDeleted?: boolean } | null)?.accountDeleted === true
   const invited = pathname === '/join'
   // A link that works signs you in, so being here means that it did not.
   const linkFailed = pathname === '/new-password'
@@ -76,6 +77,7 @@ export function AuthScreen() {
         <Link to="/example" className="button quiet">Look at an example trip</Link>
       </div>
       <form className="sheet fields" onSubmit={submit}>
+        {accountDeleted && <p className="form-note" role="status">Your account is deleted.</p>}
         <h2>{TITLES[mode]}</h2>
         {mode === 'forgot' && !sendsEmails && (
           <p className="form-note">This app cannot send emails yet. Ask the person who told you about it, and they can send you a link to choose a new password.</p>
@@ -118,6 +120,7 @@ export function AuthScreen() {
             <p>If {sentTo} has an account, a link is on its way. It works once, for one hour. If you do not see it, look in your spam folder.</p>
           )}
         </div>
+        {mode === 'create' && <small>Creating an account means your trips are kept online. <Link to="/privacy">What happens to your data</Link></small>}
         {siteKey && !sentTo && <RobotCheck key={checks} siteKey={siteKey} onProof={setProof} onFail={() => setCheckFailed(true)} />}
         {error && <p className="form-error" role="alert">{error}</p>}
         {!sentTo && (mode !== 'forgot' || sendsEmails) && <button className="button primary" disabled={busy}>{ACTIONS[mode]}</button>}

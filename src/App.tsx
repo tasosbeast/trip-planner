@@ -1,6 +1,8 @@
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { lazy, Suspense, useContext } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AccountScreen } from './features/account/AccountScreen'
+import { PrivacyScreen } from './features/account/PrivacyScreen'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { AuthScreen } from './features/auth/AuthScreen'
 import { NewPasswordScreen } from './features/auth/NewPasswordScreen'
@@ -43,6 +45,7 @@ function Screens() {
     <Routes>
       <Route path="/example" element={<ExampleScreen />} />
       <Route path="/view" element={<ViewScreen />} />
+      <Route path="/privacy" element={<PrivacyScreen />} />
       <Route path="/reset" element={<ResetScreen />} />
       {user === undefined ? (
         <Route path="*" element={null} />
@@ -55,6 +58,7 @@ function Screens() {
           <Route path="/year/:year?" element={<YearScreen />} />
           <Route path="/new-password" element={<NewPasswordScreen />} />
           <Route path="/feedback" element={<FeedbackScreen />} />
+          <Route path="/account" element={<AccountScreen />} />
           <Route path="/join" element={<JoinScreen />} />
           <Route path="/trips/:tripId/budget" element={<BudgetScreen />} />
           <Route path="/trips/:tripId/packing" element={<PackingScreen />} />

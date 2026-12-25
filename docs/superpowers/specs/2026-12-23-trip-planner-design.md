@@ -81,6 +81,12 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Signing up, signing in and asking for a password email carry a proof from Cloudflare Turnstile that this is not a robot, once `VITE_TURNSTILE_SITE_KEY` is set. Supabase checks the proof. Most people never see it.
 - Order when turning it on: first the app with the site key, then the secret key in Supabase. The other way around nobody could sign in.
 
+### Deleting an account, and privacy
+- Anyone can delete their own account at `/account`, after seeing which trips go and typing their email. The app deletes files through the storage service first, then `delete_account` deletes the trips they made and the account. It refuses while files are left, since nobody could reach those afterwards.
+- On trips of others, shared costs stay so that the sums are right. The person becomes "Deleted account", a new nameless profile for each trip, which goes when the trip does. Stops, bookings and notes they added there stay, files they added go.
+- Everyone can always open and delete files they added themselves, also after leaving a trip.
+- `/privacy` can be read without an account. It lists what is kept and which service gets what. When the app keeps something new or asks another service, that page changes too. `VITE_CONTACT_EMAIL` adds an address to it.
+
 ### Packing list
 - One list for the trip, opened from More. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.
 - What you add is yours at first. A few usual things are offered with one press, until you have them.
