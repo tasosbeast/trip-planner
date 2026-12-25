@@ -98,8 +98,32 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 }
 .leg-mode { color: var(--ink); }
 /* Close to its heading, which it belongs to. */
-.day-weather { margin: -0.375rem 0 0.75rem 0.5rem; font-size: 0.875rem; line-height: 1.45; color: var(--ink-soft); }
-.today .day-weather { margin: 0.375rem 0 0; font-size: 1rem; }
+.weather {
+  --tone: #a3b1de; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 0.875rem; margin: 0 0 1rem; padding: 0.75rem 1rem 0.75rem 0.875rem;
+  font-size: 0.875rem; font-variant-numeric: tabular-nums; border-radius: 1.125rem;
+  background: radial-gradient(9rem 6rem at 1.75rem 50%, color-mix(in srgb, var(--tone) 26%, transparent), transparent), rgb(150 172 255 / 0.07);
+}
+.weather.is-sunny { --tone: #ffbe5c; }
+.weather.is-wet { --tone: #4cc3ff; }
+.weather.is-icy { --tone: #dfeaff; }
+.weather.is-stormy { --tone: #b79bff; }
+.weather > svg { color: var(--tone); }
+.weather-top { display: flex; justify-content: space-between; gap: 0.75rem; font-weight: 450; }
+.weather-chance { display: flex; align-items: center; gap: 0.25rem; font-weight: 400; color: #8fd8ff; }
+.weather-range { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; font-weight: 500; }
+.weather-range > :first-child { font-weight: 350; color: var(--ink-soft); }
+.weather-bar { position: relative; flex: 1; height: 0.375rem; border-radius: 1rem; background: rgb(150 172 255 / 0.16); }
+/* Colours keep their place on the scale, and only the part between the lowest and highest shows. */
+.weather-bar::after {
+  content: ''; position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--high)) 0 var(--low) round 1rem);
+  background: linear-gradient(90deg, #b79bff, #4cc3ff 25%, #3de0a8 50%, #ffbe5c 72%, #ff7a85 92%);
+}
+.weather-days { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; margin-top: 0.375rem; color: var(--ink-soft); }
+.weather-drops { display: flex; }
+.weather-drops svg { width: 0.8125rem; height: 0.8125rem; color: rgb(150 172 255 / 0.4); }
+.weather-drops .is-lit { color: #4cc3ff; fill: currentcolor; }
+.today .weather { margin: 1rem 0 0; font-size: 1rem; }
+.weather.is-expected { margin: 1.25rem 0 0; }
 .weather-credit { margin-top: 2rem; font-size: 0.8125rem; color: var(--ink-soft); }
 .day-travel { display: flex; flex-wrap: wrap; gap: 0 0.875rem; margin: -0.375rem 0 0.75rem 0.5rem; font-size: 0.875rem; color: var(--ink-soft); }
 .leg-time { color: var(--ink); white-space: nowrap; }
@@ -337,7 +361,6 @@ option { background: var(--panel); color: var(--ink); }
 .packing-add { display: flex; gap: 0.625rem; margin-top: 2rem; }
 .packing-add input::placeholder { color: var(--ink-soft); opacity: 1; }
 .packing-add input { flex: 1; min-width: 0; min-height: 3rem; padding: 0 1.25rem; font: inherit; color: var(--ink); background: var(--night); border: 1px solid #5a6db0; border-radius: 2rem; }
-.packing-weather { margin-top: 1rem; font-size: 0.875rem; }
 .packing-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.875rem; }
 .packing-ideas .button { min-height: 2.75rem; padding: 0 1rem; font-size: 0.875rem; font-weight: 400; }
 .packing section { margin-top: 2.25rem; }

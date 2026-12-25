@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { newBooking } from '../bookings/bookingOps'
 import { newItem } from '../plan/planOps'
 import { dayAreas } from './tripWeather'
-import { forecastText, typicalText } from './words'
+import { conditions, forecastText, typicalText } from './words'
 
 const LISBON = { lat: 38.71, lng: -9.14 }
 const PORTO = { lat: 41.15, lng: -8.61 }
@@ -26,6 +26,13 @@ it('knows which days a forecast can reach', () => {
   const reach = (today: string) => dayAreas({ ...DATES, items: [], bookings: [] }, today).map((d) => d.hasForecast)
   expect(reach('2027-04-28')).toEqual([true, true, false, false])
   expect(reach('2027-05-14')).toEqual([false, false, true, true])
+})
+
+it('sums up a trip by its coldest, warmest and wettest', () => {
+  const forecast = { date: '', code: 0, min: 8, max: 15, rain: 10 }
+  expect(conditions([{ forecast }, { typical: { min: 14, max: 29, rain: 0.3 } }])).toEqual({ min: 8, max: 29, rainy: true })
+  expect(conditions([{ forecast }])).toMatchObject({ rainy: false })
+  expect(conditions([])).toBeNull()
 })
 
 it('says it in words', () => {

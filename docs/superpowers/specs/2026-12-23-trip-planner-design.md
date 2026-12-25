@@ -65,7 +65,8 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 
 ### Weather
 - Open-Meteo, free without a key for non-commercial use, up to 10,000 requests a day per address. Everything about it is in `src/services/weather.ts`, so another provider can take its place, which charging for the app would require.
-- The next 16 days have a forecast, shown on each day and on Today. Days further ahead show once per area what the last five years were like around that time, and say "Usually".
+- The next 16 days have a forecast, shown on each day and on Today. Days further ahead show once per area what the last five years were like around that time, and say "Usual for this time of year".
+- Each is a small card: a sign for the sky, a bar from lowest to highest on one scale for every trip, and drops for rain. A screen reader hears one sentence instead.
 - A day belongs to the area of its stops, or else of the bed, or else of the day before. Only that area, rounded to about 10 km, and the time of year are sent.
 - The packing list offers a rain jacket, sunscreen or warm clothes to suit. The weather is kept for reading offline, and nothing waits for it.
 - The browser tests never ask the real service.

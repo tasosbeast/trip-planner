@@ -14,8 +14,8 @@ import { listItems } from '../trips/itemsApi'
 import { TripBar } from '../trips/TripBar'
 import { useLiveTrip } from '../trips/useLiveTrip'
 import { useTripWeather } from '../weather/useTripWeather'
-import { WeatherCredit } from '../weather/Weather'
-import { conditions, conditionsText } from '../weather/words'
+import { ExpectedWeather, WeatherCredit } from '../weather/Weather'
+import { conditions } from '../weather/words'
 import { groupThings, usualThings, type Thing } from './packing'
 import { usePacking } from './usePacking'
 
@@ -107,7 +107,7 @@ export function PackingScreen() {
             <input ref={field} aria-label="What to bring" placeholder="What to bring" maxLength={100} autoComplete="off" enterKeyHint="done" />
             <button type="submit" className="button primary">Add</button>
           </form>
-          {expected && <p className="packing-weather">{conditionsText(expected)}</p>}
+          {expected && <ExpectedWeather conditions={expected} />}
           {usual.length > 0 && (
             <div className="packing-ideas" role="group" aria-label="Usual things">
               {usual.map((title) => <button key={title} type="button" className="button quiet" aria-label={`Add ${title}`} onClick={() => bring(title)}>{title}</button>)}

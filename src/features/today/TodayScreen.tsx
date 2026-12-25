@@ -16,7 +16,7 @@ import type { PlanStart } from '../plan/PlanScreen'
 import { directionsUrl, TRAVEL_LABELS } from '../plan/travel'
 import { useLegs } from '../plan/useLegs'
 import { useTripWeather } from '../weather/useTripWeather'
-import { WeatherCredit, WeatherLine } from '../weather/Weather'
+import { WeatherCredit, WeatherCard } from '../weather/Weather'
 import { BE_EARLY, dayNow, daySteps, leaveFor, staysOn, whereInDay, type Now, type Step, type Way } from './steps'
 import { useNow } from './useNow'
 
@@ -82,7 +82,7 @@ function Today({ trip, actions, readOnly = false, bookingEditor, now: { day, dat
       <header>
         <h1>{formatDay(date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</h1>
         <p><strong>{tripStatus(trip.startDate, trip.endDate, date)}</strong> {trip.name}</p>
-        <WeatherLine weather={weather} />
+        <WeatherCard weather={weather} />
       </header>
 
       {current && (

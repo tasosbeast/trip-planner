@@ -2,20 +2,39 @@ import type { Conditions } from '../packing/packing'
 import type { Forecast, Typical } from '../../services/weather'
 import type { DayWeather } from './useTripWeather'
 
-const SKY: [codes: number[], text: string][] = [
-  [[0], 'Clear sky'], [[1], 'Mostly clear'], [[2], 'Partly cloudy'], [[3], 'Cloudy'], [[45, 48], 'Fog'],
-  [[51, 53, 55, 56, 57], 'Drizzle'], [[61, 66, 80], 'Light rain'], [[63, 81], 'Rain'], [[65, 67, 82], 'Heavy rain'],
-  [[71, 73, 75, 77, 85, 86], 'Snow'], [[95, 96, 97, 99], 'Thunderstorm'],
+export type SkyKind = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'downpour' | 'snow' | 'storm'
+
+const SKY: [codes: number[], text: string, kind: SkyKind][] = [
+  [[0], 'Clear sky', 'clear'], [[1], 'Mostly clear', 'clear'], [[2], 'Partly cloudy', 'partly'], [[3], 'Cloudy', 'cloudy'], [[45, 48], 'Fog', 'fog'],
+  [[51, 53, 55, 56, 57], 'Drizzle', 'drizzle'], [[61, 66, 80], 'Light rain', 'rain'], [[63, 81], 'Rain', 'rain'], [[65, 67, 82], 'Heavy rain', 'downpour'],
+  [[71, 73, 75, 77, 85, 86], 'Snow', 'snow'], [[95, 96, 97, 99], 'Thunderstorm', 'storm'],
 ]
+
+export function skyOf(code: number): { text: string; kind: SkyKind } | null {
+  const sky = SKY.find(([codes]) => codes.includes(code))
+  return sky ? { text: sky[1], kind: sky[2] } : null
+}
+
+/** Percent, or null when it is too small to mention. */
+export const rainChance = ({ rain }: Pick<Forecast, 'rain'>) => (rain !== null && rain >= 10 ? Math.round(rain / 10) * 10 : null)
+
+/** Of ten days, how many have rain. */
+export const rainyDays = ({ rain }: Pick<Typical, 'rain'>) => Math.round(rain * 10)
+
+export function rainyDaysText(typical: Pick<Typical, 'rain'>): string {
+  const days = rainyDays(typical)
+  if (days === 0) return 'hardly any rain'
+  return days === 10 ? 'rain almost every day' : `rain on about ${days} ${days === 1 ? 'day' : 'days'} in 10`
+}
 
 const degrees = (min: number, max: number) => {
   const [low, high] = [Math.round(min), Math.round(max)]
   return low === high ? `${high}°` : `${low} to ${high}°`
 }
 
-export function forecastText({ code, min, max, rain }: Forecast): string {
-  const sky = SKY.find(([codes]) => codes.includes(code))?.[1]
-  return [sky, degrees(min, max), rain !== null && rain >= 10 && `${Math.round(rain / 10) * 10}% chance of rain`].filter(Boolean).join(', ')
+export function forecastText(forecast: Forecast): string {
+  const chance = rainChance(forecast)
+  return [skyOf(forecast.code)?.text, degrees(forecast.min, forecast.max), chance !== null && `${chance}% chance of rain`].filter(Boolean).join(', ')
 }
 
 /** What to be ready for over the whole trip, or null while nothing is known. */
@@ -30,8 +49,4 @@ export function conditions(days: DayWeather[]): Conditions | null {
 
 export const conditionsText = ({ min, max, rainy }: Conditions) => `Expect ${degrees(min, max)}${rainy ? ', with some rain' : ''}.`
 
-export function typicalText({ min, max, rain }: Typical): string {
-  const days = Math.round(rain * 10)
-  const wet = days === 0 ? 'hardly any rain' : days === 10 ? 'rain almost every day' : `rain on about ${days} ${days === 1 ? 'day' : 'days'} in 10`
-  return `Usually ${degrees(min, max)} at this time of year, ${wet}`
-}
+export const typicalText = (typical: Typical) => `Usually ${degrees(typical.min, typical.max)} at this time of year, ${rainyDaysText(typical)}`

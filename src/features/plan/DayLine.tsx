@@ -11,7 +11,7 @@ import { formatMoney } from '../../lib/money'
 import { formatMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { DayWeather } from '../weather/useTripWeather'
-import { WeatherLine } from '../weather/Weather'
+import { WeatherCard } from '../weather/Weather'
 import type { PlanEditor } from './editor'
 import { MealPrompt } from './MealPrompt'
 import { hasHours, type HoursProblem } from './hoursCheck'
@@ -136,7 +136,7 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
           {travel > 0 && <span>About {formatMinutes(travel)} of travel</span>}
         </p>
       )}
-      <WeatherLine weather={weather} />
+      <WeatherCard weather={weather} />
       <DayBookings entries={bookings} onOpen={onOpenBooking} />
 
       {items.length > 0 && (
