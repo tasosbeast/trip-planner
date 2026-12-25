@@ -38,6 +38,9 @@ test('your screens are accessible on a phone', async ({ page }) => {
   // It scans fourteen screens, one after the other.
   test.slow()
   await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Look at an example trip' })).toBeVisible()
+  await check(page, 'first page')
+  await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByLabel('Password')).toBeVisible()
   await check(page, 'sign in')
   await page.getByRole('button', { name: 'Forgot your password?' }).click()

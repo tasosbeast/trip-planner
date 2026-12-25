@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { authMessage } from './authErrors'
@@ -19,6 +19,10 @@ export function AuthScreen() {
   const sendsEmails = import.meta.env.VITE_PASSWORD_EMAILS !== 'no'
   // Someone following an invite is most likely new here.
   const [mode, setMode] = useState<Mode>(invited ? 'create' : linkFailed ? 'forgot' : 'sign-in')
+  // New people meet the example first. On a phone the form then waits behind its buttons.
+  const [open, setOpen] = useState(pathname !== '/' || accountDeleted)
+  const title = useRef<HTMLHeadingElement>(null)
+  const pressed = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Without a key nothing is checked, as on your own computer.
@@ -27,6 +31,17 @@ export function AuthScreen() {
   const [checks, setChecks] = useState(0)
   const [checkFailed, setCheckFailed] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
+
+  useEffect(() => {
+    // The button that was pressed is gone, so the reader goes on at the form.
+    if (open && pressed.current) title.current?.focus()
+  }, [open])
+
+  function start(next: Mode) {
+    pressed.current = true
+    setOpen(true)
+    show(next)
+  }
 
   function show(next: Mode) {
     setMode(next)
@@ -74,11 +89,17 @@ export function AuthScreen() {
       <div className="auth-intro">
         <h1>{invited ? 'You are invited to a trip' : 'See the whole trip before you go'}</h1>
         <p>{invited ? 'Create an account or sign in to see it and join.' : 'Every day as a line on the map, planned together.'}</p>
-        <Link to="/example" className="button quiet">Look at an example trip</Link>
+        <Link to="/example" className={`button ${open ? 'quiet' : 'primary'}`}>Look at an example trip</Link>
+        {!open && (
+          <div className="auth-choice">
+            <button type="button" className="button quiet" onClick={() => start('create')}>Create an account</button>
+            <button type="button" className="button quiet" onClick={() => start('sign-in')}>Sign in</button>
+          </div>
+        )}
       </div>
-      <form className="sheet fields" onSubmit={submit}>
+      <form className={`sheet fields ${open ? '' : 'is-waiting'}`} aria-labelledby="auth-title" onSubmit={submit} onFocus={() => setOpen(true)}>
         {accountDeleted && <p className="form-note" role="status">Your account is deleted.</p>}
-        <h2>{TITLES[mode]}</h2>
+        <h2 id="auth-title" ref={title} tabIndex={-1}>{TITLES[mode]}</h2>
         {mode === 'forgot' && !sendsEmails && (
           <p className="form-note">This app cannot send emails yet. Ask the person who told you about it, and they can send you a link to choose a new password.</p>
         )}
@@ -123,7 +144,7 @@ export function AuthScreen() {
         {mode === 'create' && <small>Creating an account means your trips are kept online. <Link to="/privacy">What happens to your data</Link></small>}
         {siteKey && !sentTo && <RobotCheck key={checks} siteKey={siteKey} onProof={setProof} onFail={() => setCheckFailed(true)} />}
         {error && <p className="form-error" role="alert">{error}</p>}
-        {!sentTo && (mode !== 'forgot' || sendsEmails) && <button className="button primary" disabled={busy}>{ACTIONS[mode]}</button>}
+        {!sentTo && (mode !== 'forgot' || sendsEmails) && <button className={`button ${open ? 'primary' : 'quiet'}`} disabled={busy}>{ACTIONS[mode]}</button>}
         {sentTo && <button type="button" className="button quiet" onClick={() => setSentTo(null)}>Send it again</button>}
         <button type="button" className="button quiet" onClick={() => show(mode === 'sign-in' ? 'create' : 'sign-in')}>
           {mode === 'sign-in' ? 'Create an account' : mode === 'create' ? 'I already have an account' : 'Back to sign in'}

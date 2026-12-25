@@ -96,7 +96,8 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
   const [focusId, setFocusId] = useState<string | null>(null)
   const [removed, setRemoved] = useState<{ item: PlanItem; beforeId: string | null } | null>(null)
   /** The map shows either the whole way there and back, or only the destination. */
-  const [journey, setJourney] = useState(true)
+  // The days come first. A flight would zoom out until they are one dot.
+  const [journey, setJourney] = useState(false)
   const [booking, setBooking] = useState<OpenBooking | null>(null)
   const [planning, setPlanning] = useState(false)
   const [planned, setPlanned] = useState<{ before: Arrangement[]; count: number } | null>(null)

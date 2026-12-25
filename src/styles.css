@@ -651,6 +651,8 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .auth h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); }
 .auth-intro p { margin: 1.25rem 0 2rem; font-size: 1.125rem; color: var(--ink-soft); }
 
+.auth h2:focus { outline: none; }
+.auth-choice { display: none; }
 .auth .forgot { justify-self: end; min-height: 2.75rem; margin: -0.75rem 0; font-size: 0.875rem; color: var(--ink-soft); }
 .auth .fields > [role='status']:empty, .auth [hidden] { display: none; }
 .auth .sheet { background: rgb(13 21 51 / 0.82); backdrop-filter: blur(18px) saturate(1.3); }
@@ -776,6 +778,8 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 }
 
 @media (max-width: 47.99rem) {
+  .auth .is-waiting { display: none; }
+  .auth-choice { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
   .auth { grid-template-columns: minmax(0, 28rem); gap: 2rem; padding-bottom: 3.5rem; }
   /* No room beside the words here, so the lines stay out of their way. */
   .night-map svg { opacity: 0.22; }

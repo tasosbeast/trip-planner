@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -18,7 +18,7 @@ it('promises no email while none can be sent', async () => {
   expect(screen.getByText(/cannot send emails yet/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Email me a link' })).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: 'Back to sign in' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+  await userEvent.click(within(screen.getByRole('form')).getByRole('button', { name: 'Create an account' }))
   expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/cannot email you a new one yet/)
 })
 
@@ -32,7 +32,7 @@ it('proves with each try that this is not a robot', async () => {
   })
   window.turnstile = { render: draw, remove: vi.fn() }
   render(<MemoryRouter><AuthScreen /></MemoryRouter>)
-  await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+  await userEvent.click(within(screen.getByRole('form')).getByRole('button', { name: 'Create an account' }))
   await userEvent.type(screen.getByLabelText('Your name'), 'Anna')
   await userEvent.type(screen.getByLabelText('Email'), 'anna@example.test')
   await userEvent.type(screen.getByLabelText('Password'), 'long enough')
