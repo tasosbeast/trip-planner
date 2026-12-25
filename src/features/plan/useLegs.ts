@@ -50,8 +50,8 @@ export function journeyQuery(mode: TransitMode, from: Coords, to: Coords, date: 
   return queryOptions({
     queryKey: ['route', mode, start.lng, start.lat, end.lng, end.lat, kind],
     queryFn: ({ signal }): Promise<Route | null> => fetchJourney(mode, start, end, kind, today(), signal),
-    // Lines change now and then.
-    staleTime: 30 * 86_400_000,
+    // Lines change now and then. A way kept from before the stops were read is asked for once more.
+    staleTime: ({ state }) => (state.data?.parts?.some((p) => p.mode !== 'walk' && !p.calls) ? 0 : 30 * 86_400_000),
     retry: false,
     refetchInterval: ({ state }) => (state.status === 'error' ? 90_000 : false),
   })

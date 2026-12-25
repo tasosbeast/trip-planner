@@ -107,9 +107,9 @@ test('public transport shows which lines to take, and can be compared', async ({
   await page.route('https://api.transitous.org/**', (route) => {
     const url = new URL(route.request().url())
     asked.push(url.search)
-    const place = (name: string, lat = 38.7, lon = -9.2) => ({ name, lat, lon })
+    const place = (name: string, lat = 38.7, lon = -9.2) => ({ name, lat, lon, arrival: '2027-01-04T11:05:00Z', departure: '2027-01-04T11:00:00Z' })
     const leg = (mode: string, minutes: number, routeShortName?: string) => ({
-      mode, duration: minutes * 60, routeShortName, from: place('Lg. Princesa'), to: place('Altinho'), intermediateStops: [{}, {}],
+      mode, duration: minutes * 60, routeShortName, from: place('Lg. Princesa'), to: place('Altinho'), intermediateStops: [place('Pedrouços', 38.698, -9.21), place('Belém', 38.697, -9.2)],
       legGeometry: { points: '_p~iF~ps|U_ulLnnqC_mqNvxq`@', precision: 5 },
     })
     return route.fulfill({ json: { itineraries: [
@@ -125,9 +125,11 @@ test('public transport shows which lines to take, and can be compared', async ({
 
   await thursday.locator('.stop', { hasText: 'MAAT museum' }).click()
   const steps = page.getByRole('list', { name: 'Steps to MAAT museum' })
-  await expect(steps.getByRole('listitem')).toHaveCount(3)
+  await expect(steps.locator(':scope > li')).toHaveCount(3)
   await expect(steps).toContainText('Bus 15E from Lg. Princesa to Altinho')
-  await expect(steps).toContainText('3 stops, 8 min')
+  await steps.getByText('3 stops, 8 min').click()
+  await expect(steps.getByRole('list', { name: 'Stops of bus 15E' }).getByRole('listitem')).toHaveText(['Lg. Princesa', 'Pedrouços', 'Belém', 'Altinho'])
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/ride-stops.png` })
   await expect(page.getByRole('img', { name: /^Bus 15E, about 22 min/ })).toBeAttached()
 
   await way.click()

@@ -187,6 +187,7 @@ A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, als
 - Metro, tram, bus, train and ferry up to 150 km come from the timetables of Transitous: which lines, where to get on, off and change, and the real way they run. It is a typical journey late in the morning on a similar day soon (weekday, Saturday or Sunday), because timetables are only known some days ahead. It is never an exact departure.
   - The service allows open-source, non-commercial projects and about 720 requests a day, one per second here. Its sources are linked on the map.
   - Only the way to the chosen stop is drawn along its lines, with walks dotted and a ring where you get on and off. The overview stays straight.
+  - "4 stops, 8 min" opens the names of all stops of a ride, which are also small dots on its line. When the service leaves one out, only the number is shown.
 - Everything else, and any route that does not load, is estimated in the app from the straight-line distance, a detour allowance, typical speeds per transport mode and usual waiting time.
 - A day you land on starts at the airport or station, and a day you leave on ends there, when the ticket has a place on the map, it is within 150 km of the stop and the times allow it.
 - A day you check out starts at that stay, and a day you check in ends at the new one, unless the airport is there already. Both are then on the line of the day, with the way and its time, and not above it. Days you stay in one place have no line to the bed.

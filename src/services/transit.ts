@@ -5,6 +5,8 @@ import { politeQueue } from './queue'
 import type { Route } from './routes'
 
 export type TransitMode = Extract<TravelMode, 'metro' | 'tram' | 'bus' | 'train' | 'ferry'>
+/** A stop on the way of a ride. */
+export type Call = { name: string; coords: Coords; /** Minutes after you get on, by the timetable. */ minute: number }
 export type RidePart = {
   mode: TransitMode | 'walk'
   /** What is written on the front, like 728 or M3. */
@@ -15,6 +17,8 @@ export type RidePart = {
   /** Stops until you get off, that one included. */
   stops: number
   line: [number, number][]
+  /** From where you get on to where you get off. Empty when not all are known, and missing on ways kept from before. */
+  calls?: Call[]
 }
 export type Journey = Route & { parts: RidePart[] }
 
@@ -61,20 +65,34 @@ export function decodeLine(points: string, precision: number): [number, number][
   return line
 }
 
+type RawStop = { name?: string; lat?: number; lon?: number; arrival?: string; departure?: string }
 type RawLeg = {
   mode?: string
   duration?: number
   routeShortName?: string
   displayName?: string
-  from?: { name?: string; lat?: number; lon?: number }
-  to?: { name?: string; lat?: number; lon?: number }
-  intermediateStops?: unknown[]
+  from?: RawStop
+  to?: RawStop
+  intermediateStops?: RawStop[]
   legGeometry?: { points?: string; precision?: number }
 }
 type Raw = { itineraries?: { duration?: number; legs?: RawLeg[] }[] } | null
 
 /** Bilingual names come as "สยาม;Siam". The last one is for visitors. */
 const stopName = (name: string | undefined) => name?.split(';').at(-1)?.trim() ?? ''
+
+function callsOf({ from, to, intermediateStops = [] }: RawLeg): Call[] {
+  const start = Date.parse(from?.departure ?? '')
+  const calls = [from, ...intermediateStops, to].flatMap((stop, i): Call[] => {
+    const name = stopName(stop?.name)
+    const minute = i === 0 ? 0 : (Date.parse(stop?.arrival ?? stop?.departure ?? '') - start) / 60_000
+    return stop && name && typeof stop.lat === 'number' && typeof stop.lon === 'number' && Number.isFinite(minute)
+      ? [{ name, coords: { lat: stop.lat, lng: stop.lon }, minute: Math.max(0, minute) }]
+      : []
+  })
+  // With one missing, counting them would be wrong.
+  return calls.length === intermediateStops.length + 2 ? calls : []
+}
 
 type Option = Journey & { /** As the service names them, for each part. */ kinds: string[] }
 
@@ -98,6 +116,7 @@ export function parseJourneys(json: unknown): Option[] {
         from: stopName(leg.from?.name), to: stopName(leg.to?.name),
         minutes: Math.max(1, Math.round((leg.duration ?? 0) / 60)),
         stops: mode === 'walk' ? 0 : (leg.intermediateStops?.length ?? 0) + 1,
+        ...(mode === 'walk' ? {} : { calls: callsOf(leg) }),
       })
     }
     if (parts.every((p) => p.mode === 'walk')) return []

@@ -118,8 +118,9 @@ function addDayLayers(map: MapLibreMap) {
       },
     })
   }
-  // Where you get on and off.
-  map.addLayer({ id: 'legs-stations', type: 'circle', source: 'legs', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#080d24', 'circle-radius': 5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 3 } })
+  // Where you get on and off, and smaller, the stops in between once they have room.
+  map.addLayer({ id: 'legs-stops', type: 'circle', source: 'legs', minzoom: 11.5, filter: ['has', 'between'], paint: { 'circle-color': '#eef2ff', 'circle-radius': 3, 'circle-stroke-color': '#080d24', 'circle-stroke-width': 1.5 } })
+  map.addLayer({ id: 'legs-stations', type: 'circle', source: 'legs', filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'between']]], paint: { 'circle-color': '#080d24', 'circle-radius': 5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 3 } })
   map.addLayer({ id: 'pulse-glow', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 16, 'circle-blur': 1, 'circle-opacity': 0.7 } })
   map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
@@ -251,9 +252,11 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
         return parts.flatMap((part, i): Feature[] => {
           const line = lines[i] ?? []
           const own = { ...properties, mode: part.mode, lane: 0, offset: 0 }
+          const between = (part.calls ?? []).slice(1, -1).map(({ coords }) => [coords.lng, coords.lat])
           const ends = part.mode === 'walk' ? [] : [line[0], line.at(-1)].filter((p) => p !== undefined)
           return [
             ...(line.length > 1 ? [{ type: 'Feature' as const, properties: own, geometry: { type: 'LineString' as const, coordinates: line } }] : []),
+            ...between.map((coordinates) => ({ type: 'Feature' as const, properties: { ...own, between: true }, geometry: { type: 'Point' as const, coordinates } })),
             ...ends.map((coordinates) => ({ type: 'Feature' as const, properties: own, geometry: { type: 'Point' as const, coordinates } })),
           ]
         })

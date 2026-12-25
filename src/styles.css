@@ -776,6 +776,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .trip-map .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
   .stop::before { inset-block: -0.4375rem; }
   .today-list .link, .today-gap a, .today-stay > .link, .today-ways a, .today-current a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .journey-steps summary { padding: 0.75rem 0; }
   /* An iPhone zooms the whole page in when the letters of a field are smaller. */
   .add-options select, .leg-pick, .stop-when input, .stop-when select, .stop-menu-list > select { font-size: 1rem; }
 }
@@ -859,6 +860,15 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .journey-steps li { display: grid; grid-template-columns: 1rem 1fr; gap: 0.625rem; align-items: start; overflow-wrap: anywhere; }
 .journey-steps svg { margin-top: 0.1875rem; }
 .journey-steps strong { font-weight: 500; color: var(--ink); }
+/* The line you ride, with a dot for each stop. */
+.journey-steps summary { width: fit-content; padding: 0.25rem 0; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.ride-stops { list-style: none; margin: 0.25rem 0 0.25rem 0.25rem; padding: 0; }
+.journey-steps .ride-stops li { display: block; position: relative; padding: 0.1875rem 0 0.1875rem 1.125rem; font-size: 0.8125rem; }
+.ride-stops li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--day, var(--ink-soft)); }
+.ride-stops li:first-child::before { top: 50%; }
+.ride-stops li:last-child::before { bottom: 50%; }
+.ride-stops li::after { content: ''; position: absolute; left: -2px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.ride-stops li:first-child, .ride-stops li:last-child { font-weight: 500; color: var(--ink); }
 .journey-steps small, .fields .journey-steps small { display: block; margin: 0; font-size: 0.8125rem; }
 
 /* The whole trip like a calendar: rows of seven days on a wide screen and on paper, one long row to swipe on a phone. */

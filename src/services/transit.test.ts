@@ -20,6 +20,15 @@ it('reads the walks and rides of a journey', () => {
   expect(journey?.minutes).toBe(36)
 })
 
+it('lists the stops of a ride with their time, or none when one is missing', () => {
+  const stop = (name: string, time: string) => ({ name, lat: 38.7, lon: -9.1, arrival: time, departure: time })
+  const ride = { ...leg('BUS', 10, '728'), from: stop('A', '2026-12-28T10:07:00Z'), intermediateStops: [stop('ข;B', '2026-12-28T10:11:00Z')], to: stop('C', '2026-12-28T10:17:00Z') }
+  const [journey] = parse(trip(10, ride))
+  expect(journey?.parts[0]?.calls?.map((c) => [c.name, c.minute])).toEqual([['A', 0], ['B', 4], ['C', 10]])
+  const [gap] = parse(trip(10, { ...ride, intermediateStops: [{ name: 'B' }] }))
+  expect(gap?.parts[0]).toMatchObject({ stops: 2, calls: [] })
+})
+
 it('skips journeys with something you cannot choose, or that are only a walk', () => {
   expect(parse(trip(30, leg('AIRPLANE', 30)), trip(20, leg('WALK', 20)))).toEqual([])
   expect(() => parseJourneys({ error: 'busy' })).toThrow()
