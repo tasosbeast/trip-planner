@@ -165,8 +165,9 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 **External services**
 - Map: OpenFreeMap (no key; keep attribution visible)
 - Search: Photon (no key; fair use). Debounce 350 ms, minimum 3 characters, cancel stale requests, cache results. On failure, still allow dropping a pin.
+- Search when Photon is not answering: Transitous (OpenStreetMap data; open-source and non-commercial apps only, credited on the map). Photon is then left alone for five minutes. Nominatim is not used for this, since it forbids searching while typing. Places to eat nearby come only from Photon.
 - Holidays: Nager.Date `/api/v4/Holidays/{country}/{year}`. Cache results; if unavailable, show the year view without them.
-- Only search text and approximate map position go to Photon, never trip or user details. Only the code of a pasted short link goes to Google.
+- Only search text and approximate map position go to Photon or Transitous, never trip or user details. Only the code of a pasted short link goes to Google.
 
 **Structure**
 ```

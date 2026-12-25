@@ -1,9 +1,10 @@
 import type { Coords, ItemType } from '../lib/types'
+import { searchBackup } from './placesBackup'
 
 export type Place = { id: string; name: string; address: string; coords: Coords; type: ItemType }
 
-const FOOD = new Set(['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'food_court', 'ice_cream', 'biergarten', 'bakery', 'pastry'])
-const STAY = new Set(['hotel', 'hostel', 'guest_house', 'apartment', 'motel', 'chalet', 'camp_site', 'alpine_hut'])
+export const FOOD = new Set(['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'food_court', 'ice_cream', 'biergarten', 'bakery', 'pastry'])
+export const STAY = new Set(['hotel', 'hostel', 'guest_house', 'apartment', 'motel', 'chalet', 'camp_site', 'alpine_hut'])
 const TRANSPORT = new Set(['bus_station', 'ferry_terminal', 'station', 'aerodrome', 'terminal'])
 const SIGHT_KEYS = new Set(['tourism', 'historic', 'leisure', 'natural'])
 
@@ -42,6 +43,25 @@ export function parsePlaces(json: unknown): Place[] {
   })
 }
 
+/** Photon normally answers well within a second. */
+const PATIENCE_MS = 3000
+const REST_MS = 5 * 60_000
+/** After Photon fails it is left alone for a while, so nobody waits for it at every letter. */
+export const outage = { until: 0 }
+
+async function askPhoton(url: URL, signal: AbortSignal): Promise<Place[]> {
+  if (Date.now() < outage.until) throw new Error('Place search is resting')
+  try {
+    const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(PATIENCE_MS)]) })
+    if (!response.ok) throw new Error(`Place search failed: ${response.status}`)
+    return parsePlaces(await response.json())
+  } catch (error) {
+    // Typing on cancels a search, which says nothing about the service.
+    if (!signal.aborted) outage.until = Date.now() + REST_MS
+    throw error
+  }
+}
+
 /** Restaurants and cafes within about a kilometre. */
 export async function nearbyFood(at: Coords, signal: AbortSignal): Promise<Place[]> {
   const url = new URL('https://photon.komoot.io/reverse')
@@ -49,22 +69,27 @@ export async function nearbyFood(at: Coords, signal: AbortSignal): Promise<Place
     ['lat', String(at.lat)], ['lon', String(at.lng)], ['radius', '1'], ['limit', '12'], ['lang', 'en'],
     ['osm_tag', 'amenity:restaurant'], ['osm_tag', 'amenity:cafe'],
   ]).toString()
-  const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error(`Nearby search failed: ${response.status}`)
-  return parsePlaces(await response.json())
+  return askPhoton(url, signal)
 }
 
-/** Searches OpenStreetMap through Photon, preferring places near the trip. An address is looked for only among streets and houses. */
+/** About 10 km precision: enough to rank results without sharing exact plans. */
+const rough = ({ lat, lng }: Coords) => [lat.toFixed(1), lng.toFixed(1)] as const
+
+/** Searches OpenStreetMap, preferring places near the trip. An address is looked for only among streets and houses. */
 export async function searchPlaces(query: string, near: Coords | null, signal: AbortSignal, only?: 'addresses'): Promise<Place[]> {
   const url = new URL('https://photon.komoot.io/api/')
-  const params = new URLSearchParams({
-    q: query, limit: '6', lang: 'en',
-    // About 10 km precision: enough to rank results without sharing exact plans.
-    ...(near && { lat: near.lat.toFixed(1), lon: near.lng.toFixed(1) }),
-  })
+  const params = new URLSearchParams({ q: query, limit: '6', lang: 'en' })
+  if (near) {
+    const [lat, lon] = rough(near)
+    params.set('lat', lat)
+    params.set('lon', lon)
+  }
   if (only) for (const layer of ['house', 'street']) params.append('layer', layer)
   url.search = params.toString()
-  const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error(`Place search failed: ${response.status}`)
-  return parsePlaces(await response.json())
+  try {
+    return await askPhoton(url, signal)
+  } catch {
+    signal.throwIfAborted()
+    return searchBackup(query, near && rough(near).join(','), signal, only)
+  }
 }

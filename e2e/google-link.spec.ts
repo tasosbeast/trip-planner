@@ -62,3 +62,20 @@ test('says so when the link cannot be opened', async ({ page }) => {
   await box(page).fill(SHORT)
   await expect(page.getByText('That link could not be opened.')).toBeVisible()
 })
+
+test('the second search takes over when the first is not answering', async ({ page }) => {
+  let first = 0
+  await page.route('https://photon.komoot.io/**', (route) => { first++; return route.abort() })
+  await page.route('https://api.transitous.org/api/v1/geocode?**', (route) => route.fulfill({
+    headers: { 'access-control-allow-origin': '*' },
+    json: [{ type: 'PLACE', category: 'museum_16', name: 'Museu do Fado', id: 'way/1', lat: 38.711, lon: -9.128, areas: [{ name: 'Portugal', adminLevel: 2 }, { name: 'Lisbon', adminLevel: 7, default: true }] }],
+  }))
+  await page.goto('/example')
+  await box(page).fill('Museu')
+  await expect(page.getByRole('button', { name: 'Museu do Fado Lisbon, Portugal' })).toBeVisible()
+  await box(page).fill('Museu do Fado')
+  await expect(page.getByText('Searching')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Museu do Fado Lisbon, Portugal' }).click()
+  await expect(ideas(page).getByRole('link', { name: 'Directions' })).toHaveAttribute('href', /38\.711/)
+  expect(first).toBe(1)
+})

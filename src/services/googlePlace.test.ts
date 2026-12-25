@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { readGooglePlace } from './googlePlace'
+import { outage } from './places'
 
 const feature = (osm_id: number, name: string, street: string, lng: number, lat: number, osm_value = 'yes') => ({
   properties: { osm_type: 'N', osm_id, name, street, city: 'Tarragona', osm_key: 'amenity', osm_value }, geometry: { coordinates: [lng, lat] },
@@ -16,7 +17,10 @@ function services({ link, names = [], streets = [] }: { link?: Response; names?:
   return asked
 }
 const read = (link: string) => readGooglePlace(link, null, new AbortController().signal)
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  outage.until = 0
+})
 
 const PHONE = 'https://maps.google.com?q=Vodafone,+Rambla+Nova,+108,+43001+Tarragona&ftid=0x12a38b3cb3590f93:0x1dbad5c6202a4f36'
 
@@ -41,6 +45,17 @@ it('opens a short link and finds the place by name in its area, the one on its s
   expect(answer.kind === 'place' && answer.places.map((p) => p.osmId)).toEqual(['N2', 'N1'])
   expect(asked[0]?.search).toBe('?path=uMZJZxdWNGg1Ci7f7')
   expect(asked[1]?.searchParams.get('q')).toBe('Vodafone')
+})
+
+it('looks again without the kind of place, which the map often leaves out', async () => {
+  const asked: string[] = []
+  vi.stubGlobal('fetch', (url: URL) => {
+    const text = url.searchParams.get('q') ?? ''
+    asked.push(text)
+    return Promise.resolve(Response.json({ features: text === 'Politics and Prose' ? [feature(5, 'Politics and Prose', 'Main', 1.2, 41.1)] : [] }))
+  })
+  expect(await read('https://maps.google.com?q=Politics+and+Prose+Bookstore,+5+Main+St')).toMatchObject({ places: [{ name: 'Politics and Prose Bookstore', osmId: 'N5' }] })
+  expect(asked).toEqual(['Politics and Prose Bookstore', 'Politics and Prose'])
 })
 
 it('falls back to the street, and says so', async () => {

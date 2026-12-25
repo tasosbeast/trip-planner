@@ -25,7 +25,7 @@ const AREA_KM = 10
 const TRIP_KM = 100
 
 /** How long to wait for the kind of a place whose position is known. */
-const KIND_MS = 3000
+const KIND_MS = 5000
 /** How long to wait for its position. */
 const POSITION_MS = 10_000
 
@@ -34,6 +34,10 @@ function isSameName(a: string, b: string) {
   const [short = [], long = []] = [words(a), words(b)].sort((x, y) => x.length - y.length)
   return short.some((w) => w.length > 1 && !/^\d+$/.test(w)) && short.every((w) => long.includes(w))
 }
+
+/** What Google adds to a name to say what it is, and the map often leaves out. */
+const KIND_WORDS = /(?<!\p{L})(restaurant|ristorante|restaurante|cafe|café|coffee|bar|hotel|hostel|bookstore|bookshop|store|shop)(?!\p{L})/giu
+const withoutKind = (name: string) => name.replace(KIND_WORDS, '').replace(/\s+/g, ' ').trim()
 
 async function openShort(path: string, signal: AbortSignal): Promise<string | null> {
   const response = await fetch(`/api/map-link?${new URLSearchParams({ path }).toString()}`, { signal })
@@ -46,11 +50,12 @@ async function findPlace({ name, address, at, around }: GooglePlace, near: Coord
   const centre = around ?? near
   const limit = at ? SAME_KM : around ? AREA_KM : TRIP_KM
   const inReach = (place: Place) => !centre || distanceKm(centre, place.coords) <= limit
-  const search = async () => (name === PIN ? [] : (await searchPlaces(name, centre, AbortSignal.any([signal, AbortSignal.timeout(at ? KIND_MS : POSITION_MS)]))).filter((p) => inReach(p) && isSameName(name, p.name)))
+  const limited = (ms: number) => AbortSignal.any([signal, AbortSignal.timeout(ms)])
+  const named = async (text: string, ms: number) => (await searchPlaces(text, centre, limited(ms))).filter((p) => inReach(p) && isSameName(name, p.name))
 
   if (at) {
     // The position is known, so the search only adds what kind of place it is.
-    const same = (await search().catch(() => []))[0]
+    const same = name === PIN ? undefined : (await named(name, KIND_MS).catch(() => []))[0]
     signal.throwIfAborted()
     const full = address || same?.address || ''
     return [{ key: 'exact', name, address: full, coords: at, type: same?.type ?? 'other', osmId: same?.id ?? null, where: full || `${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}` }]
@@ -58,12 +63,15 @@ async function findPlace({ name, address, at, around }: GooglePlace, near: Coord
 
   const written = new Set(words(address))
   const onItsStreet = (place: Place) => Number(words(place.address.split(', ')[0] ?? '').some((w) => written.has(w)))
-  const named = (await search()).sort((a, b) => onItsStreet(b) - onItsStreet(a))
-  if (named.length > 0) {
-    return named.map((p) => ({ key: p.id, name, address: p.address || address, coords: p.coords, type: p.type, osmId: p.id, where: p.address || address }))
+  const plain = withoutKind(name)
+  let found = await named(name, POSITION_MS)
+  if (found.length === 0 && plain.length >= 3 && plain !== name) found = await named(plain, POSITION_MS)
+  if (found.length > 0) {
+    return found.sort((a, b) => onItsStreet(b) - onItsStreet(a))
+      .map((p) => ({ key: p.id, name, address: p.address || address, coords: p.coords, type: p.type, osmId: p.id, where: p.address || address }))
   }
   const query = addressQuery(address)
-  const street = query ? atAddress(address, (await searchPlaces(query, centre, AbortSignal.any([signal, AbortSignal.timeout(POSITION_MS)]), 'addresses')).filter(inReach), centre)[0] : undefined
+  const street = query ? atAddress(address, (await searchPlaces(query, centre, limited(POSITION_MS), 'addresses')).filter(inReach), centre)[0] : undefined
   return street ? [{ key: street.id, name, address, coords: street.coords, type: 'other', osmId: null, where: `Around ${street.name}. Check the pin on the map.` }] : []
 }
 
