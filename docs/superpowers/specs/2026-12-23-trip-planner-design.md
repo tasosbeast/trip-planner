@@ -58,8 +58,10 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 
 ### Sharing
 - One open invite link per trip. It lasts 14 days, and a new one replaces it. The secret sits after the `#` of the address, only its hash is stored, and it is shown once.
-- Removing someone also turns off the link. People who leave can return with a link that still works.
+- Removing someone also turns off both links. People who leave can return with a link that still works.
 - The person invited sees the trip's name, dates and who invited them before joining. After that they see and change everything, tickets and files included.
+- A separate view link shows the trip without an account and changes nothing. It works until the owner turns it off, makes a new one or removes someone.
+- The view link shows days, stops, stays and tickets with times and addresses. The database names each field it sends, and leaves out booking references, costs, notes, links, files, ideas and people. Nothing of it is kept on the viewer's device.
 
 ### Budget
 - Planned costs come from stops with a day and from bookings. Recording an expense for one of them replaces its planned cost, whatever it came to, so nothing counts twice.
@@ -191,6 +193,7 @@ e2e/                    browser tests
 | `trips` | name, start/end date, currency, budget, cover path, owner, `updated_at` |
 | `trip_members` | trip, user, role (owner/editor), `left_at` |
 | `trip_invites` | trip, hashed token, expiry (14 days), revoked flag |
+| `trip_view_links` | trip, hashed token |
 | `items` | trip, type, title, `day_index` (null = Ideas), `end_day_index`, position, time, place, destination, travel mode from the previous stop, visit duration, notes, link, booking ref, planned cost |
 | `attachments` | item, storage path, filename |
 | `expenses`, `expense_splits` | payer, amount, category, date, optional item; each person's share |

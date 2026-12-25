@@ -437,7 +437,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               title={dayLabels[index] ?? date}
               date={date}
               problems={problems}
-              tooSoon={late}
+              tooSoon={editor && late}
               color={dayColor(index)}
               items={itemsForDay(items, index)}
               legs={legs.filter((l) => l.day === index)}
@@ -464,16 +464,19 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
             <button type="button" className="button quiet plan-button" onClick={() => addDay(days.length)}>Add a day</button>
           )}
 
-          <DayLine
-            day={null}
-            title="Ideas"
-            items={itemsForDay(items, null)}
-            currency={trip.currency}
-            selectedId={selectedId}
-            onSelect={select}
-            editing={editing}
-          />
-          <BookingList trip={trip} onOpen={openBooking} />
+          {/* Empty, these only say what could be added. */}
+          {(editor || itemsForDay(items, null).length > 0) && (
+            <DayLine
+              day={null}
+              title="Ideas"
+              items={itemsForDay(items, null)}
+              currency={trip.currency}
+              selectedId={selectedId}
+              onSelect={select}
+              editing={editing}
+            />
+          )}
+          {(editor || bookings.length > 0) && <BookingList trip={trip} onOpen={openBooking} />}
         </div>
         {/* Outside the panel, whose blur would otherwise offset it from the pointer. */}
         {createPortal(

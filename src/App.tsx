@@ -14,6 +14,7 @@ import { AppStatus } from './ui/AppStatus'
 
 // The map library is large, so it loads only when a trip is opened.
 const ExampleScreen = lazy(() => import('./features/plan/ExampleScreen').then((m) => ({ default: m.ExampleScreen })))
+const ViewScreen = lazy(() => import('./features/view/ViewScreen').then((m) => ({ default: m.ViewScreen })))
 const TripScreen = lazy(() => import('./features/trips/TripScreen').then((m) => ({ default: m.TripScreen })))
 
 const queryClient = createQueryClient()
@@ -38,6 +39,7 @@ function Screens() {
   return (
     <Routes>
       <Route path="/example" element={<ExampleScreen />} />
+      <Route path="/view" element={<ViewScreen />} />
       {user === undefined ? (
         <Route path="*" element={null} />
       ) : user === null ? (

@@ -62,7 +62,7 @@ type Props = {
   /** What does not work with the opening hours, by stop. */
   problems?: Map<string, HoursProblem>
   /** Times you cannot make after the stops before them, by stop. */
-  tooSoon?: Map<string, TooSoon>
+  tooSoon?: Map<string, TooSoon> | undefined
   items: PlanItem[]
   legs?: Leg[]
   /** Stays and tickets on this date. */
@@ -277,7 +277,7 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
             {item.bookingRef && <span>Booking {item.bookingRef}</span>}
           </p>
           {way?.route?.parts && <JourneySteps parts={way.route.parts} name={item.title} />}
-          {hasHours(item) && <HoursText item={item} date={date} />}
+          {hasHours(item) && (editing || item.hours) && <HoursText item={item} date={date} />}
           {editing && (fixes.length > 0 || problem?.day != null) && (
             <div className="stop-actions stop-fixes">
               {fixes.map((time) => <button key={time} type="button" onClick={() => editing.editor.update(item.id, { time })}>Go at {time}</button>)}

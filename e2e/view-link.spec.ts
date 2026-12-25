@@ -1,0 +1,78 @@
+import { randomUUID } from 'node:crypto'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const shot = async (page: Page, name: string) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/view-${name}.png` }) }
+
+test('someone without an account sees the plan, but no secrets, until the link is turned off', async ({ page: anna, browser }) => {
+  test.slow()
+  const visitor = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage()
+  for (const page of [anna, visitor]) await page.route('https://photon.komoot.io/**', (route) => route.fulfill({ json: { features: [] } }))
+  await anna.goto('/')
+  await anna.getByRole('button', { name: 'Create an account' }).click()
+  await anna.getByLabel('Your name').fill('Anna')
+  await anna.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await anna.getByLabel('Password').fill(randomUUID())
+  await anna.getByRole('button', { name: 'Create account' }).click()
+  await anna.getByRole('button', { name: 'New trip' }).click()
+  await anna.getByRole('textbox', { name: 'Name' }).fill('Lisbon')
+  await anna.getByLabel('First day').fill('2027-05-12')
+  await anna.getByLabel('Last day').fill('2027-05-14')
+  await anna.getByRole('button', { name: 'Create trip' }).click()
+
+  const add = async (name: string) => {
+    await anna.getByRole('searchbox', { name: 'Add a place or an idea' }).fill(name)
+    await anna.getByRole('button', { name: /without a location/ }).click()
+  }
+  await add('Hidden idea')
+  await anna.getByRole('button', { name: 'Add a stop to Wednesday 12 May' }).click()
+  await add('Castle')
+  await expect(anna.getByRole('region', { name: /Wednesday 12 May/ }).getByText('Castle')).toBeVisible()
+  await anna.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
+  await anna.getByRole('button', { name: 'Add a stay', exact: true }).click()
+  const form = anna.getByRole('dialog', { name: 'New stay' })
+  await form.getByLabel('Hotel or place').fill('Guesthouse')
+  await form.getByLabel('Booking reference').fill('HIDDENREF')
+  await form.getByLabel(/Cost/).fill('140,50')
+  await form.getByLabel('Notes').fill('Hidden door code')
+  await form.getByRole('button', { name: /^Save/ }).click()
+  await expect(form).toHaveCount(0)
+
+  await anna.getByRole('button', { name: 'More about this trip' }).click()
+  await anna.getByRole('button', { name: 'People', exact: true }).click()
+  const people = anna.getByRole('dialog', { name: 'People' })
+  await people.getByRole('button', { name: 'Create view link' }).click()
+  const link = await people.getByLabel('View link').inputValue()
+  expect(link).toMatch(/\/view#[0-9a-f]{64}$/)
+  // In sight, and not under the buttons that stay at the bottom.
+  const copyBox = await people.getByRole('button', { name: 'Copy link' }).boundingBox()
+  const closeBox = await people.getByRole('button', { name: 'Close' }).boundingBox()
+  expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(closeBox!.y)
+  await shot(anna, 'people')
+
+  const answer = visitor.waitForResponse((r) => r.url().endsWith('/rpc/view_trip') && r.request().method() === 'POST')
+  await visitor.goto(link)
+  expect(await (await answer).text()).not.toMatch(/hidden|14050|anna/i)
+  await expect(visitor.getByRole('heading', { name: 'Lisbon', level: 1 })).toBeVisible()
+  await expect(visitor.getByText('View only')).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'Ideas' })).toHaveCount(0)
+  await visitor.getByRole('button', { name: /Castle/ }).click()
+  for (const name of [/^Edit/, /^Add/, /^Remove/, 'Plan my days', 'More about this trip']) await expect(visitor.getByRole('button', { name })).toHaveCount(0)
+  await expect(visitor.getByText('Opening hours not known')).toHaveCount(0)
+  await shot(visitor, 'phone')
+  expect((await new AxeBuilder({ page: visitor }).exclude('.maplibregl-map').analyze()).violations.map((v) => v.id)).toEqual([])
+  await visitor.getByRole('button', { name: /Guesthouse/ }).first().click()
+  const stay = visitor.getByRole('dialog', { name: 'Guesthouse' })
+  await expect(stay.getByRole('button')).toHaveText(['Close'])
+  await stay.getByRole('button', { name: 'Close' }).click()
+  await visitor.getByRole('button', { name: 'Map', exact: true }).click()
+  await visitor.setViewportSize({ width: 1440, height: 900 })
+  await shot(visitor, 'computer')
+
+  await people.getByRole('region', { name: 'Let someone look' }).getByRole('button', { name: 'Turn off link' }).click()
+  await expect(people.getByRole('button', { name: 'Create view link' })).toBeVisible()
+  await visitor.reload()
+  await expect(visitor.getByText('This link no longer works')).toBeVisible()
+  await visitor.goto('/')
+  await expect(visitor.getByRole('button', { name: 'Create an account' })).toBeVisible()
+})

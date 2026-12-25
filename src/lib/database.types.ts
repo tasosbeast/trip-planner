@@ -287,6 +287,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"trip_view_links": {
+                  Row: {
+                    "created_at": string,"token_hash": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"token_hash": string,"trip_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"token_hash"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_view_links_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: true
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trips": {
                   Row: {
                     "budget": number | null,"cover_path": string | null,"created_at": string,"currency": string,"end_date": string,"id": string,"name": string,"owner_id": string,"start_date": string,"updated_at": string
@@ -338,6 +358,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_view_link":
+{ Args: { "trip": string }; Returns: string
+                           },
 "insert_day":
 { Args: { "at_day": number,"trip": string }; Returns: undefined
                            },
@@ -364,6 +387,9 @@ isOneToOne: false
 "revoke_invite":
 { Args: { "trip": string }; Returns: undefined
                            },
+"revoke_view_link":
+{ Args: { "trip": string }; Returns: undefined
+                           },
 "save_expense":
 { Args: { "amount": number,"booking"?: string,"category": string,"expense": string,"item"?: string,"paid_by": string,"shares": Json,"spent_on": string,"title": string,"trip": string }; Returns: undefined
                            },
@@ -371,6 +397,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "flights": number,"journeys": Json,"places": Json,"stops": number,"trip_id": string
             }[]
+                           },
+"view_trip":
+{ Args: { "token": string }; Returns: Json
                            }
           }
           Enums: {

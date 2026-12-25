@@ -5,10 +5,10 @@ import type { ItemType, PlanItem, TravelMode } from '../../lib/types'
 import type { ItemPatch } from '../plan/editor'
 import type { Arrangement } from '../plan/planOps'
 
-type Row = Database['public']['Tables']['items']['Row']
+export type ItemRow = Database['public']['Tables']['items']['Row']
 type Insert = Database['public']['Tables']['items']['Insert']
 
-const fromRow = (row: Row): PlanItem => ({
+export const itemFromRow = (row: ItemRow): PlanItem => ({
   id: row.id,
   type: row.type as ItemType,
   title: row.title,
@@ -43,7 +43,7 @@ function toRow(patch: ItemPatch) {
 export async function listItems(tripId: string): Promise<PlanItem[]> {
   const { data, error } = await supabase.from('items').select().eq('trip_id', tripId).order('position')
   if (error) throw error
-  return data.map(fromRow)
+  return data.map(itemFromRow)
 }
 
 export async function insertItem(tripId: string, item: PlanItem): Promise<void> {

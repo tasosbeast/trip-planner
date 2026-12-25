@@ -293,6 +293,7 @@ option { background: var(--panel); color: var(--ink); }
 .people li span { overflow-wrap: anywhere; }
 .people li small { display: inline; margin: 0 0 0 0.625rem; }
 .invite { display: grid; gap: 0.875rem; }
+.view-only { margin: 0; padding: 0.625rem 0; font-size: 0.875rem; color: var(--ink-soft); }
 .invite h3 { margin: 0; font-size: 1rem; font-weight: 500; }
 .join { min-height: 100dvh; max-width: 40rem; margin: 0 auto; padding: 3rem 1.5rem; display: grid; align-content: center; gap: 1rem; }
 .join h1 { font-size: clamp(2.5rem, 9vw, 4.25rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.04em; overflow-wrap: anywhere; }

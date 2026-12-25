@@ -4,13 +4,13 @@ import type { Booking, BookingFile, BookingKind, TravelMode } from '../../lib/ty
 import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor, FileChanges } from '../bookings/editor'
 
-type Row = Database['public']['Tables']['bookings']['Row']
+export type BookingRow = Database['public']['Tables']['bookings']['Row'] & { booking_files: FileRow[] }
 type FileRow = Pick<Database['public']['Tables']['booking_files']['Row'], 'id' | 'path' | 'name' | 'size'>
 
 const BUCKET = 'trip-files'
 const LINK_SECONDS = 300
 
-const fromRow = (row: Row & { booking_files: FileRow[] }): Booking => ({
+export const bookingFromRow = (row: BookingRow): Booking => ({
   id: row.id,
   kind: row.kind as BookingKind,
   title: row.title,
@@ -47,7 +47,7 @@ export async function listBookings(tripId: string): Promise<Booking[]> {
     .eq('trip_id', tripId)
     .order('created_at', { referencedTable: 'booking_files' })
   if (error) throw error
-  return data.map(fromRow)
+  return data.map(bookingFromRow)
 }
 
 async function removeStored(paths: string[]) {
