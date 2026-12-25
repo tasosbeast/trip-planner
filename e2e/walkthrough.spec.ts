@@ -88,3 +88,26 @@ test('the words stay on the screen of a slow phone', async ({ page }) => {
   expect(words!.x + words!.width).toBeLessThanOrEqual(360)
   expect(words!.y + words!.height).toBeLessThanOrEqual(623)
 })
+
+for (const size of [{ width: 360, height: 623 }, { width: 1440, height: 900 }]) {
+  test(`lights up only the button it is about, at ${size.width} wide`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await newTrip(page)
+    await around(page).getByRole('button', { name: 'Skip' }).click()
+    await page.getByRole('searchbox', { name: 'Add a place or an idea' }).fill('Old town')
+    await page.getByRole('button', { name: /without a location/ }).click()
+    const button = page.getByRole('button', { name: 'Plan my days' })
+    await expect(button).toBeVisible()
+    // Beside it, as in a trip with places whose hours are not known.
+    await page.locator('.plan-tools').evaluate((tools) => tools.insertAdjacentHTML('beforeend', '<button type="button" class="button quiet">Opening hours: 25 to check</button>'))
+    await page.getByRole('button', { name: 'More about this trip' }).click()
+    await page.getByRole('button', { name: 'Show me around' }).click()
+    await around(page).getByRole('button', { name: 'Next' }).click()
+    await around(page).getByRole('button', { name: 'Next' }).click()
+    await page.waitForTimeout(350)
+    const [light, target, words] = [await page.locator('.walkthrough-light').boundingBox(), await button.boundingBox(), await card(page).boundingBox()]
+    expect(Math.abs(light!.width - target!.width - 16)).toBeLessThan(2)
+    expect(words!.x >= light!.x + light!.width || words!.y >= light!.y + light!.height).toBe(true)
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/around-button-${size.width}.png` })
+  })
+}

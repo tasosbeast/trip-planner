@@ -21,7 +21,7 @@ type Step = { title: string; text: string; /** What it is about: the first one o
 const steps = (hasStops: boolean, isTouch: boolean): Step[] => [
   { title: 'Add your places', text: 'Search by name, or paste a link from Google Maps. Under “Add to”, choose a day, or keep the place in Ideas for later.', at: ['.add-place'] },
   { title: 'Every day has its own line', text: `Stops go in the order you visit them. ${isTouch ? 'Hold a stop and drag it' : 'Drag a stop'} to change the order or the day.`, at: ['.day'] },
-  { title: 'Let the app order your days', text: `“Plan my days” groups places that are close together. You see the new plan before it changes anything.${hasStops ? '' : ' It appears under the search when you add your first stop.'}`, at: ['.plan-tools', '.add-place'] },
+  { title: 'Let the app order your days', text: `“Plan my days” groups places that are close together. You see the new plan before it changes anything.${hasStops ? '' : ' It appears under the search when you add your first stop.'}`, at: ['.plan-tools button', '.add-place'] },
   { title: 'See it on the map', text: 'Each day has its own colour. Choose a stop to see the way to it.', at: ['.trip-bar', '.trip-map'] },
 ]
 
@@ -48,7 +48,9 @@ function cardPlace(box: Box | null, card: { width: number; height: number }): CS
   const middle = { left: (innerWidth - card.width) / 2, top: (innerHeight - card.height) / 2 }
   if (!box) return middle
   const keep = (value: number, size: number, room: number) => Math.max(EDGE, Math.min(value, room - size - EDGE))
-  const beside = box.left + box.width + GAP
+  // Next to the whole plan, so it covers nothing in it.
+  const panel = document.querySelector('.plan-panel')?.getBoundingClientRect().right ?? 0
+  const beside = Math.max(box.left + box.width, box.left < panel ? panel : 0) + GAP
   if (beside + card.width + EDGE <= innerWidth) return { left: beside, top: keep(box.top, card.height, innerHeight) }
   const left = keep(box.left + (box.width - card.width) / 2, card.width, innerWidth)
   const below = box.top + box.height + GAP
