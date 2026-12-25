@@ -7,6 +7,7 @@ import { NewPasswordScreen } from './features/auth/NewPasswordScreen'
 import { UserContext } from './features/auth/session'
 import { BudgetScreen } from './features/budget/BudgetScreen'
 import { JoinScreen } from './features/people/JoinScreen'
+import { PackingScreen } from './features/packing/PackingScreen'
 import { TripsScreen } from './features/trips/TripsScreen'
 import { YearScreen } from './features/year/YearScreen'
 import { createQueryClient, persistOptions } from './lib/offline'
@@ -52,6 +53,7 @@ function Screens() {
           <Route path="/new-password" element={<NewPasswordScreen />} />
           <Route path="/join" element={<JoinScreen />} />
           <Route path="/trips/:tripId/budget" element={<BudgetScreen />} />
+          <Route path="/trips/:tripId/packing" element={<PackingScreen />} />
           <Route path="/trips/:tripId/today" element={<TripScreen key="today" view="today" />} />
           <Route path="/trips/:tripId" element={<TripScreen key="plan" />} />
           <Route path="*" element={<Navigate to="/" replace />} />

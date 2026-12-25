@@ -8,6 +8,7 @@ import { Toast } from '../../ui/Toast'
 import { Waiting } from '../../ui/Waiting'
 import { useUser } from '../auth/session'
 import { PeopleDialog } from '../people/PeopleDialog'
+import { listPacking } from '../packing/api'
 import { PlanScreen, type PlanStart } from '../plan/PlanScreen'
 import { dayNow } from '../today/steps'
 import { TodayScreen } from '../today/TodayScreen'
@@ -48,6 +49,8 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
     () => bookingEditor(tripId, () => queryClient.invalidateQueries({ queryKey: bookingsKey })),
     [tripId, queryClient, bookingsKey],
   )
+  // Read ahead, so the list can also be opened without a connection.
+  useQuery({ queryKey: ['packing', user.id, tripId], queryFn: () => listPacking(tripId), enabled: !!summary.data })
   useLiveTrip(tripId, user.id, !!summary.data && online)
   const meals = useSkippedMeals(user.id, tripId, !!summary.data)
   const { skippedMeals, skipMeal } = meals
@@ -121,14 +124,17 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
             <Link to="/" className="button quiet">Your trips</Link>
             {day !== undefined && <Link to={`/trips/${tripId}/today`} className="button quiet in-bar">Today</Link>}
             <Link to={`/trips/${tripId}/budget`} className="button quiet in-bar">Budget</Link>
-            {online && (
-              <StopMenu label="More about this trip" closes>
-                <button type="button" onClick={() => setOpen('people')}>People</button>
-                <button type="button" onClick={() => setOpen('edit')}>Edit trip</button>
-                <button type="button" onClick={() => setShowingAround(true)}>Show me around</button>
-                {trip.ownerId === user.id && <button type="button" className="is-remove" onClick={() => setOpen('delete')}>Delete trip</button>}
-              </StopMenu>
-            )}
+            <StopMenu label="More about this trip" closes>
+              <Link to={`/trips/${tripId}/packing`}>Packing list</Link>
+              {online && (
+                <>
+                  <button type="button" onClick={() => setOpen('people')}>People</button>
+                  <button type="button" onClick={() => setOpen('edit')}>Edit trip</button>
+                  <button type="button" onClick={() => setShowingAround(true)}>Show me around</button>
+                  {trip.ownerId === user.id && <button type="button" className="is-remove" onClick={() => setOpen('delete')}>Delete trip</button>}
+                </>
+              )}
+            </StopMenu>
           </>
         }
       />
@@ -167,7 +173,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
         <Dialog label="Delete trip" onClose={() => setOpen(null)}>
           <div className="fields">
             <h2>Delete “{trip.name}”?</h2>
-            <p>The trip, its plan, its bookings, their files and its expenses are removed for everyone. This cannot be undone.</p>
+            <p>The trip, its plan, its bookings, their files, its expenses and its packing list are removed for everyone. This cannot be undone.</p>
             {deleteFailed && <p className="form-error" role="alert">The trip was not deleted. Check your connection, then try again.</p>}
             <div className="actions">
               <button type="button" className="button quiet" autoFocus onClick={() => setOpen(null)}>Keep trip</button>

@@ -63,6 +63,12 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - A separate view link shows the trip without an account and changes nothing. It works until the owner turns it off, makes a new one or removes someone.
 - The view link shows days, stops, stays and tickets with times and addresses. The database names each field it sends, and leaves out booking references, costs, notes, links, files, ideas and people. Nothing of it is kept on the viewer's device.
 
+### Packing list
+- One list for the trip, opened from More. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.
+- What you add is yours at first. A few usual things are offered with one press, until you have them.
+- Changes show at once and are taken back if they fail. Everyone on the trip can change the list, and a view link does not show it.
+- Things of someone who left go back to "Nobody yet".
+
 ### Budget
 - Planned costs come from stops with a day and from bookings. Recording an expense for one of them replaces its planned cost, whatever it came to, so nothing counts twice.
 - An expense and its shares are saved together, and the database refuses shares that do not add up. Odd cents go to the first people in a fixed order.
@@ -194,6 +200,7 @@ e2e/                    browser tests
 | `trip_members` | trip, user, role (owner/editor), `left_at` |
 | `trip_invites` | trip, hashed token, expiry (14 days), revoked flag |
 | `trip_view_links` | trip, hashed token |
+| `packing_items` | trip, title, who brings it, packed |
 | `items` | trip, type, title, `day_index` (null = Ideas), `end_day_index`, position, time, place, destination, travel mode from the previous stop, visit duration, notes, link, booking ref, planned cost |
 | `attachments` | item, storage path, filename |
 | `expenses`, `expense_splits` | payer, amount, category, date, optional item; each person's share |

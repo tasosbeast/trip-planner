@@ -16,9 +16,9 @@ export function useLiveTrip(tripId: string, userId: string, enabled: boolean) {
         for (const kind of ['trip', 'bookings', 'skipped-meals', 'members', 'money']) {
           void queryClient.invalidateQueries({ queryKey: [kind, userId, tripId] })
         }
-        // Your own unsaved stops stay on screen. They reload the list themselves once saved.
-        if (queryClient.isMutating({ mutationKey: [`items-${tripId}`] }) === 0) {
-          void queryClient.invalidateQueries({ queryKey: ['items', userId, tripId] })
+        // Your own unsaved changes stay on screen. They reload the list themselves once saved.
+        for (const kind of ['items', 'packing']) {
+          if (queryClient.isMutating({ mutationKey: [`${kind}-${tripId}`] }) === 0) void queryClient.invalidateQueries({ queryKey: [kind, userId, tripId] })
         }
       }, 200)
     }

@@ -169,6 +169,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"packing_items": {
+                  Row: {
+                    "assigned_to": string | null,"created_at": string,"id": string,"packed": boolean,"title": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_to"?: string | null,"created_at"?: string,"id"?: string,"packed"?: boolean,"title": string,"trip_id": string
+                  }
+                  Update: {
+                    "assigned_to"?: string | null,"created_at"?: string,"id"?: string,"packed"?: boolean,"title"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "packing_items_trip_id_assigned_to_fkey"
+      columns: ["trip_id","assigned_to"]
+isOneToOne: false
+      referencedRelation: "trip_members"
+      referencedColumns: ["trip_id","user_id"]
+    },{
+      foreignKeyName: "packing_items_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "country_code": string | null,"created_at": string,"display_name": string,"id": string

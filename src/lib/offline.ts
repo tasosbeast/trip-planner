@@ -8,7 +8,7 @@ const STORE = 'trip-planner'
 /** An empty cache whose presence lets map areas be saved. Also named in vite.config.ts. */
 const MAPS_ALLOWED = 'maps-allowed'
 /** Every key of these is [kind, user, trip]. */
-const TRIP_KINDS = new Set<unknown>(['trip', 'items', 'bookings', 'skipped-meals', 'members', 'money'])
+const TRIP_KINDS = new Set<unknown>(['trip', 'items', 'bookings', 'skipped-meals', 'members', 'money', 'packing'])
 const OTHER_KINDS = new Set<unknown>(['route', 'trips', 'trip-overviews', 'leave', 'allowances', 'country', 'countries', 'holidays'])
 
 // The library assumes a connection at first, even when the app is opened without one.
