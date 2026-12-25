@@ -8,7 +8,8 @@ export function useGoogleLink(link: string | null, near: Coords | null) {
     queryKey: ['places', 'google', link],
     queryFn: ({ signal }) => readGooglePlace(link ?? '', near, signal),
     enabled: link !== null,
-    staleTime: Infinity,
+    // Pasting it again asks again, if the search was not answering.
+    staleTime: ({ state }) => (state.data?.kind === 'place' && state.data.isUnsearched ? 0 : Infinity),
     retry: false,
   })
 }

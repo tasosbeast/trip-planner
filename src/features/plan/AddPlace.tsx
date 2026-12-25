@@ -45,6 +45,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
     : google.isFetching ? 'Opening the Google Maps link'
     : google.data?.kind === 'directions' ? 'That link is for directions. In Google Maps, open the place itself and share that.'
     : google.data?.kind === 'unknown' ? 'That link does not lead to one place. In Google Maps, open the place itself and share that.'
+    : linked?.isUnsearched ? 'Place search is not answering. Add it without a location, or pin it on the map.'
     : linked?.places.length === 0 ? 'Not found on this map. Add it without a location, or pin it on the map.' : ''
 
   return (

@@ -54,6 +54,11 @@ it('never guesses: a place that is not found keeps its name and address', async 
   expect(await read(PHONE)).toEqual({ kind: 'place', name: 'Vodafone', address: 'Rambla Nova, 108, 43001 Tarragona', places: [] })
 })
 
+it('still knows the name and address when the search is not answering, and says so', async () => {
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('down')))
+  expect(await read(PHONE)).toEqual({ kind: 'place', name: 'Vodafone', address: 'Rambla Nova, 108, 43001 Tarragona', places: [], isUnsearched: true })
+})
+
 it('tells a link that leads nowhere from a server that is not answering', async () => {
   services({ link: new Response(null, { status: 404 }) })
   expect(await read('https://maps.app.goo.gl/uMZJZxdWNGg1Ci7f7')).toEqual({ kind: 'unknown' })
