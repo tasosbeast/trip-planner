@@ -858,3 +858,99 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .journey-steps svg { margin-top: 0.1875rem; }
 .journey-steps strong { font-weight: 500; color: var(--ink); }
 .journey-steps small, .fields .journey-steps small { display: block; margin: 0; font-size: 0.8125rem; }
+
+/* The whole trip like a calendar: rows of seven days on a wide screen and on paper, one long row to swipe on a phone. */
+.calendar { max-width: 90rem; }
+.calendar-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.calendar .trips-header { margin-bottom: 1.5rem; }
+.calendar .trips-header h1 { margin-top: 1rem; }
+.calendar .trips-header p small { margin-left: 0.75rem; }
+.calendar-print { display: inline-flex; align-items: center; gap: 0.25em; }
+.calendar-print svg { margin-right: 0.25rem; }
+.calendar:not(:has(+ .trip-bar))::after { content: none; }
+.weeks { --hour: 3.5rem; }
+.week ul, .week ol { list-style: none; margin: 0; padding: 0; }
+.week button { display: flex; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.week button:hover { background: var(--raised); }
+.week button svg { flex: none; width: 1rem; height: 1rem; }
+.week { display: grid; grid-template: auto auto calc(var(--hours) * var(--hour)) / 3.25rem repeat(var(--columns), minmax(0, 1fr)); }
+.week-hours { display: grid; grid-area: 1 / 1 / 4; grid-template-rows: subgrid; }
+.week-hours div { grid-row: 3; position: relative; }
+.week-hours span { position: absolute; top: calc(var(--at) / var(--hours) * 100%); right: 0.625rem; translate: 0 -50%; font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.week-day { display: grid; grid-row: 1 / 4; grid-template: subgrid / minmax(0, 1fr); min-width: 0; border-left: 1px solid var(--edge); }
+.calendar .week-day h2 { margin: 0; padding: 0.5rem 0.5rem 0.375rem; font-size: 1.0625rem; font-weight: 500; color: var(--day); }
+.calendar .week-day h2 span { font-weight: 350; }
+.week-top { grid-row: 2; }
+.week .week-top { padding: 0 0.25rem 0.5rem; }
+.week-top button { min-height: 1.75rem; padding: 0.25rem 0.375rem; gap: 0.375rem; align-items: start; border-radius: 0.375rem; font-size: 0.8125rem; line-height: 1.3; color: var(--ink-soft); }
+.week-top button svg { margin-top: 0.0625rem; }
+.week-top small { display: block; margin: 0; font-size: 0.75rem; }
+.week-entries { grid-area: 3 / 1; position: relative; background: linear-gradient(var(--edge) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--hours)); }
+.week-entry {
+  position: absolute; top: calc(var(--at) / var(--hours) * 100%); height: calc(max(var(--long), 0.5) / var(--hours) * 100%);
+  left: calc(var(--lane) / var(--lanes) * 100%); width: calc(100% / var(--lanes)); padding: 1px 2px;
+}
+.week .week-entry button {
+  height: 100%; min-height: 0; padding: 0.1875rem 0.375rem 0.1875rem 0.5rem; gap: 0; overflow: hidden; flex-direction: column; align-items: stretch; line-height: 1.25; font-size: 0.8125rem;
+  border-radius: 0.375rem; border-left: 3px solid var(--day); background: color-mix(in srgb, var(--day) 20%, var(--panel));
+}
+.week .week-entry button:hover { background: color-mix(in srgb, var(--day) 32%, var(--panel)); }
+.week-entry.is-estimate button { border-left-style: dashed; }
+.week .week-entry.is-booking button { border-left-color: var(--ink); background: var(--raised); }
+.week-entry time { order: 2; flex: none; font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.week .week-entry.is-short button { flex-direction: row; justify-content: start; align-items: baseline; gap: 0.375rem; white-space: nowrap; }
+.week-entry span { min-width: 0; font-weight: 500; hyphens: auto; }
+.week-entry.is-short span { overflow: hidden; text-overflow: ellipsis; }
+.week-entry span svg { display: inline; width: 0.8125rem; height: 0.8125rem; margin-right: 0.25rem; vertical-align: -0.0625rem; }
+.calendar .week-free { grid-area: 3 / 1; z-index: 1; padding: 0.5rem; font-size: 0.8125rem; }
+.week + .week { margin-top: 1.75rem; }
+
+@media screen and (max-width: 47.99rem) {
+  .calendar { display: flex; flex-direction: column; height: 100dvh; min-height: 32rem; padding: calc(1rem + env(safe-area-inset-top)) 0 0; }
+  .calendar .trips-header { margin: 0 0 0.75rem; padding: 0 1rem; flex-wrap: nowrap; align-items: end; }
+  .calendar .trips-header > div { min-width: 0; }
+  .calendar .trips-header h1 { margin: 0; font-size: 1.625rem; }
+  .calendar .calendar-actions:has(:not(.in-bar)) + h1 { margin-top: 0.75rem; }
+  .calendar .trips-header p small { display: block; margin: 0; }
+  .calendar-print { flex: none; }
+  .calendar-print span { display: none; }
+  .calendar > p { padding: 0 1rem; }
+  /* All days in one row, three at a time. The days stay at the top and the hours at the side. */
+  .weeks {
+    flex: 1; min-height: 0; display: grid; grid-template: auto auto calc(var(--hours) * var(--hour)) / 2.75rem; grid-auto-flow: column; grid-auto-columns: calc((100% - 2.75rem) / 3);
+    overflow: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scroll-padding-left: 2.75rem; padding-bottom: calc(6rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge);
+  }
+  .week { display: contents; }
+  .week + .week .week-hours { display: none; }
+  .week-hours { position: sticky; left: 0; z-index: 4; background: var(--night); }
+  .week-hours::before { content: ''; grid-row: 1; position: sticky; top: 0; z-index: 1; background: var(--night); }
+  .week-hours span { right: 0.375rem; font-size: 0.6875rem; }
+  .week-day { scroll-snap-align: start; }
+  .calendar .week-day h2 { position: sticky; top: 0; z-index: 3; padding: 0.5rem 0.375rem; font-size: 0.9375rem; background: var(--night); }
+  .calendar .week-day h2 span { display: block; font-size: 0.8125rem; }
+  .week .week-top button { min-height: 2.75rem; padding: 0.25rem 0.125rem; font-size: 0.75rem; }
+  .week-top button svg { display: none; }
+  .week .week-entry button { padding: 0.1875rem 0.25rem 0.1875rem 0.3125rem; font-size: 0.75rem; }
+  .week-entry time { font-size: 0.6875rem; }
+  /* The place already tells the time. */
+  .week-entry.is-short time { position: absolute; clip-path: inset(50%); }
+}
+
+@page calendar { size: A4 landscape; margin: 10mm; }
+@media print {
+  :root:has(.calendar) { --night: #fff; --panel: #fff; --raised: #eceef5; --edge: #d5d9e6; --ink: #111527; --ink-soft: #454d68; color-scheme: light; }
+  :root:has(.calendar), :root:has(.calendar) body { background: #fff; page: calendar; }
+  .calendar { max-width: none; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .calendar::after, .calendar-actions, .calendar-print, .calendar .trip-bar, body:has(.calendar) :is(.offline-bar, .toast) { display: none !important; }
+  .calendar .trips-header { display: block; margin: 0 0 3mm; }
+  .calendar .trips-header h1 { margin: 0; font-size: 18pt; font-weight: 400; }
+  .calendar .trips-header p { font-size: 9pt; }
+  /* One row of days fills one page, however many hours and bookings it has. */
+  .week { height: 165mm; grid-template-rows: auto auto minmax(0, 1fr); break-inside: avoid; }
+  .week + .week { margin-top: 0; break-before: page; }
+  .calendar .week-day h2 { font-size: 10pt; color: var(--ink); border-top: 2pt solid var(--day); }
+  .week-top button, .week .week-entry button { font-size: 8pt; line-height: 1.15; }
+  .week-top small, .week .week-entry time, .week-hours span { font-size: 7pt; }
+  .calendar .week-free { font-size: 8pt; }
+  .week .week-entry button { padding: 0.5mm 1mm; border-radius: 1mm; }
+}

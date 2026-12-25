@@ -43,7 +43,7 @@ export async function readNumbers(): Promise<Numbers | null> {
 }
 
 const PAGES: [RegExp, string][] = [
-  [/^\/$/, 'Your trips'], [/^\/year/, 'Year'], [/budget$/, 'Budget'], [/packing$/, 'Packing list'], [/today$/, 'Today'], [/^\/trips\//, 'Plan'],
+  [/^\/$/, 'Your trips'], [/^\/year/, 'Year'], [/budget$/, 'Budget'], [/packing$/, 'Packing list'], [/today$/, 'Today'], [/calendar$/, 'Calendar'], [/^\/trips\//, 'Plan'],
 ]
 export const pageName = (page: string) => PAGES.find(([path]) => path.test(page))?.[1] ?? page
 

@@ -5,7 +5,8 @@ import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import type { PlanEditor } from './editor'
 import { addItem, arrangeItems, moveItem, removeItem, shiftDates, shiftDays, updateItem, type DayChange } from './planOps'
-import { PlanScreen } from './PlanScreen'
+import { CalendarScreen } from '../calendar/CalendarScreen'
+import { PlanScreen, type PlanStart } from './PlanScreen'
 import { sampleTrip } from './sampleTrip'
 
 /** A trip to play with. Changes stay in memory and are gone on reload. */
@@ -15,6 +16,8 @@ export function ExampleScreen() {
   const [skippedMeals, setSkippedMeals] = useState<SkippedMeal[]>([])
   const [dates, setDates] = useState({ startDate: sampleTrip.startDate, endDate: sampleTrip.endDate })
   const trip = useMemo(() => ({ ...sampleTrip, ...dates, items, bookings, skippedMeals }), [dates, items, bookings, skippedMeals])
+  /** Where the plan opens, or null while the calendar is shown. */
+  const [start, setStart] = useState<PlanStart | null>({})
   const editor = useMemo<PlanEditor>(() => {
     const changeDays = (change: DayChange) => {
       setDates((now) => shiftDates(now, change))
@@ -56,5 +59,19 @@ export function ExampleScreen() {
     },
     fileUrl: (file) => Promise.resolve(file.path),
   }), [])
-  return <PlanScreen trip={trip} editor={editor} bookingEditor={bookingEditor} actions={<Link to="/" className="button quiet">Leave the example</Link>} />
+  if (!start) {
+    return <CalendarScreen trip={trip} onOpen={setStart} actions={<button type="button" className="button quiet" onClick={() => setStart({})}>Back to the plan</button>} />
+  }
+  return (
+    <PlanScreen
+      trip={trip}
+      start={start}
+      editor={editor}
+      bookingEditor={bookingEditor}
+      actions={<>
+        <Link to="/" className="button quiet">Leave the example</Link>
+        <button type="button" className="button quiet" onClick={() => setStart(null)}>Calendar</button>
+      </>}
+    />
+  )
 }

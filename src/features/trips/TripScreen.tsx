@@ -9,6 +9,7 @@ import { Toast } from '../../ui/Toast'
 import { Waiting } from '../../ui/Waiting'
 import { FeedbackDialog } from '../feedback/FeedbackDialog'
 import { useUser } from '../auth/session'
+import { CalendarScreen } from '../calendar/CalendarScreen'
 import { PeopleDialog } from '../people/PeopleDialog'
 import { listPacking } from '../packing/api'
 import { PlanScreen, type PlanStart } from '../plan/PlanScreen'
@@ -25,7 +26,7 @@ import { isNewHere, Walkthrough } from '../plan/Walkthrough'
 import { useLiveTrip } from './useLiveTrip'
 import { useTripEditor } from './useTripEditor'
 
-export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
+export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calendar' }) {
   const { tripId = '' } = useParams()
   const user = useUser()
   const navigate = useNavigate()
@@ -100,6 +101,19 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
     )
   }
 
+  if (view === 'calendar') {
+    return (
+      <>
+        <CalendarScreen
+          trip={trip}
+          onOpen={(at) => void navigate(`/trips/${tripId}`, { state: at })}
+          actions={<Link to={`/trips/${tripId}`} className="button quiet in-bar">Back to the plan</Link>}
+        />
+        <TripBar current="calendar" tripId={tripId} day={day} />
+      </>
+    )
+  }
+
   async function remove() {
     setDeleteFailed(false)
     try {
@@ -126,6 +140,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
             <Link to="/" className="button quiet">Your trips</Link>
             {day !== undefined && <Link to={`/trips/${tripId}/today`} className="button quiet in-bar">Today</Link>}
             <Link to={`/trips/${tripId}/budget`} className="button quiet in-bar">Budget</Link>
+            <Link to={`/trips/${tripId}/calendar`} className="button quiet">Calendar</Link>
             <StopMenu label="More about this trip" closes>
               <Link to={`/trips/${tripId}/packing`}>Packing list</Link>
               {online && (

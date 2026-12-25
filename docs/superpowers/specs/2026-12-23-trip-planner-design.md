@@ -115,6 +115,17 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - "Leave by" is for a time you set. Without one, the time is an estimate and says "about". Flights are met 2 hours before, ferries 30 minutes, trains and buses 15.
 - Until 5 in the morning, an evening with a stop after midnight is still the same day.
 
+### Calendar and PDF
+
+A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, also in the example and behind view links.
+
+- On a computer, days stand side by side in rows of seven, with stops and tickets at their time. What overlaps shares the width. A night flight is cut at midnight and continues the next day.
+- On a phone all days are in one row, three at a time, to swipe through. The hours stay at the side and the days at the top. During the trip it starts at the day it is.
+- Stays, and tickets without a time, are above the hours.
+- A time nobody set is worked out from the stops before it. It says "about" and has a dashed edge.
+- Pressing a stop or booking opens it in the plan.
+- "Print or save as PDF" opens the browser's own printing. On paper it is white, A4 landscape, with one row of days on each page.
+
 ### Getting around a trip
 
 - On a phone a bar at the bottom holds Today (on the days of the trip), Plan, Map and Budget, on every screen of the trip. Wider screens have these at the top.

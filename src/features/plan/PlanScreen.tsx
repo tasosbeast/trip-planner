@@ -46,7 +46,7 @@ const LONG_TRIP = 5
 const MOST_DAYS = 366
 
 /** Where to open the plan. */
-export type PlanStart = { day?: number | undefined; /** Look for a place for it at once. */ meal?: MissingMeal; view?: 'plan' | 'map' }
+export type PlanStart = { day?: number | undefined; /** Look for a place for it at once. */ meal?: MissingMeal; view?: 'plan' | 'map'; /** Shown opened. */ stop?: string; booking?: string }
 
 type Props = {
   trip: Trip
@@ -85,7 +85,7 @@ function middle(places: { coords: Coords | null }[]): Coords | null {
 }
 
 export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, readOnly = false }: Props) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(start?.stop ?? null)
   const [focusedDay, setFocusedDay] = useState<number | null>(start?.view === 'map' ? start.day ?? null : null)
   const [view, setView] = useState<'plan' | 'map'>(start?.view ?? 'plan')
   const [target, setTarget] = useState<number | null>(null)
@@ -98,7 +98,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
   /** The map shows either the whole way there and back, or only the destination. */
   // The days come first. A flight would zoom out until they are one dot.
   const [journey, setJourney] = useState(false)
-  const [booking, setBooking] = useState<OpenBooking | null>(null)
+  const [booking, setBooking] = useState<OpenBooking | null>(start?.booking ? { mode: 'view', id: start.booking } : null)
   const [planning, setPlanning] = useState(false)
   const [planned, setPlanned] = useState<{ before: Arrangement[]; count: number } | null>(null)
   const [addedDay, setAddedDay] = useState<{ at: number; kept: number } | null>(null)

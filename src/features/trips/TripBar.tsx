@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { Link } from 'react-router'
 import type { PlanStart } from '../plan/PlanScreen'
 
-/** The packing list is opened from the plan, so it has no place of its own in the bar. */
-export type TripView = 'today' | 'plan' | 'map' | 'budget' | 'packing'
+/** The packing list and the calendar are opened from the plan, so they have no place of their own in the bar. */
+export type TripView = 'today' | 'plan' | 'map' | 'budget' | 'packing' | 'calendar'
 
 type Props = {
   current: TripView
