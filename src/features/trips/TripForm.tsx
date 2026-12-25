@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { daysBetween, today } from '../../lib/dates'
 import { moneyInput, parseMoney } from '../../lib/money'
 import type { TripSummary } from '../../lib/types'
+import { whyNotSaved } from '../../lib/whyNotSaved'
 import type { TripInput } from './api'
 
 type Props = {
@@ -44,8 +45,8 @@ export function TripForm({ trip, stopDays = [], hasBookings = false, onSave, onC
     setError(null)
     try {
       await onSave({ name: name.trim(), startDate, endDate, currency, budget: amount })
-    } catch {
-      setError('The trip was not saved. Check your connection, then try again.')
+    } catch (error) {
+      setError(whyNotSaved(error, 'The trip was not saved. Check your connection, then try again.'))
       setBusy(false)
     }
   }

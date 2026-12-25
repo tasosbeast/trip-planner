@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useOnline } from '../../lib/offline'
 import type { Trip } from '../../lib/types'
+import { NOT_SAVED } from '../../lib/whyNotSaved'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
 import { Waiting } from '../../ui/Waiting'
@@ -140,7 +141,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' }) {
           </>
         }
       />
-      {(failed || meals.failed) && <Toast onClose={() => { dismiss(); meals.dismiss() }}>That change was not saved, so it was undone. Check your connection, then try again.</Toast>}
+      {(failed || meals.failed) && <Toast onClose={() => { dismiss(); meals.dismiss() }}>{failed ?? NOT_SAVED}</Toast>}
       {showingAround && online && <Walkthrough hasStops={trip.items.length > 0} onClose={() => setShowingAround(false)} />}
       {open === 'feedback' && <FeedbackDialog onClose={() => setOpen(null)} />}
       {open === 'edit' && (

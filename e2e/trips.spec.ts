@@ -70,3 +70,23 @@ test('a wrong password explains itself', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('alert')).toHaveText('That email and password do not match an account.')
 })
+
+test('a reached limit is explained', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Your name').fill('Max')
+  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByRole('button', { name: 'New trip' }).click()
+  // Fifty trips, made beside the app as fast as someone who means harm would.
+  await page.evaluate(async () => {
+    const { supabase } = await import(/* @vite-ignore */ '/src/lib/supabase.ts' as string) as { supabase: { rpc: (name: string, args: object) => Promise<unknown> } }
+    await Promise.all(Array.from({ length: 50 }, (_, i) => supabase.rpc('create_trip', { name: `Trip ${i}`, start_date: '2027-05-12', end_date: '2027-05-15', currency: 'EUR' })))
+  })
+  await page.getByRole('textbox', { name: 'Name' }).fill('One more')
+  await page.getByLabel('First day').fill('2027-06-01')
+  await page.getByLabel('Last day').fill('2027-06-03')
+  await page.getByRole('button', { name: 'Create trip' }).click()
+  await expect(page.getByRole('alert')).toHaveText('You have 50 trips, the most one person can have. Delete one you no longer need.')
+})

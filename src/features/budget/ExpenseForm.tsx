@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { formatMoney, moneyInput, parseMoney } from '../../lib/money'
+import { whyNotSaved } from '../../lib/whyNotSaved'
 import type { Member } from '../people/api'
 import { CATEGORIES, splitEqually, type Category, type Expense, type Share } from './settleUp'
 
@@ -46,8 +47,8 @@ export function ExpenseForm({ expense, isNew, currency, people, onSave, onDelete
     setError(null)
     try {
       await action()
-    } catch {
-      setError(message)
+    } catch (error) {
+      setError(whyNotSaved(error, message))
       setBusy(false)
     }
   }

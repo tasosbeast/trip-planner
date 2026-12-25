@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { moneyInput, parseMoney } from '../../lib/money'
+import { whyNotSaved } from '../../lib/whyNotSaved'
 import type { Member } from '../people/api'
 import type { Payment } from './settleUp'
 
@@ -21,8 +22,8 @@ export function PaymentForm({ payment, currency, people, onSave, onCancel }: Pro
     setError(null)
     try {
       await onSave({ ...payment, from: text('from'), to: text('to'), amount, date: text('date') })
-    } catch {
-      setError('It was not saved. Check your connection, then try again.')
+    } catch (error) {
+      setError(whyNotSaved(error, 'It was not saved. Check your connection, then try again.'))
       setBusy(false)
     }
   }

@@ -4,6 +4,7 @@ import { addDays } from '../../lib/dates'
 import { webLink } from '../../lib/links'
 import { moneyInput, parseMoney } from '../../lib/money'
 import type { Booking, BookingFile, BookingKind, Coords } from '../../lib/types'
+import { whyNotSaved } from '../../lib/whyNotSaved'
 import { pdfText } from '../../services/pdfText'
 import { checkFile, endLabels, FILE_ACCEPT, KIND_LABELS } from './bookingOps'
 import type { FileChanges } from './editor'
@@ -111,8 +112,8 @@ export function BookingForm({ heading, booking, isNew, tripStart, tripEnd, curre
         ...draft, title: draft.title.trim(), from: tidy(draft.from), to: tidy(draft.to), bookingRef: tidy(draft.bookingRef),
         startTime: draft.startTime || null, endTime: draft.endTime || null, cost, link, notes: text('notes'),
       }, { add: added, remove: removed })
-    } catch {
-      setError('This was not saved. Check your connection, then try again.')
+    } catch (error) {
+      setError(whyNotSaved(error, 'This was not saved. Check your connection, then try again.'))
       setBusy(false)
     }
   }

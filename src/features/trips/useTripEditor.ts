@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import type { PlanItem, SkippedMeal, TripSummary } from '../../lib/types'
+import { NOT_SAVED, whyNotSaved } from '../../lib/whyNotSaved'
 import type { PlanEditor } from '../plan/editor'
 import { addItem, arrangeItems, moveItem, removeItem, shiftDates, shiftDays, updateItem, type DayChange } from '../plan/planOps'
 import { changeDays } from './api'
@@ -16,7 +17,8 @@ type Change = {
 /** Shows each change at once, saves them in order, and takes back any that fail, even offline. */
 export function useTripEditor(tripId: string, queryKey: readonly unknown[]) {
   const queryClient = useQueryClient()
-  const [failed, setFailed] = useState(false)
+  /** Why the last change was not saved. */
+  const [failed, setFailed] = useState<string | null>(null)
   const scope = `items-${tripId}`
   /** What the database is known to hold, and the changes still on their way to it. */
   const saved = useRef<PlanItem[]>([])
@@ -49,13 +51,13 @@ export function useTripEditor(tripId: string, queryKey: readonly unknown[]) {
     onSuccess: (_data, change) => {
       waiting.current = waiting.current.filter((c) => c !== change)
       saved.current = change.apply(saved.current)
-      setFailed(false)
+      setFailed(null)
     },
-    onError: (_error, change) => {
+    onError: (error, change) => {
       if (change.days) changeAround({ at: change.days.at, by: change.days.by === 1 ? -1 : 1 })
       waiting.current = waiting.current.filter((c) => c !== change)
       queryClient.setQueryData<PlanItem[]>(queryKey, waiting.current.reduce((now, c) => c.apply(now), saved.current))
-      setFailed(true)
+      setFailed(whyNotSaved(error, NOT_SAVED))
     },
     // Reload only once nothing is waiting, so an earlier answer does not hide a later edit.
     onSettled: (_data, _error, change) => {
@@ -83,5 +85,5 @@ export function useTripEditor(tripId: string, queryKey: readonly unknown[]) {
     }
   }, [mutate, queryClient, queryKey, scope, tripId])
 
-  return { editor, failed, dismiss: () => setFailed(false) }
+  return { editor, failed, dismiss: () => setFailed(null) }
 }

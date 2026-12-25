@@ -151,7 +151,7 @@ export function PackingScreen() {
           <button type="button" className="link" onClick={() => { add(removed); setRemoved(null) }}>Undo</button>
         </Toast>
       )}
-      {failed && <Toast onClose={dismiss}>That change was not saved, so it was undone. Check your connection, then try again.</Toast>}
+      {failed && <Toast onClose={dismiss}>{failed}</Toast>}
       <TripBar current="packing" tripId={tripId} day={now?.day} />
     </main>
   )

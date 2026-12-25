@@ -55,7 +55,7 @@ export function BookingDialogs({ trip, near, open, onOpen, editor, readOnly = fa
       )}
       {notUploaded.length > 0 && (
         <Toast onClose={() => setNotUploaded([])}>
-          The booking is saved, but not the change to {notUploaded.join(', ')}. Edit the booking to try again.
+          The booking is saved, but not the change to {notUploaded.join(', ')}. Edit the booking to try again. One person can keep 100 files, up to 100 MB together.
         </Toast>
       )}
     </>
