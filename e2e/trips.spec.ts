@@ -31,6 +31,8 @@ test('create, edit, reload and delete a trip; nobody else can open it', async ({
   await expect(page.getByLabel(/Budget/)).toHaveValue('1200.50')
   await page.getByLabel('Last day').fill('2027-05-16')
   await page.getByRole('button', { name: 'Save changes' }).click()
+  // Shown once saved. Reloading before that would cut the saving short.
+  await expect(page.getByRole('region', { name: 'Sunday 16 May' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('region', { name: 'Sunday 16 May' })).toBeVisible()
 

@@ -14,6 +14,7 @@ const addIdea = async (page: Page, name: string) => {
 const ideas = (page: Page) => page.getByRole('region', { name: 'Ideas', exact: true }).locator('.stop-title')
 
 test('a friend joins by link, both see changes live, and removing them ends it', async ({ page: anna, browser }) => {
+  test.slow() // Two people and many steps.
   const ben = await (await browser.newContext()).newPage()
   for (const page of [anna, ben]) await page.route('https://photon.komoot.io/**', (route) => route.fulfill({ json: { features: [] } }))
 
