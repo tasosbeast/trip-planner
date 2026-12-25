@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 type Props = {
   label: string
@@ -9,6 +9,14 @@ type Props = {
   children: ReactNode
 }
 
+/** Where something would be cut off on the left: the edge of the panel it scrolls in, or of the window. */
+function leftEdge(element: HTMLElement): number {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflowX !== 'visible') return Math.max(0, parent.getBoundingClientRect().left)
+  }
+  return 0
+}
+
 /** The less common things to do with a stop, a day or the trip. */
 export function StopMenu({ label, sign = 'More', closes = false, children }: Props) {
   const [open, setOpen] = useState(false)
@@ -16,6 +24,12 @@ export function StopMenu({ label, sign = 'More', closes = false, children }: Pro
   const area = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
+
+  // It opens towards the left. A button near the left edge has no room there.
+  useLayoutEffect(() => {
+    const menu = list.current
+    if (open && menu && menu.getBoundingClientRect().left < leftEdge(menu)) menu.classList.add('is-rightward')
+  }, [open])
 
   useEffect(() => {
     if (!open) return
