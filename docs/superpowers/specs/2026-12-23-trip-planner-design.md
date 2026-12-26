@@ -127,6 +127,14 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - A position known only to more than 200 m starts nothing.
 - Where you are stays on the device, except for those questions, and is not kept there. It is not shared with the people on the trip.
 
+### The plan on a small screen
+
+- The days come first: a small title, one row with the search and a plus for stays, tickets and pins, and one row of tools. On the trip, the plan opens at the day it is.
+- What belongs to the search ("Add to", the results) lies over the plan while the search is used, so nothing moves under the finger.
+- A chosen stop is one card: when you arrive and how long you stay, then what is wrong next to the button that fixes it, then the facts, then the actions in one row.
+- Times are always written as 24 hours. The browser's own time field follows the device and may say 04:00 PM, so fields take text: 16:00, 1600, 930 or 9.
+- A missing meal is one quiet line.
+
 ### Riding there
 
 "Start the ride" on Today, for a stop you reach by bus, metro, tram, train or ferry, opens `/trips/:tripId/ride/:placeId`: the walk to the stop, which line to take and towards where, how many stops are left, and the walk from the last stop.

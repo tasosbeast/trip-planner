@@ -164,3 +164,13 @@ test('on a phone, the bar at the bottom goes everywhere, and the plan starts hig
   await page.locator('.plan-panel').evaluate((e) => e.scrollTo(0, 0))
   await shot('computer')
 })
+
+test('on the trip, the plan opens at the day it is', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 640 })
+  const trip = await start(page)
+  await clock(page, '11:40', 0)
+  await page.goto(`/trips/${trip}`)
+  // The third day. The trip bar would open it as well.
+  await expect(page.getByRole('region', { name: /./ }).filter({ hasText: 'Pena Palace' }).getByRole('heading')).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Lisbon', level: 1 })).not.toBeInViewport()
+})

@@ -5,7 +5,6 @@ for (const [width, height] of [[1280, 800], [375, 812], [320, 700]] as const) {
     await page.setViewportSize({ width, height })
     await page.route(/openfreemap|openstreetmap|transitous|open-meteo/, (route) => route.abort())
     await page.goto('/example')
-    const day = page.locator('.add-options select')
     const button = page.getByRole('button', { name: 'Add a stay, ticket or pin' })
     const check = async () => {
       await button.click()
@@ -22,9 +21,6 @@ for (const [width, height] of [[1280, 800], [375, 812], [320, 700]] as const) {
       if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/menu-${width}.png` })
       await page.keyboard.press('Escape')
     }
-    // Next to the day while it fits, and below it when the day has a long name.
-    await check()
-    await day.evaluate((select: HTMLSelectElement) => { select.style.minWidth = '17rem' })
     await check()
   })
 }

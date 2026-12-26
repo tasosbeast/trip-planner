@@ -3,7 +3,7 @@ import {
   type CollisionDetection, type Over,
 } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { TripBar } from '../trips/TripBar'
 import { BookingDialogs, type OpenBooking } from '../bookings/BookingDialogs'
@@ -183,10 +183,12 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     setAddedDay(null)
   }
 
-  const startDay = start?.day
+  // On the trip, the plan opens where you are in it. Only the first time, not at midnight.
+  const [startDay] = useState(start ? start.day : bar?.day)
+  const [wasAsked] = useState(!!start)
   useEffect(() => {
-    if (startDay && panel.current) goToDay(panel.current, startDay)
-  }, [startDay])
+    if (startDay && panel.current) goToDay(panel.current, startDay, wasAsked)
+  }, [startDay, wasAsked])
 
   // Once it is there. Changes are shown a moment after they are asked for.
   const dayCount = days.length
@@ -401,7 +403,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               near={near}
               onAdd={add}
               others={
-                <StopMenu label="Add a stay, ticket or pin" sign={<>Stay, ticket or pin <ChevronDown size={16} aria-hidden /></>} closes>
+                <StopMenu label="Add a stay, ticket or pin" sign={<Plus size={22} aria-hidden />} closes>
                   {bookingEditor && (['stay', 'flight'] as const).map((kind) => (
                     <button key={kind} type="button" onClick={() => startBooking(kind)}>
                       {kind === 'stay' ? 'Add a stay' : 'Add a ticket'}

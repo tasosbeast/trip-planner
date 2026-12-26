@@ -95,3 +95,28 @@ test('an added day is saved, and a failed one is taken back', async ({ page }) =
   await expect(page.getByText('Added Saturday 15 May')).toHaveCount(0)
   await expect(day(page, 'Friday 14 May').getByText('Castle')).toBeVisible()
 })
+
+test('on a phone the days begin high up, and the search opens over them', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/example')
+  const first = page.getByRole('region', { name: 'Wednesday 12 May' }).getByRole('heading')
+  const top = (await first.boundingBox())!.y
+  expect(top).toBeLessThan(270)
+  const search = page.getByRole('searchbox', { name: 'Add a place or an idea' })
+  await expect(page.getByLabel('Add to')).toBeHidden()
+  await search.click()
+  await expect(page.getByLabel('Add to')).toBeVisible()
+  // Nothing moves under the finger.
+  expect((await first.boundingBox())!.y).toBe(top)
+  expect((await new AxeBuilder({ page }).include('.plan-panel').analyze()).violations.map((v) => [v.id, v.nodes.map((n) => n.html)])).toEqual([])
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/top-search.png` })
+  await page.getByRole('heading', { name: 'Lisbon in May' }).click()
+  await expect(page.getByLabel('Add to')).toBeHidden()
+
+  await page.route(/photon/, (route) => route.abort())
+  await search.fill('Fado night')
+  await page.getByLabel('Add to').selectOption('Friday 14 May')
+  await page.getByRole('button', { name: 'Add “Fado night” without a location' }).click()
+  await expect(page.getByRole('region', { name: 'Friday 14 May' }).getByText('Fado night')).toBeVisible()
+  await expect(page.getByLabel('Add to')).toBeHidden()
+})
