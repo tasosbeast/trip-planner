@@ -29,7 +29,13 @@ test('a hotel found by search appears on its days and on the map', async ({ page
   await expect(day(page, 'Thursday 13 May').getByRole('button', { name: /Check in Hotel Avenida/ })).toBeVisible()
   await expect(day(page, 'Friday 14 May').getByRole('button', { name: /Staying Hotel Avenida/ })).toBeVisible()
   await expect(day(page, 'Saturday 15 May').getByRole('button', { name: /Check out Hotel Avenida/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Stay: Hotel Avenida' }).dispatchEvent('click')
+  // From far away it is one with the stops around it. Pressing that goes closer until it stands alone.
+  const pin = page.getByRole('button', { name: 'Stay: Hotel Avenida' })
+  await expect(async () => {
+    if (await pin.isHidden()) await page.getByRole('button', { name: /places here: .*Hotel Avenida/ }).dispatchEvent('click', {}, { timeout: 1000 })
+    await expect(pin).toBeVisible({ timeout: 1500 })
+  }).toPass()
+  await pin.dispatchEvent('click')
   await expect(page.getByRole('dialog', { name: 'Hotel Avenida' }).getByRole('link', { name: 'Directions' })).toBeVisible()
 })
 

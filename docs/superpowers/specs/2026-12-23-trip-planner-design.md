@@ -39,7 +39,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 2. **Trip > Plan:** days on the left, map on the right. On a phone, a Plan/Map switch.
    - Search for a place or click the map, then add it to a day or to Ideas.
    - Drag to reorder or move between days; a "Move to" menu does the same for touch and keyboard.
-   - Numbered pins and lines use the day's colour. Selecting a stop highlights its pin, and vice versa.
+   - Numbered pins and lines use the day's colour. Selecting a stop highlights its pin, and vice versa. Pins that cover each other on screen, stays included, become one with their number. Pressing it zooms in until they come apart, or opens a list when they are in the same place. A stop chosen on the map does not move the map.
    - Each day shows its approximate distance and planned cost.
    - Item types: sight, food, stay, transport, other. Fields: time, notes, link, booking reference, planned cost, files. Stays can span nights; transport has a start and an end.
 3. **Trip > Budget:** budget against planned and actual spending, by category and day. Record who paid and how it is split (equal or custom), with suggested settle-up payments.

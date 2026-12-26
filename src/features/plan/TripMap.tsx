@@ -1,6 +1,6 @@
 import type { Feature, FeatureCollection } from 'geojson'
-import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, type GeoJSONSource } from 'maplibre-gl'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, type GeoJSONSource } from 'maplibre-gl'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { BookingIcon } from '../bookings/BookingIcon'
 import { addDays } from '../../lib/dates'
@@ -11,6 +11,7 @@ import { formatMinutes } from '../../lib/travelTime'
 import type { BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { itemsForDay } from './groupItems'
 import { lanes, lineOf, MAX_LANES } from './lanes'
+import { CLOSEST_ZOOM, pinGroups, zoomApart } from './pinGroups'
 import { nightStyle, STYLE_URL } from './mapTheme'
 import './mapWorker'
 import { TRAVEL_LABELS, TravelIcon } from './travel'
@@ -48,6 +49,10 @@ type Props = {
 }
 
 type StayPin = { id: string; title: string; element: HTMLElement; away: boolean }
+/** A stop or a stay as it stands on the map. */
+type Shown = { id: string; title: string; coords: Coords; element: HTMLElement; color: string; faded: boolean; isStay: boolean }
+/** Pins in one place, to choose from. */
+type Choice = { pins: Shown[]; element: HTMLElement; close: () => void }
 type JourneyPin = { id: string; kind: BookingKind; label: string; title: string; element: HTMLElement }
 type Badge = { id: string; element: HTMLElement; mode: TravelMode; /** Of the lines to take, like M3 or 728. */ lines: string; time: string; about: string }
 
@@ -135,6 +140,11 @@ function clearArea() {
 export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBooking, journey, onJourney, visible, onPlace }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const focusedPin = useRef<string | null>(null)
+  /** The stop chosen on the map itself, where you already look at it. */
+  const picked = useRef<string | null>(null)
+  const stopsShown = useRef<Shown[]>([])
+  const staysShown = useRef<Shown[]>([])
+  const [choice, setChoice] = useState<Choice | null>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -214,7 +224,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     const moved = map.on('moveend', (event) => {
       if ('tilting' in event) {
         // Scrolling on in the middle of a tilt interrupts it, and the next move finishes it.
-        if (target !== null && Math.abs(map.getPitch() - target) < 1) target = null
+        if (target !== null && Math.abs(map.getPitch() - target) < 0.01) target = null
         return
       }
       const now = map.getZoom() >= CLOSE_ZOOM
@@ -354,13 +364,17 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
           label.textContent = item.title
           pin.append(label)
         }
-        pin.addEventListener('click', () => onSelect(item.id))
+        pin.addEventListener('click', () => {
+          picked.current = item.id
+          onSelect(item.id)
+        })
         const marker = new Marker({ element: pin }).setLngLat(item.coords).addTo(map)
         // Pins are rebuilt on every change, so hand keyboard focus to the replacement.
         if (focusedPin.current === item.id) pin.focus({ preventScroll: true })
-        return [{ id: item.id, pin, marker }]
+        return [{ id: item.id, title: item.title, coords: item.coords, faded: focusedDay !== null && day !== focusedDay, color: day === null ? 'var(--ink)' : dayColor(day), pin, marker }]
       }),
     )
+    stopsShown.current = markers.map(({ pin, ...m }) => ({ ...m, element: pin, isStay: false }))
     return () => {
       focusedPin.current = markers.find(({ pin }) => pin === document.activeElement)?.id ?? null
       markers.forEach(({ marker }) => marker.remove())
@@ -417,14 +431,110 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     const placed = locatedStays(trip, focusedDay).map(({ coords, ...stay }) => {
       const element = document.createElement('div')
       element.className = 'stay-marker'
-      return { ...stay, element, marker: new Marker({ element }).setLngLat(coords).addTo(map) }
+      return { ...stay, coords, element, marker: new Marker({ element }).setLngLat(coords).addTo(map) }
     })
+    staysShown.current = placed.map((s) => ({ ...s, faded: s.away, color: 'var(--ink)', isStay: true }))
     setStayPins(placed.map(({ id, title, element, away }) => ({ id, title, element, away })))
     return () => {
       setStayPins([])
       placed.forEach(({ marker }) => marker.remove())
     }
   }, [map, trip, focusedDay])
+
+  // Pins that cover each other become one with their number. This comes after the pins themselves are made.
+  useEffect(() => {
+    if (!map) return
+    const pins = [...stopsShown.current, ...staysShown.current]
+    const groups = new Map<string, { marker: Marker; button: HTMLButtonElement; members: Shown[] }>()
+    let popup: Popup | null = null
+
+    /** Lets you choose from a list where zooming in does not help. */
+    function choose(members: Shown[], button: HTMLButtonElement, at: Coords) {
+      popup?.remove()
+      const element = document.createElement('div')
+      const opened = new Popup({ closeButton: false, focusAfterOpen: false, offset: 20, maxWidth: '17rem', className: 'pin-choice' }).setLngLat(at).setDOMContent(element).addTo(map!)
+      popup = opened
+      setChoice({ pins: members, element, close: () => { opened.remove(); button.focus({ preventScroll: true }) } })
+      opened.on('close', () => setChoice((now) => (now?.element === element ? null : now)))
+    }
+
+    function open(members: Shown[], button: HTMLButtonElement, byKeyboard: boolean) {
+      const bounds = members.reduce((b, { coords }) => b.extend(coords), new LngLatBounds())
+      const apart = zoomApart(members.map((m) => m.coords))
+      const now = map!.getZoom()
+      if (apart === null || now > CLOSEST_ZOOM - 0.5) return choose(members, button, bounds.getCenter())
+      if (byKeyboard) {
+        map!.once('moveend', () => members.find((m) => !m.element.hidden && !m.isStay)?.element.focus({ preventScroll: true }))
+      }
+      // All of them stay in view. Pins still close together then make a smaller group.
+      const fit = map!.cameraForBounds(bounds, { padding: clearArea() })?.zoom ?? apart
+      map!.easeTo({
+        center: bounds.getCenter(), zoom: Math.min(Math.max(Math.min(apart, fit), now + 1), CLOSEST_ZOOM),
+        // Where the plan does not cover the map.
+        offset: [(clearArea().left - clearArea().right) / 2, 0], duration: reducedMotion() ? 0 : 700,
+      })
+    }
+
+    const update = () => {
+      const { clientWidth, clientHeight } = map.getContainer()
+      const spots = pins.map((pin) => ({ ...map.project(pin.coords), id: pin.id, pin }))
+      const inView = spots.filter(({ x, y }) => x > -60 && y > -60 && x < clientWidth + 60 && y < clientHeight + 60)
+      const found = [false, true].flatMap((faded) => pinGroups(inView.filter((s) => s.pin.faded === faded))).filter((g) => g.length > 1)
+      const grouped = new Set(found.flat().map((s) => s.pin))
+      for (const pin of pins) pin.element.hidden = grouped.has(pin)
+      const keys = new Set<string>()
+      for (const group of found) {
+        const members = group.map((s) => s.pin)
+        const key = members.map((m) => m.id).sort().join()
+        keys.add(key)
+        if (groups.has(key)) continue
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'pin-group'
+        const colors = new Set(members.filter((m) => !m.isStay).map((m) => m.color))
+        button.style.setProperty('--day', colors.size === 1 ? [...colors][0]! : 'var(--ink)')
+        button.classList.toggle('is-faded', members[0]!.faded)
+        const count = document.createElement('span')
+        count.className = 'pin-count'
+        count.textContent = String(members.length)
+        button.append(count)
+        const selected = members.find((m) => m.id === selectedId)
+        button.classList.toggle('is-selected', !!selected)
+        if (selected) {
+          const label = document.createElement('span')
+          label.className = 'pin-label'
+          label.textContent = selected.title
+          button.append(label)
+        }
+        button.setAttribute('aria-label', `${members.length} places here: ${members.map((m) => m.title).join(', ')}`)
+        const center = members.reduce((b, { coords }) => b.extend(coords), new LngLatBounds()).getCenter()
+        button.addEventListener('click', (event) => {
+          event.stopPropagation()
+          open(members, button, event.detail === 0)
+        })
+        groups.set(key, { button, members, marker: new Marker({ element: button }).setLngLat(center).addTo(map) })
+      }
+      for (const [key, { marker }] of groups) {
+        if (keys.has(key)) continue
+        marker.remove()
+        groups.delete(key)
+      }
+    }
+    update()
+    map.on('move', update)
+    // It may have been hidden, and then nothing was in view.
+    map.on('resize', update)
+    return () => {
+      map.off('move', update)
+      map.off('resize', update)
+      popup?.remove()
+      setChoice(null)
+      groups.forEach(({ marker }) => marker.remove())
+    }
+  }, [map, trip, focusedDay, selectedId, onSelect])
+
+  const firstChoice = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (choice) firstChoice.current?.focus({ preventScroll: true }) }, [choice])
 
   useEffect(() => {
     if (!map) return
@@ -434,13 +544,15 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       const { clientWidth, clientHeight } = map.getContainer()
       const clear = clearArea()
       const [from, to] = [map.project(leg.from), map.project(leg.to)]
-      const inView = [from, to].every(({ x, y }) => x >= clear.left - 48 && x <= clientWidth - 24 && y >= 48 && y <= clientHeight - 48)
-      if (inView && from.dist(to) >= MIN_BADGE_LEG_PX) return
+      const isSeen = ({ x, y }: { x: number; y: number }) => x >= clear.left - 48 && x <= clientWidth - 24 && y >= 48 && y <= clientHeight - 48
+      if (picked.current === leg.id && isSeen(to)) return
+      if (isSeen(from) && isSeen(to) && from.dist(to) >= MIN_BADGE_LEG_PX) return
       const bounds = lineOf(leg).reduce((b, point) => b.extend(point), new LngLatBounds())
       // Leaning over spreads out what is near, so it needs more room at the side.
       map.fitBounds(bounds, { padding: { ...clear, right: clear.right * 1.8 }, maxZoom: 16, pitch: focusedDay === null ? map.getPitch() : TILT, duration: reducedMotion() || !ready ? 0 : 900 })
       return
     }
+    picked.current = null
     const points = JSON.parse(area) as [number, number][]
     if (points.length === 0) return
     const bounds = points.reduce((b, point) => b.extend(point), new LngLatBounds())
@@ -512,6 +624,31 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
           element,
           id,
         ),
+      )}
+      {choice && createPortal(
+        <ul aria-label="Places here" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); choice.close() } }}>
+          {choice.pins.map(({ id, title, isStay, color }, i) => (
+            <li key={id} style={{ '--day': color } as CSSProperties}>
+              <button
+                ref={i === 0 ? firstChoice : undefined}
+                type="button"
+                aria-pressed={id === selectedId}
+                onClick={() => {
+                  choice.close()
+                  if (isStay) onOpenBooking(id)
+                  else if (id !== selectedId) {
+                    picked.current = id
+                    onSelect(id)
+                  }
+                }}
+              >
+                {isStay ? <BookingIcon kind="stay" /> : <span className="pin-dot" />}
+                {title}
+              </button>
+            </li>
+          ))}
+        </ul>,
+        choice.element,
       )}
       {failed && (
         <p className="map-message" role="status">
