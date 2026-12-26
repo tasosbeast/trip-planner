@@ -507,11 +507,11 @@ option { background: var(--panel); color: var(--ink); }
 .meal-prompt {
   position: relative; display: grid; grid-template-columns: var(--rail) 1fr; align-items: center; gap: 0 0.75rem; padding: 0.625rem 0; font-size: 0.875rem;
 }
-.meal-icon { display: grid; place-items: center; width: var(--rail); height: var(--rail); border: 1.5px dashed var(--ink-soft); border-radius: 50%; background: var(--panel); color: var(--ink-soft); }
-.meal-text { color: var(--ink-soft); }
-.meal-actions { grid-column: 2; display: flex; gap: 1.25rem; }
-.meal-actions .link { min-height: 2.25rem; }
-.meal-actions .link:last-child { color: var(--ink-soft); }
+.meal-icon { justify-self: center; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 1.5px dashed var(--ink-soft); border-radius: 50%; background: var(--panel); color: var(--ink-soft); }
+.meal-find { justify-self: start; min-height: 2.25rem; text-align: left; color: var(--ink-soft); text-decoration: underline; text-decoration-color: rgb(150 172 255 / 0.4); text-underline-offset: 0.2em; }
+.meal-find:hover { color: var(--ink); }
+.meal-skip { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-right: -0.5rem; color: var(--ink-soft); border-radius: 50%; }
+.meal-skip:hover { color: var(--ink); background: rgb(150 172 255 / 0.12); }
 .meal-gap.on-line::before {
   content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--rail) / 2 - 1.5px); width: 3px; background: var(--day);
 }

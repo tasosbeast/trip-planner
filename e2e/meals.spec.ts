@@ -15,7 +15,7 @@ test('a missing dinner is offered nearby places, nearest first, and lands on the
   })
   await page.goto('/example')
   const wednesday = day(page, 'Wednesday 12 May')
-  await expect(wednesday.getByText('No place for lunch yet')).toHaveCount(0)
+  await expect(wednesday.getByText('Find a place for lunch')).toHaveCount(0)
   await wednesday.getByRole('button', { name: 'Find a place for dinner' }).click()
   const finder = page.getByRole('dialog', { name: 'Find a place for dinner' })
   await expect(finder.getByRole('heading', { name: 'Near Praça do Comércio' })).toBeVisible()
@@ -27,9 +27,9 @@ test('a missing dinner is offered nearby places, nearest first, and lands on the
   await expect(wednesday.locator('.stop-title')).toHaveText(['São Jorge Castle', 'Miradouro da Graça', 'Lunch in Alfama', 'Praça do Comércio', 'Corner Tavern'])
   await expect(wednesday.getByText('20:00')).toBeVisible()
   await expect(wednesday.getByLabel('How you get to Corner Tavern')).toHaveValue('walk')
-  await expect(wednesday.getByText(/No place for/)).toHaveCount(0)
+  await expect(wednesday.getByText(/Find a place/)).toHaveCount(0)
   // The flight home leaves before dinner.
-  await expect(day(page, 'Saturday 15 May').getByText(/No place for/)).toHaveCount(0)
+  await expect(day(page, 'Saturday 15 May').getByText(/Find a place/)).toHaveCount(0)
 })
 
 test('lunch goes in the middle of the day, by name when the service is down', async ({ page }) => {
@@ -43,9 +43,9 @@ test('lunch goes in the middle of the day, by name when the service is down', as
   await finder.getByRole('button', { name: 'Add “Picnic” without a location' }).click()
   await expect(friday.locator('.stop-title')).toHaveText(['Rossio station', 'Pena Palace', 'Quinta da Regaleira', 'Picnic', 'Cabo da Roca at sunset'])
   await friday.getByRole('button', { name: 'Not needed: dinner' }).click()
-  await expect(friday.getByText(/No place for/)).toHaveCount(0)
+  await expect(friday.getByText(/Find a place/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(friday.getByText('No place for dinner yet')).toBeVisible()
+  await expect(friday.getByText('Find a place for dinner')).toBeVisible()
 })
 
 test('a food idea can fill a meal, and "not needed" is remembered', async ({ page }) => {
@@ -62,7 +62,7 @@ test('a food idea can fill a meal, and "not needed" is remembered', async ({ pag
   await page.getByLabel('Last day').fill('2027-05-12')
   await page.getByRole('button', { name: 'Create trip' }).click()
   const wednesday = day(page, 'Wednesday 12 May')
-  await expect(wednesday.getByText(/No place for/)).toHaveCount(0)
+  await expect(wednesday.getByText(/Find a place/)).toHaveCount(0)
 
   const search = page.getByRole('searchbox', { name: 'Add a place or an idea' })
   await search.fill('bistro')
@@ -80,16 +80,16 @@ test('a food idea can fill a meal, and "not needed" is remembered', async ({ pag
   await page.reload()
   await expect(wednesday.locator('.stop-title')).toHaveText(['Castle', 'Idea Bistro'])
   await expect(wednesday.getByText('13:30')).toBeVisible()
-  await expect(wednesday.getByText(/No place for/)).toHaveCount(0)
+  await expect(wednesday.getByText(/Find a place/)).toHaveCount(0)
 
   await wednesday.getByRole('button', { name: /Idea Bistro/ }).click()
   await wednesday.getByRole('button', { name: /^More for/ }).click()
   await wednesday.getByRole('button', { name: 'Remove' }).click()
-  await expect(wednesday.getByText('No place for lunch yet')).toBeVisible()
+  await expect(wednesday.getByText('Find a place for lunch')).toBeVisible()
   await page.route('**/rest/v1/skipped_meals*', (route) => route.request().method() === 'POST' ? route.abort() : route.continue())
   await wednesday.getByRole('button', { name: 'Not needed: lunch' }).click()
   await expect(page.getByText('That change was not saved')).toBeVisible()
-  await expect(wednesday.getByText('No place for lunch yet')).toBeVisible()
+  await expect(wednesday.getByText('Find a place for lunch')).toBeVisible()
 })
 
 test('in a saved trip, a suggestion and an undone removal keep their place in the day', async ({ page }) => {
