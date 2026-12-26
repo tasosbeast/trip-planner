@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { distanceKm, formatKm } from '../../lib/geo'
+import { findGoogleLink } from '../../lib/googleLink'
 import type { Coords, Meal, PlanItem } from '../../lib/types'
 import { nearbyFood } from '../../services/places'
 import { PlaceField } from '../bookings/PlaceField'
@@ -95,10 +96,10 @@ export function MealFinder({ meal, dayTitle, near, ideas, time, onAdd, onUseIdea
           value={name}
           near={near?.coords ?? null}
           onType={setName}
-          onChoose={(c) => onAdd({ title: c.name.slice(0, 200), address: c.detail.slice(0, 300) || null, coords: c.coords, osmId: c.id })}
+          onChoose={(c) => onAdd({ title: c.name.slice(0, 200), address: c.detail.slice(0, 300) || null, coords: c.coords, ...(c.osmId && { osmId: c.osmId }) })}
         />
-        {name.trim() && (
-          <button type="button" className="link add-by-name" onClick={() => onAdd({ title: name.trim(), address: null, coords: null })}>
+        {name.trim() && !findGoogleLink(name) && (
+          <button type="button" className="link add-by-name" onClick={() => onAdd({ title: name.trim().slice(0, 200), address: null, coords: null })}>
             Add “{name.trim()}” without a location
           </button>
         )}

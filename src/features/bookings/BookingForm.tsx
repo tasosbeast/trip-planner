@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { loadAirports } from '../../lib/airports'
 import { addDays } from '../../lib/dates'
+import { findGoogleLink } from '../../lib/googleLink'
 import { webLink } from '../../lib/links'
 import { moneyInput, parseMoney } from '../../lib/money'
 import type { Booking, BookingFile, BookingKind, Coords } from '../../lib/types'
@@ -101,6 +102,8 @@ export function BookingForm({ heading, booking, isNew, tripStart, tripEnd, curre
     const link = linkText ? webLink(linkText) : null
     const tidy = (value: string | null) => value?.trim() || null
     if (!draft.title.trim()) return setError(isStay ? 'Give the place a name.' : 'Give the ticket a name, like the flight number.')
+    // Otherwise the link would be its name everywhere, and the place on no map.
+    if ([isStay ? draft.title : null, draft.from, draft.to].some((name) => name && findGoogleLink(name))) return setError('Choose the place under the link you pasted, or write its name instead.')
     if (!startDate || !endDate) return setError('Choose both dates.')
     if (isStay && endDate <= startDate) return setError('Check out must be at least one day after check in.')
     if (endDate < startDate) return setError(`“${ends.end}” is before “${ends.start}”.`)
@@ -110,7 +113,7 @@ export function BookingForm({ heading, booking, isNew, tripStart, tripEnd, curre
     setError(null)
     try {
       await onSave({
-        ...draft, title: draft.title.trim(), from: tidy(draft.from), to: tidy(draft.to), bookingRef: tidy(draft.bookingRef),
+        ...draft, title: draft.title.trim().slice(0, 200), from: tidy(draft.from)?.slice(0, 200) ?? null, to: tidy(draft.to)?.slice(0, 200) ?? null, bookingRef: tidy(draft.bookingRef),
         startTime: draft.startTime || null, endTime: draft.endTime || null, cost, link, notes: text('notes'),
       }, { add: added, remove: removed })
     } catch (error) {
@@ -206,7 +209,7 @@ export function BookingForm({ heading, booking, isNew, tripStart, tripEnd, curre
             onChoose={({ name, detail, coords }) => change({ title: name.slice(0, 200), address: detail.slice(0, 300) || null, coords })}
           />
           <p className="form-note" role="status">
-            {draft.coords ? `On the map${draft.address ? `: ${draft.address}` : ''}` : 'Choose it from the search to see it on the map.'}
+            {draft.coords ? `On the map${draft.address ? `: ${draft.address}` : ''}` : 'Choose it from the search, or paste its link from Google Maps, to see it on the map.'}
           </p>
         </>
       ) : (

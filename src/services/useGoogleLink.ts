@@ -13,3 +13,13 @@ export function useGoogleLink(link: string | null, near: Coords | null) {
     retry: false,
   })
 }
+
+/** What to say about a pasted link. `instead` is what to do when its place has no position here. */
+export function linkStatus({ data, isError, isFetching }: ReturnType<typeof useGoogleLink>, instead: string): string {
+  if (isError) return 'That link could not be opened. Try again, or type the name of the place.'
+  if (isFetching) return 'Opening the Google Maps link'
+  if (data?.kind === 'directions') return 'That link is for directions. In Google Maps, open the place itself and share that.'
+  if (data?.kind === 'unknown') return 'That link does not lead to one place. In Google Maps, open the place itself and share that.'
+  if (data?.kind !== 'place') return ''
+  return data.isUnsearched ? `Place search is not answering. ${instead}` : data.places.length === 0 ? `Not found on this map. ${instead}` : ''
+}

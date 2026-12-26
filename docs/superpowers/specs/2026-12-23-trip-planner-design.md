@@ -177,7 +177,7 @@ A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, als
 
 ### Google Maps links
 
-- A Google Maps link pasted in the search adds its place. Links from the website hold the exact position, which is kept.
+- A Google Maps link pasted in the search adds its place. The same works where a stay, a journey or a meal asks for a place, and a stay cannot be saved with a link as its name. Links from the website hold the exact position, which is kept.
 - Links shared from a phone hold only the name, the address and a number for the place. The number gives an area that can be some kilometres off, so it only limits the search in OpenStreetMap: first by name, then by street. A place found only by its street says so.
 - A place that is not found is never put at a guessed position. It keeps its name and address without a location.
 - Browsers may not see where a short link leads, so `/api/map-link` opens it: a Cloudflare Worker online, Vite on this computer. It accepts only the code of a Google Maps link and answers only with a Google Maps address.

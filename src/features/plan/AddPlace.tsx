@@ -3,7 +3,7 @@ import { findGoogleLink } from '../../lib/googleLink'
 import type { Coords } from '../../lib/types'
 import type { LinkedPlace } from '../../services/googlePlace'
 import type { Place } from '../../services/places'
-import { useGoogleLink } from '../../services/useGoogleLink'
+import { linkStatus, useGoogleLink } from '../../services/useGoogleLink'
 import { usePlaceSearch } from '../../services/usePlaceSearch'
 import { newItem } from './planOps'
 import type { PlanItem } from '../../lib/types'
@@ -59,13 +59,6 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
     setOpen(false)
   }
 
-  const linkStatus = google.isError ? 'That link could not be opened. Try again, or type the name of the place.'
-    : google.isFetching ? 'Opening the Google Maps link'
-    : google.data?.kind === 'directions' ? 'That link is for directions. In Google Maps, open the place itself and share that.'
-    : google.data?.kind === 'unknown' ? 'That link does not lead to one place. In Google Maps, open the place itself and share that.'
-    : linked?.isUnsearched ? 'Place search is not answering. Add it without a location, or pin it on the map.'
-    : linked?.places.length === 0 ? 'Not found on this map. Add it without a location, or pin it on the map.' : ''
-
   return (
     <div ref={area} className="add-place" role="search" aria-label="Add a stop">
       <div className="add-row">
@@ -117,7 +110,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
           </ul>
         )}
         <p className="search-status" role="status">
-          {link ? linkStatus : isError
+          {link ? linkStatus(google, 'Add it without a location, or pin it on the map.') : isError
             ? 'Place search is not answering. Add it without a location, or pin it on the map.'
             : isFetching ? 'Searching' : places?.length === 0 ? 'No places found with that name.' : ''}
         </p>

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -78,4 +79,44 @@ test('the second search takes over when the first is not answering', async ({ pa
   await page.getByRole('button', { name: 'Museu do Fado Lisbon, Portugal' }).click()
   await expect(ideas(page).getByRole('link', { name: 'Directions' })).toHaveAttribute('href', /38\.711/)
   expect(first).toBe(1)
+})
+
+test('a stay takes a Google Maps link too', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await answers(page, 'https://www.google.com/maps/place/Kendwa+Breeze+Bungalows/@-5.75,39.29,17z/data=!3m1!4b1!4m6!3m5!1s0x185cd19338a1b2c3:0xdeadbeef!8m2!3d-5.7512!4d39.2934')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Your name').fill('Vera')
+  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await page.getByLabel('Password').fill(randomUUID())
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+  const id = await page.evaluate(async () => {
+    const { supabase } = await import(/* @vite-ignore */ '/src/lib/supabase.ts' as string) as { supabase: { rpc: (name: string, args: object) => Promise<{ data: { id: string } }>; from: (t: string) => { insert: (row: object) => Promise<{ error: unknown }> } } }
+    const { data } = await supabase.rpc('create_trip', { name: 'Zanzibar', start_date: '2027-01-17', end_date: '2027-01-19', currency: 'EUR' })
+    const { error } = await supabase.from('bookings').insert({ trip_id: data.id, kind: 'stay', title: 'https://maps.app.goo.gl/uMZJZxdWNGg1Ci7f7', start_date: '2027-01-17', end_date: '2027-01-18' })
+    if (error) throw new Error(JSON.stringify(error))
+    return data.id
+  })
+  await page.goto(`/trips/${id}`)
+  await page.getByRole('button', { name: /maps\.app\.goo\.gl/ }).first().click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const field = dialog.getByRole('textbox', { name: 'Hotel or place' })
+  // Saved as a name before this worked. It opens by itself.
+  const place = dialog.getByRole('button', { name: /^Kendwa Breeze Bungalows/ })
+  await expect(place).toBeVisible()
+  await dialog.getByRole('button', { name: 'Save stay' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Choose the place under the link')
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/stay-link.png` })
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations.map((v) => v.id)).toEqual([])
+  await field.fill('Kendwa Breeze')
+  await expect(dialog.getByText('Not found with that name.')).toBeVisible()
+  await field.fill(SHORT)
+  await place.click()
+  await expect(field).toHaveValue('Kendwa Breeze Bungalows')
+  await expect(dialog.getByText(/^On the map/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Save stay' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Kendwa Breeze Bungalows').first()).toBeVisible()
 })
