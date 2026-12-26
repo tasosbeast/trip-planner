@@ -16,7 +16,8 @@ import { useLiveTrip } from '../trips/useLiveTrip'
 import { useTripWeather } from '../weather/useTripWeather'
 import { ExpectedWeather, WeatherCredit } from '../weather/Weather'
 import { conditions } from '../weather/words'
-import { groupThings, usualThings, type Thing } from './packing'
+import { groupThings, usualGroups, type Thing } from './packing'
+import { UsualThings } from './UsualThings'
 import { usePacking } from './usePacking'
 
 /** One and the same while loading, so nothing is worked out again. */
@@ -71,7 +72,7 @@ export function PackingScreen() {
   const packed = things.filter((t) => t.packed).length
   const groups = groupThings(things, people, user.id)
   const expected = conditions([...weather.values()])
-  const usual = usualThings(things, user.id, expected)
+  const usual = usualGroups(things, user.id, expected)
   const isShared = here.length > 1
   const now = items.data && bookings.data ? dayNow({ ...trip.data, items: items.data, bookings: bookings.data }, new Date()) : null
   const bring = (title: string) => add({ id: crypto.randomUUID(), title, who: user.id, packed: false })
@@ -86,8 +87,8 @@ export function PackingScreen() {
 
   return (
     <main className="budget packing">
-      <header className="trips-header">
       <TripBar current="packing" tripId={tripId} day={now?.day} />
+      <header className="trips-header">
         <div>
           <h1>Packing list</h1>
           <p>{trip.data.name}</p>
@@ -108,11 +109,7 @@ export function PackingScreen() {
             <button type="submit" className="button primary">Add</button>
           </form>
           {expected && <ExpectedWeather conditions={expected} />}
-          {usual.length > 0 && (
-            <div className="packing-ideas" role="group" aria-label="Usual things">
-              {usual.map((title) => <button key={title} type="button" className="button quiet" aria-label={`Add ${title}`} onClick={() => bring(title)}>{title}</button>)}
-            </div>
-          )}
+          {usual.length > 0 && <UsualThings groups={usual} isOpen={things.length === 0} onAdd={bring} />}
         </>
       )}
 

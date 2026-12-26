@@ -37,6 +37,7 @@ test('two people pack from one list, live, and it can be read offline', async ({
   await expect(anna.getByText('Nothing on the list yet.')).toBeVisible()
   await anna.getByRole('button', { name: 'Add Passport or ID' }).click()
   await expect(anna.getByRole('button', { name: 'Add Passport or ID' })).toHaveCount(0)
+  await shot(anna, 'usual')
   await anna.getByLabel('What to bring').fill('Tent')
   await anna.keyboard.press('Enter')
   await expect(anna.getByLabel('What to bring')).toHaveValue('')
@@ -49,6 +50,9 @@ test('two people pack from one list, live, and it can be read offline', async ({
   await ben.getByRole('button', { name: 'Join trip' }).click()
   await openList(ben)
   await expect(ben.getByRole('region', { name: 'Anna' }).getByRole('checkbox', { name: 'Passport or ID' })).toBeChecked()
+  // With things on the list, the usual ones wait behind their names.
+  await expect(ben.getByRole('button', { name: 'Add Passport or ID' })).toBeHidden()
+  await ben.getByText(/^Documents/).click()
   await expect(ben.getByRole('button', { name: 'Add Passport or ID' })).toBeVisible()
 
   // Nobody reloads anything from here on.
@@ -77,4 +81,24 @@ test('two people pack from one list, live, and it can be read offline', async ({
   await anna.context().setOffline(true)
   await expect(anna.getByLabel('What to bring')).toHaveCount(0)
   await expect(anna.getByRole('checkbox', { name: 'Tent' })).toBeDisabled()
+})
+
+test('a whole group is added at once', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await signUp(page, 'Anna')
+  await page.getByRole('button', { name: 'New trip' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Lisbon')
+  await page.getByLabel('First day').fill('2027-05-12')
+  await page.getByLabel('Last day').fill('2027-05-14')
+  await page.getByRole('button', { name: 'Create trip' }).click()
+  await page.getByRole('navigation', { name: 'Trip' }).getByRole('link', { name: 'Packing' }).click()
+  await page.getByRole('button', { name: 'Add Tickets' }).click()
+  await page.getByRole('button', { name: 'Add all: Documents' }).click()
+  await expect(page.getByText('0 of 4 packed')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add all: Documents' })).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: 'Tickets' })).toHaveCount(1)
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+  await expect(page.getByText('0 of 4 packed')).toBeVisible()
 })

@@ -8,7 +8,14 @@ export type Thing = {
 type Person = { id: string; name: string; left: boolean }
 export type Group = { who: string | null; title: string; things: Thing[] }
 
-const USUAL = ['Passport or ID', 'Phone charger', 'Clothes', 'Toothbrush', 'Medicine', 'Plug adapter']
+export type Usual = { title: string; things: string[] }
+
+const USUAL: Usual[] = [
+  { title: 'Documents', things: ['Passport or ID', 'Tickets', 'Bank card', 'Travel insurance'] },
+  { title: 'Clothes', things: ['Underwear', 'Socks', 'T-shirts', 'Trousers', 'Sleepwear', 'Comfortable shoes'] },
+  { title: 'Health and care', things: ['Medicine', 'Toothbrush', 'Toothpaste', 'Deodorant', 'Plasters'] },
+  { title: 'Devices', things: ['Phone charger', 'Plug adapter', 'Power bank', 'Headphones'] },
+]
 /** The coldest and warmest it gets, and whether it is likely to rain. */
 export type Conditions = { min: number; max: number; rainy: boolean }
 
@@ -38,6 +45,8 @@ export function groupThings(things: Thing[], people: Person[], me: string): Grou
     .filter((group) => group.things.length > 0)
 }
 
-/** The usual things you do not bring yet. */
-export const usualThings = (things: Thing[], me: string, conditions: Conditions | null = null) =>
-  [...forWeather(conditions), ...USUAL].filter((title) => !things.some((t) => t.who === me && plain(t.title) === plain(title)))
+/** The usual things you do not bring yet. What suits the weather comes first. */
+export const usualGroups = (things: Thing[], me: string, conditions: Conditions | null = null): Usual[] =>
+  [{ title: conditions ? 'For the weather' : 'For sun and rain', things: forWeather(conditions) }, ...USUAL]
+    .map((group) => ({ ...group, things: group.things.filter((title) => !things.some((t) => t.who === me && plain(t.title) === plain(title))) }))
+    .filter((group) => group.things.length > 0)
