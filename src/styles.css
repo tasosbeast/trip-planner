@@ -619,7 +619,7 @@ option { background: var(--panel); color: var(--ink); }
   .trip-bar.is-full > *:hover { color: var(--ink); background: rgb(150 172 255 / 0.12); }
   .trip-bar.is-full > :is([aria-pressed='true'], [aria-current]) { background: var(--ink); color: var(--night); }
   .trip-bar.is-full > .bar-trips { gap: 0.375rem; margin-right: 0.75rem; padding-left: 0.5rem; }
-  .trip-bar.is-full > .bar-map, .button.on-phone { display: none; }
+  .trip-bar.is-full > .bar-map, .on-phone.on-phone { display: none; }
   :root:has(.trip-bar.is-full) { --trip-bar: 3.5rem; }
   .trip-bar ~ main, main:has(> .trip-bar) { margin-top: var(--trip-bar, 0px); }
   .trip-bar ~ main, .budget:has(> .trip-bar) { padding-top: 2.25rem; }

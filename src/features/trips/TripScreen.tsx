@@ -134,8 +134,9 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calen
           <>
             <Link to="/" className="button quiet on-phone">Your trips</Link>
             <Link to={`/trips/${tripId}/calendar`} className="button quiet on-phone">Calendar</Link>
-            <StopMenu label="More about this trip" closes>
-              <Link to={`/trips/${tripId}/packing`}>Packing list</Link>
+            {/* The bar at the top of a wider screen has the packing list, and offline there is nothing else in here. */}
+            <StopMenu label="More about this trip" closes className={online ? '' : 'on-phone'}>
+              <Link to={`/trips/${tripId}/packing`} className="on-phone">Packing list</Link>
               {online && (
                 <>
                   <button type="button" onClick={() => setOpen('people')}>People</button>

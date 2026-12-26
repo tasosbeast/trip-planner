@@ -91,7 +91,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - `/numbers` shows how many people joined, made a trip, planned 5 stops, came back, and use each part. `app_numbers` gives counts only, refuses everyone but the owner, and leaves the owner out. "Came back" means a sign-in was used 12 hours or more after joining, so it misses someone who signed out and stayed away, and can miss a short visit.
 
 ### Packing list
-- One list for the trip, opened from More. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.
+- One list for the trip, opened from the bar at the top, or from More on a phone. Each thing has one person who brings it, or nobody yet, and is ticked off when packed. What everyone needs, such as a passport, is added once for each person.
 - What you add is yours at first. Usual things are offered in groups (what suits the weather, documents, clothes, health and care, devices), one by one or a whole group with one press, until you have them. The groups are open on an empty list and folded on one with things.
 - Changes show at once and are taken back if they fail. Everyone on the trip can change the list, and a view link does not show it.
 - Things of someone who left go back to "Nobody yet".

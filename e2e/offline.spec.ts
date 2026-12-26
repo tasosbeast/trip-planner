@@ -51,11 +51,16 @@ test('a trip you opened can be read, but not changed, without a connection', asy
   await expect(page.getByRole('searchbox', { name: 'Add a place or an idea' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Edit trip|People|Delete|Add a stay|Plan my days|Add a stop/ })).toHaveCount(0)
   // Only what can be read is left in the menu.
-  await page.getByRole('button', { name: 'More about this trip' }).click()
+  const more = page.getByRole('button', { name: 'More about this trip' })
+  await expect(more).toBeHidden()
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 375, height: 812 })
+  await more.click()
   await expect(page.locator('.stop-menu-list > *')).toHaveText(['Packing list'])
   await page.getByRole('link', { name: 'Packing list' }).click()
   await expect(page.getByText('Nothing on the list yet.')).toBeVisible()
   await expect(page.getByLabel('What to bring')).toHaveCount(0)
+  await page.setViewportSize(size)
   await page.goBack()
   await stop(page).click()
   await expect(page.getByRole('button', { name: /^(Edit|More for .*|Remove)$/ })).toHaveCount(0)

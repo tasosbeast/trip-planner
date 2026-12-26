@@ -6,6 +6,7 @@ type Props = {
   sign?: ReactNode
   /** Otherwise it stays open, so a stop can move several places. */
   closes?: boolean
+  className?: string
   children: ReactNode
 }
 
@@ -18,7 +19,7 @@ function leftEdge(element: HTMLElement): number {
 }
 
 /** The less common things to do with a stop, a day or the trip. */
-export function StopMenu({ label, sign = 'More', closes = false, children }: Props) {
+export function StopMenu({ label, sign = 'More', closes = false, className = '', children }: Props) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const area = useRef<HTMLDivElement>(null)
@@ -51,7 +52,7 @@ export function StopMenu({ label, sign = 'More', closes = false, children }: Pro
   }, [open])
 
   return (
-    <div ref={area} className="stop-menu">
+    <div ref={area} className={`stop-menu ${className}`}>
       <button ref={button} type="button" aria-label={label} title={typeof sign === 'string' ? undefined : label} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
         {sign}
       </button>

@@ -10,8 +10,16 @@ const signUp = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Create account' }).click()
 }
 const openList = async (page: Page) => {
-  await page.getByRole('button', { name: 'More about this trip' }).click()
-  await page.getByRole('link', { name: 'Packing list' }).click()
+  // A phone has it in the menu, and a computer in the bar, never both.
+  const more = page.getByRole('button', { name: 'More about this trip' })
+  const [inMenu, inBar] = [page.getByRole('link', { name: 'Packing list' }), page.getByRole('navigation', { name: 'Trip' }).getByRole('link', { name: 'Packing' })]
+  await more.click()
+  await expect(page.getByRole('button', { name: 'People', exact: true })).toBeVisible()
+  const isPhone = (page.viewportSize()?.width ?? 0) < 768
+  await expect(inMenu).toBeVisible({ visible: isPhone })
+  await expect(inBar).toBeVisible({ visible: !isPhone })
+  if (!isPhone) await more.click()
+  await (isPhone ? inMenu : inBar).click()
   await expect(page.getByRole('heading', { name: 'Packing list' })).toBeVisible()
 }
 
@@ -93,12 +101,14 @@ test('a whole group is added at once', async ({ page }) => {
   await page.getByLabel('Last day').fill('2027-05-14')
   await page.getByRole('button', { name: 'Create trip' }).click()
   await page.getByRole('navigation', { name: 'Trip' }).getByRole('link', { name: 'Packing' }).click()
+  let saved = 0
+  page.on('response', (answer) => { if (answer.request().method() === 'POST' && answer.url().includes('/packing_items') && answer.ok()) saved++ })
   await page.getByRole('button', { name: 'Add Tickets' }).click()
   await page.getByRole('button', { name: 'Add all: Documents' }).click()
   await expect(page.getByText('0 of 4 packed')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add all: Documents' })).toHaveCount(0)
   await expect(page.getByRole('checkbox', { name: 'Tickets' })).toHaveCount(1)
-  await page.waitForLoadState('networkidle')
+  await expect.poll(() => saved).toBe(4)
   await page.reload()
   await expect(page.getByText('0 of 4 packed')).toBeVisible()
 })
