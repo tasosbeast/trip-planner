@@ -2,6 +2,8 @@ import { formatDay, tripDays } from '../../lib/dates'
 import { clock } from '../plan/meals'
 import type { Booking, Trip } from '../../lib/types'
 import { bookingsOnDay, type DayBooking } from '../bookings/bookingOps'
+import { itemsForDay } from '../plan/groupItems'
+import { overlaps } from '../plan/timing'
 import type { Leg } from '../plan/useLegs'
 import { daySteps } from '../today/steps'
 
@@ -21,6 +23,8 @@ export type Entry = {
   until: number
   /** A time you or a ticket gave, not an estimate. */
   isSet: boolean
+  /** What it falls together with, for a time that is too soon. */
+  overlaps?: string | undefined
   /** Its place among entries at the same time, and how many share the width. */
   lane: number
   lanes: number
@@ -74,10 +78,12 @@ function journeysOn(bookings: Booking[], date: string): Bare[] {
 export function calendarDays(trip: Pick<Trip, 'items' | 'bookings' | 'startDate' | 'endDate'>, legs: Leg[]): CalendarDay[] {
   return tripDays(trip.startDate, trip.endDate).map((date, index) => {
     const journeys = journeysOn(trip.bookings, date)
-    const stops = daySteps(trip, legs.filter((l) => l.day === index), index, date).flatMap((s): Bare[] => {
+    const ways = legs.filter((l) => l.day === index)
+    const tight = overlaps(itemsForDay(trip.items, index), ways, date)
+    const stops = daySteps(trip, ways, index, date).flatMap((s): Bare[] => {
       if (!s.item) return []
       const at = s.isSet ? s.at : Math.round(s.at / 5) * 5
-      return [{ id: s.id, title: s.title, booking: null, at, until: at + s.until - s.at, isSet: s.isSet }]
+      return [{ id: s.id, title: s.title, booking: null, at, until: at + s.until - s.at, isSet: s.isSet, overlaps: tight.get(s.id)?.text }]
     })
     const shown = new Set(journeys.map((j) => j.id))
     return { index, date, top: bookingsOnDay(trip.bookings, date).filter((b) => !shown.has(b.booking.id)), entries: sideBySide([...stops, ...journeys]) }

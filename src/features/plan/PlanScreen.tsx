@@ -35,7 +35,7 @@ import { FirstStepsList } from './FirstStepsList'
 import { goToDay } from './goToDay'
 import { newItem, suggestMode, type Arrangement } from './planOps'
 import { RouteChooser } from './RouteChooser'
-import { earliestTimes, offeredTime, tooSoon, type Earliest } from './timing'
+import { earliestTimes, offeredTime, overlaps, tooSoon, type Earliest } from './timing'
 import { StopMenu } from './StopMenu'
 import { TripMap } from './TripMap'
 import { useLegs, type Leg } from './useLegs'
@@ -133,10 +133,14 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
   )
   const problems = useMemo(() => hoursProblems(items, legs, days), [items, legs, days])
   const earliest = useMemo(
-    () => new Map(days.flatMap((_, day) => [...earliestTimes(itemsForDay(items, day), legs.filter((l) => l.day === day))])),
+    () => new Map(days.flatMap((date, day) => [...earliestTimes(itemsForDay(items, day), legs.filter((l) => l.day === day), date)])),
     [items, legs, days],
   )
-  const late = useMemo(() => tooSoon(items, earliest), [items, earliest])
+  // What cannot work says so instead of what only looks tight.
+  const late = useMemo(
+    () => new Map([...days.flatMap((date, day) => [...overlaps(itemsForDay(items, day), legs.filter((l) => l.day === day), date)]), ...tooSoon(items, earliest)]),
+    [items, legs, days, earliest],
+  )
   const checks = hoursToCheck(items, days, today())
   const beginning = bar ? firstSteps(trip, today()) : null
   const latestItems = useRef(items)
@@ -236,7 +240,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     const way: Leg[] = last?.coords && item.coords
       ? [{ id: item.id, day, date: days[day] ?? '', from: last.coords, to: item.coords, fromName: last.title, toName: item.title, mode: suggestMode(last.coords, item.coords), route: null }]
       : []
-    return earliestTimes([...before, { ...item, time: null }], [...ways, ...way]).get(item.id)
+    return earliestTimes([...before, { ...item, time: null }], [...ways, ...way], days[day] ?? '').get(item.id)
   }
 
   /** The usual time for a meal, or later when you cannot be there by then. */

@@ -155,7 +155,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 
 A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, also in the example and behind view links.
 
-- On a computer, days stand side by side in rows of seven, with stops and tickets at their time. What overlaps shares the width. A night flight is cut at midnight and continues the next day.
+- On a computer, days stand side by side in rows of seven, with stops and tickets at their time. What overlaps shares the width. A set time that falls while an earlier stop is still going on gets a warning, also in the plan and in Plan my days. A suggested time uses the same usual visit lengths as the calendar, but only what is certain (lengths you gave, and the way) can refuse a time you choose. A night flight is cut at midnight and continues the next day.
 - On a phone all days are in one row, three at a time, to swipe through. The hours stay at the side and the dates at the top. Down is the page itself, as on every other screen, so a swipe down flows the same. During the trip it starts at the day it is.
 - Stays, and tickets without a time, are above the hours.
 - A time nobody set is worked out from the stops before it. It says "about" and has a dashed edge.

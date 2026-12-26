@@ -1,10 +1,9 @@
 import { addDays, daysBetween, today } from '../../lib/dates'
 import type { Booking, BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { itemsForDay } from '../plan/groupItems'
-import { arrivals } from '../plan/hoursCheck'
 import { clock, visitLength } from '../plan/meals'
 import { suggestMode } from '../plan/planOps'
-import { minutesOnTheWay } from '../plan/timing'
+import { arrivals, minutesOnTheWay } from '../plan/timing'
 import type { Leg } from '../plan/useLegs'
 
 const MIDNIGHT = 1440

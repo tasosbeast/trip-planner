@@ -54,7 +54,7 @@ export type PlanInput = {
   rearrange: boolean
 }
 
-export type PlannedStop = { id: string; title: string; /** Minutes after midnight, estimated. */ start: number; isNew: boolean }
+export type PlannedStop = { id: string; title: string; /** Minutes after midnight, estimated. */ start: number; isNew: boolean; /** The one before it that is not over by its set time. */ overlaps: string | null }
 export type Proposal = {
   days: {
     dayIndex: number
@@ -179,6 +179,13 @@ function run(day: Day, stops: PlanItem[], movable: Set<string>): Run {
   if (here && day.evening && stops.length > 0) km += distanceKm(here, day.evening)
   result.cost = (stops.length > 0 ? day.opening : 0) + result.travel + home + km * DISTANCE + waiting * WAITING + (BALANCE * busy ** 2) / Math.max(60, day.to - day.from)
   return result
+}
+
+/** Of the stops before a set time, one that is still going on then. Estimates are shown to five minutes. */
+function stillGoing(stops: PlanItem[], starts: number[], index: number): string | null {
+  const [stop, start = 0] = [stops[index], starts[index]]
+  if (!stop?.time) return null
+  return stops.slice(0, index).findLast((s, i) => starts[i]! < start + visitLength(stop) && starts[i]! + visitLength(s) >= start + 5)?.title ?? null
 }
 
 /** The longest stretch of the day you are free at the destination. */
@@ -516,7 +523,7 @@ export function planDays(input: PlanInput): Proposal {
       const end = d.tickets.after.length === 0 ? d.stops.findLast((s) => s.coords)?.coords : null
       const back = end && d.evening ? distanceKm(end, d.evening) : 0
       const isMoving = d.morning !== d.evening && back >= FAR
-      return { dayIndex: d.index, travel: travel + (end && d.evening && !isMoving ? legMinutes(end, d.evening) : 0), farFromStay: d.isFar && !works(run({ ...d, isFar: false }, d.stops, movable), d), toNextStay: isMoving ? back : null, farFromLast: far.get(d.index) ?? null, tooFull: Math.max(...starts) >= clock('24:00'), stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index })) }
+      return { dayIndex: d.index, travel: travel + (end && d.evening && !isMoving ? legMinutes(end, d.evening) : 0), farFromStay: d.isFar && !works(run({ ...d, isFar: false }, d.stops, movable), d), toNextStay: isMoving ? back : null, farFromLast: far.get(d.index) ?? null, tooFull: Math.max(...starts) >= clock('24:00'), stops: d.stops.map((s, i) => ({ id: s.id, title: s.title, start: starts[i] ?? 0, isNew: s.dayIndex !== d.index, overlaps: stillGoing(d.stops, starts, i) })) }
     }),
     left,
     changes: changed.flatMap((d) => d.stops.map((stop, position) => ({

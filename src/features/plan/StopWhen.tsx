@@ -83,7 +83,7 @@ export function StopWhen({ item, earliest, onChange, timeRef }: Props) {
       </div>
       {refused && earliest && (
         <p id={noteId} className="stop-refused" role="alert">
-          {offered ? `Not saved. You can be here at ${timeOf(earliest.at)}: ${earliest.why}. ` : `Not saved. No time left on this day: ${earliest.why}.`}
+          {offered ? `Not saved. You can be here at ${timeOf(earliest.at)}: ${earliest.why}. ${earliest.likely ? `More likely it is about ${offered}: ${earliest.likely.why}. ` : ''}` : `Not saved. No time left on this day: ${earliest.why}.`}
           {offered && <button type="button" className="link" onClick={() => save(offered)}>Use {offered}</button>}
         </p>
       )}

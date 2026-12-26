@@ -2,43 +2,15 @@ import { daysBetween, formatDay } from '../../lib/dates'
 import { firstFit, FRESH_DAYS, isKnown, openings, timeOf, weekdayOf, WEEKDAYS, type Opening } from '../../lib/hours'
 import type { PlanItem } from '../../lib/types'
 import { itemsForDay } from './groupItems'
-import { clock, DAY_STARTS, MEALS, visitLength } from './meals'
-import { minuteOf, minutesOnTheWay } from './timing'
+import { DAY_STARTS, visitLength } from './meals'
+import { arrivals, type Times } from './timing'
 import type { Leg } from './useLegs'
 
-const AFTER_LANDING = 60
-const LAST_LUNCH = clock('15:00')
 /** With no visit length of your own, less than this before closing is worth a warning. */
 const SHORT_VISIT = 45
 
 /** Places that open and close. */
 export const hasHours = (item: PlanItem) => item.type === 'sight' || item.type === 'food' || item.type === 'other'
-
-type Times = { arrive: number; /** Your own time, not an estimate. */ isSet: boolean }
-
-/** When you get to each stop of a day: your own times, and estimates in between. */
-export function arrivals(items: PlanItem[], legs: Leg[], date: string): Map<string, Times> {
-  const times = new Map<string, Times>()
-  const landing = legs.find((l) => l.arrival)
-  // From your bed you set off early enough, so only a landing holds up the day.
-  const lands = landing?.arrival?.booking.kind === 'stay' ? undefined : landing?.arrival?.booking
-  let free = lands?.endTime && lands.endDate === date ? Math.max(DAY_STARTS, clock(lands.endTime) + AFTER_LANDING) : DAY_STARTS
-  let hadLunch = items.some((i) => i.type === 'food' && i.time && clock(i.time) <= MEALS.lunch.to)
-  for (const item of items) {
-    const leg = legs.find((l) => l.id === item.id)
-    const travel = leg && leg.arrival?.booking.kind !== 'stay' ? minutesOnTheWay(leg) : 0
-    let arrive = item.time ? minuteOf(item.time, free) : free + travel
-    if (!item.time && item.type === 'food') {
-      arrive = Math.max(arrive, !hadLunch && arrive <= LAST_LUNCH ? MEALS.lunch.from : MEALS.dinner.from)
-      hadLunch = true
-    }
-    times.set(item.id, { arrive, isSet: item.time !== null })
-    const open = openings(item.hours, date)
-    // You wait at the door when you are early.
-    free = (open && firstFit(open, arrive, 0) || arrive) + visitLength(item)
-  }
-  return times
-}
 
 export type HoursProblem = {
   text: string

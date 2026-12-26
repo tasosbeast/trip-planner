@@ -121,7 +121,7 @@ export function ItemForm({ heading, item, currency, near, earliest, onSave, onCa
       </div>
       {earliest && (
         <p id="earliest-time" className={`form-note${time && isTooSoon(time, earliest) ? ' is-warning' : ''}`}>
-          {offered ? `From ${timeOf(earliest.at)}: ${earliest.why}. ` : `No time left on this day: ${earliest.why}.`}
+          {offered ? earliest.likely ? `About ${offered}: ${earliest.likely.why}. ` : `From ${timeOf(earliest.at)}: ${earliest.why}. ` : `No time left on this day: ${earliest.why}.`}
           {offered && time !== offered && <button type="button" className="link" onClick={() => { setTime(offered); setError(null) }}>Use {offered}</button>}
         </p>
       )}

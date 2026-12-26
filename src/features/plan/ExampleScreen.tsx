@@ -60,7 +60,7 @@ export function ExampleScreen() {
     fileUrl: (file) => Promise.resolve(file.path),
   }), [])
   if (!start) {
-    return <CalendarScreen trip={trip} onOpen={setStart} actions={<button type="button" className="button quiet" onClick={() => setStart({})}>Back to the plan</button>} />
+    return <CalendarScreen trip={trip} warns onOpen={setStart} actions={<button type="button" className="button quiet" onClick={() => setStart({})}>Back to the plan</button>} />
   }
   return (
     <PlanScreen

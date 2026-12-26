@@ -516,6 +516,7 @@ option { background: var(--panel); color: var(--ink); }
 .plan-day li span { overflow-wrap: anywhere; }
 .plan-day li time { font-size: 0.875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .plan-days li small { margin: 0; }
+.plan-day li .stop-warning { grid-column: 2 / -1; }
 .plan-left li { padding: 0.3125rem 0; }
 .plan-left li > * { display: block; }
 .fields label.check { grid-template-columns: auto 1fr; align-items: start; gap: 0.75rem; color: var(--ink); cursor: pointer; }
@@ -974,6 +975,11 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .week-entry span { min-width: 0; font-weight: 500; hyphens: auto; }
 .week-entry.is-short span { overflow: hidden; text-overflow: ellipsis; }
 .week-entry span svg { display: inline; width: 0.8125rem; height: 0.8125rem; margin-right: 0.25rem; vertical-align: -0.0625rem; }
+.week-entry span svg.is-tight { color: #ffbe5c; }
+.calendar-tight { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 0.5rem; justify-items: start; font-size: 0.875rem; }
+.calendar-tight button { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; text-align: left; color: #ffbe5c; background: rgb(255 190 92 / 0.12); border-radius: 0.75rem; }
+.calendar-tight button:hover { background: rgb(255 190 92 / 0.2); }
+.calendar-tight svg { flex: none; }
 .calendar .week-free { grid-area: 3 / 1; z-index: 1; padding: 0.5rem; font-size: 0.8125rem; }
 .week + .week { margin-top: 1.75rem; }
 
@@ -987,6 +993,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .calendar-print { flex: none; }
   .calendar-print span { display: none; }
   .calendar > p { padding: 0 1rem; }
+  .calendar-tight { margin: 0 1rem 0.75rem; }
   /* All days in one row, three at a time. Down is the page, like every other screen, and only sideways is the row. */
   .weeks-dates {
     display: flex; position: sticky; top: calc(var(--offline-bar, 0px) + env(safe-area-inset-top)); z-index: 5; overflow: hidden; padding-left: 2.75rem;
@@ -1022,7 +1029,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   :root:has(.calendar) { --night: #fff; --panel: #fff; --raised: #eceef5; --edge: #d5d9e6; --ink: #111527; --ink-soft: #454d68; color-scheme: light; }
   :root:has(.calendar), :root:has(.calendar) body { background: #fff; page: calendar; }
   .calendar { max-width: none; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .calendar::after, .calendar-actions, .calendar-print, body:has(.calendar) .trip-bar, body:has(.calendar) :is(.offline-bar, .toast) { display: none !important; }
+  .calendar::after, .calendar-actions, .calendar-tight, .week-entry .is-tight, .calendar-print, body:has(.calendar) .trip-bar, body:has(.calendar) :is(.offline-bar, .toast) { display: none !important; }
   .calendar .trips-header { display: block; margin: 0 0 3mm; }
   .calendar .trips-header h1 { margin: 0; font-size: 18pt; font-weight: 400; }
   .calendar .trips-header p { font-size: 9pt; }

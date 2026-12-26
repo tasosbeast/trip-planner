@@ -62,7 +62,8 @@ test('a long trip is rows of seven days, and one row to swipe on a phone', async
   await page.keyboard.press('Escape')
   await page.goto(`/trips/${id}/calendar`)
   await expect(page.getByRole('region')).toHaveCount(2)
-  const [museum, tea] = await Promise.all(['Tokyo National Museum', 'Tea ceremony'].map((name) => page.getByRole('button', { name: new RegExp(name) }).boundingBox()))
+  const [museum, tea] = await Promise.all(['Tokyo National Museum', 'Tea ceremony'].map((name) => page.getByRole('article').getByRole('button', { name: new RegExp(name) }).boundingBox()))
+  await expect(page.getByRole('list', { name: 'Stops that overlap' }).getByRole('button')).toHaveText('12 May, Tea ceremony in Hamarikyu: overlaps Tokyo National Museum, 10:00 to 12:00')
   // Both are on at eleven, so they share the width.
   expect(tea!.x).toBeGreaterThanOrEqual(museum!.x + museum!.width)
   // An empty day is as wide as the others, with its hours all across.

@@ -1,4 +1,4 @@
-import { Printer } from 'lucide-react'
+import { Printer, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { dayColor } from '../../lib/dayColors'
 import { formatDay, today } from '../../lib/dates'
@@ -12,21 +12,29 @@ import { calendarDays, calendarWeeks, hoursShown, type CalendarDay, type Entry, 
 type Props = {
   trip: Trip
   actions?: ReactNode
+  /** For those who can change the plan: says which stops overlap. */
+  warns?: boolean
   /** Opens the plan where something was pressed. */
   onOpen: (start: PlanStart) => void
 }
 
 /** Minutes with room for one line only. */
 const SHORT = 60
+const MOST_WARNINGS = 3
 const short = (date: string) => formatDay(date, { day: 'numeric', month: 'short' })
 
 /** The whole trip at a glance, like a calendar. Only for reading, and for paper. */
-export function CalendarScreen({ trip, actions, onOpen }: Props) {
+export function CalendarScreen({ trip, actions, warns = false, onOpen }: Props) {
   const legs = useLegs(trip.items, trip.bookings, trip.startDate)
-  const days = useMemo(() => calendarDays(trip, legs), [trip, legs])
+  const days = useMemo(() => {
+    const all = calendarDays(trip, legs)
+    return warns ? all : all.map((d) => ({ ...d, entries: d.entries.map((e) => ({ ...e, overlaps: undefined })) }))
+  }, [trip, legs, warns])
   const [weeks, hours] = [calendarWeeks(days), hoursShown(days)]
   const isEmpty = days.every((d) => d.entries.length === 0 && d.top.length === 0)
   const hasEstimates = days.some((d) => d.entries.some((e) => !e.isSet))
+
+  const tight = days.flatMap((d) => d.entries.flatMap((e) => (e.overlaps ? [{ day: d, entry: e }] : [])))
 
   // A phone shows a few days at a time, so during the trip it starts at the day it is.
   const row = useRef<HTMLDivElement>(null)
@@ -60,6 +68,19 @@ export function CalendarScreen({ trip, actions, onOpen }: Props) {
           </button>
         )}
       </header>
+      {tight.length > 0 && (
+        <ul className="calendar-tight" aria-label="Stops that overlap">
+          {tight.slice(0, MOST_WARNINGS).map(({ day, entry }) => (
+            <li key={entry.id}>
+              <button type="button" onClick={() => onOpen({ day: day.index, stop: entry.id })}>
+                <TriangleAlert size={16} aria-hidden="true" />
+                <span>{short(day.date)}, {entry.title}: {entry.overlaps?.replace(/^O/, 'o')}</span>
+              </button>
+            </li>
+          ))}
+          {tight.length > MOST_WARNINGS && <li>And {tight.length - MOST_WARNINGS} more, marked below</li>}
+        </ul>
+      )}
       {isEmpty
         ? <p>Nothing is on a day yet. Add stops, stays or tickets to the plan, and they show up here.</p>
         : (
@@ -111,13 +132,13 @@ function DayColumn({ day: { index, date, top, entries }, from, onOpen }: { day: 
   )
 }
 
-function EntryRow({ entry: { title, booking, when, at, until, isSet, lane, lanes }, from, onOpen }: { entry: Entry; from: number; onOpen: () => void }) {
+function EntryRow({ entry: { title, booking, overlaps, when, at, until, isSet, lane, lanes }, from, onOpen }: { entry: Entry; from: number; onOpen: () => void }) {
   const place = { '--at': (at - from) / 60, '--long': Math.min(until, 1440) / 60 - at / 60, '--lane': lane, '--lanes': lanes } as CSSProperties
   return (
     <li className={`week-entry${booking ? ' is-booking' : ''}${isSet ? '' : ' is-estimate'}${until - at < SHORT ? ' is-short' : ''}`} style={place}>
-      <button type="button" title={title} onClick={onOpen}>
+      <button type="button" title={overlaps ? `${title}. ${overlaps}` : title} onClick={onOpen}>
         <time>{when ?? `${isSet ? '' : 'about '}${timeOf(at)}`}</time>
-        <span>{booking && <BookingIcon kind={booking.kind} />}{title}</span>
+        <span>{booking && <BookingIcon kind={booking.kind} />}{overlaps && <TriangleAlert className="is-tight" aria-label="Overlaps" />}{title}</span>
       </button>
     </li>
   )

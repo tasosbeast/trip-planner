@@ -104,7 +104,7 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calen
     return (
       <>
         <TripBar current="calendar" tripId={tripId} day={day} />
-        <CalendarScreen trip={trip} onOpen={(at) => void navigate(`/trips/${tripId}`, { state: at })} />
+        <CalendarScreen trip={trip} warns onOpen={(at) => void navigate(`/trips/${tripId}`, { state: at })} />
       </>
     )
   }

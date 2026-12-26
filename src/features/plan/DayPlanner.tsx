@@ -94,6 +94,7 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
                 <time>{stop.start < 24 * 60 ? clockText(stop.start) : 'Late'}</time>
                 <span>{stop.title}</span>
                 {stop.isNew && <small>{dayOf.get(stop.id) === null ? 'From Ideas' : 'Moved'}</small>}
+                {stop.overlaps && <span className="stop-warning">Overlaps {stop.overlaps}. Change its time in the plan.</span>}
               </li>
             ))}
           </ol>
