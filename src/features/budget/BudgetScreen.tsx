@@ -99,8 +99,8 @@ export function BudgetScreen() {
   return (
     <main className="budget">
       <header className="trips-header">
+      <TripBar current="budget" tripId={trip.id} day={dayNow(trip, new Date())?.day} />
         <div>
-          <Link to={`/trips/${trip.id}`} className="button quiet in-bar">Back to the plan</Link>
           <h1>Budget</h1>
           <p>{trip.name}</p>
         </div>
@@ -249,7 +249,6 @@ export function BudgetScreen() {
         </Toast>
       )}
       {failed && <Toast onClose={() => setFailed(false)}>That change was not saved. Check your connection, then try again.</Toast>}
-      <TripBar current="budget" tripId={trip.id} day={dayNow(trip, new Date())?.day} />
     </main>
   )
 }

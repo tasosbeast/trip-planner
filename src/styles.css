@@ -26,7 +26,7 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 }
 :root:has(.offline-bar) { --offline-bar: calc(2.25rem + env(safe-area-inset-top)); }
 
-.plan-screen { position: relative; height: calc(100dvh - var(--offline-bar, 0px)); overflow: hidden; }
+.plan-screen { position: relative; height: calc(100dvh - var(--offline-bar, 0px) - var(--trip-bar, 0px)); overflow: hidden; }
 .plan-panel {
   position: absolute; z-index: 5; inset: 1rem auto 1rem 1rem; width: min(26rem, 42vw);
   overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--raised) transparent;
@@ -609,6 +609,28 @@ a { color: var(--ink); text-underline-offset: 0.2em; }
 .button.quiet:hover { background: rgb(150 172 255 / 0.2); }
 .button.danger { background: #ff7a85; color: var(--night); }
 .button:disabled { opacity: 0.55; cursor: default; }
+@media screen and (min-width: 48rem) {
+  /* One row at the top, in the same place on every screen of a trip. */
+  .trip-bar.is-full {
+    position: fixed; z-index: 9; inset: var(--offline-bar, 0px) 0 auto; height: 3.5rem; padding: 0 1rem;
+    display: flex; align-items: center; gap: 0.25rem; background: var(--night); border-bottom: 1px solid var(--edge);
+  }
+  .trip-bar.is-full > * { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.875rem; font-size: 0.9375rem; font-weight: 500; color: var(--ink-soft); text-decoration: none; border-radius: 2rem; }
+  .trip-bar.is-full > *:hover { color: var(--ink); background: rgb(150 172 255 / 0.12); }
+  .trip-bar.is-full > :is([aria-pressed='true'], [aria-current]) { background: var(--ink); color: var(--night); }
+  .trip-bar.is-full > .bar-trips { gap: 0.375rem; margin-right: 0.75rem; padding-left: 0.5rem; }
+  .trip-bar.is-full > .bar-map, .button.on-phone { display: none; }
+  :root:has(.trip-bar.is-full) { --trip-bar: 3.5rem; }
+  .trip-bar ~ main, main:has(> .trip-bar) { margin-top: var(--trip-bar, 0px); }
+  .trip-bar ~ main, .budget:has(> .trip-bar) { padding-top: 2.25rem; }
+  .budget:has(> .trip-bar) h1, .trip-bar ~ .calendar .trips-header h1 { margin-top: 0; }
+  /* Only the menu is left of the buttons, so it goes beside the name. */
+  .plan-screen:has(.trip-bar.is-full) .trip-header { position: relative; }
+  .plan-screen:has(.trip-bar.is-full) .trip-header h1 { padding-right: 5rem; }
+  .plan-screen:has(.trip-bar.is-full) .trip-actions { position: absolute; top: 0.25rem; right: 0; margin: 0; }
+  .trip-bar ~ .today .trip-actions { display: none; }
+}
+@media (max-width: 47.99rem) { .trip-bar > .bar-wide { display: none; } }
 
 .trip-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
 .trip-actions .button, .trip-actions .stop-menu > button { min-height: 2.25rem; padding: 0 0.875rem; font-size: 0.875rem; font-weight: 500; border-radius: 2rem; }
@@ -821,7 +843,6 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   [data-view='map'] .plan-panel { visibility: hidden; }
   /* Keep the map credits clear of the switch. */
   .trip-map .maplibregl-ctrl-bottom-right { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
-  .in-bar { display: none; }
   .budget { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
   .budget h1 { margin-top: 0; }
   .trip-bar {
@@ -898,7 +919,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .calendar .trips-header p small { margin-left: 0.75rem; }
 .calendar-print { display: inline-flex; align-items: center; gap: 0.25em; }
 .calendar-print svg { margin-right: 0.25rem; }
-.calendar:not(:has(+ .trip-bar))::after { content: none; }
+.calendar:not(.trip-bar ~ .calendar)::after { content: none; }
 .weeks { --hour: 3.5rem; }
 .week ul, .week ol { list-style: none; margin: 0; padding: 0; }
 .week button { display: flex; width: 100%; text-align: left; overflow-wrap: anywhere; }
@@ -941,7 +962,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .calendar .trips-header { margin: 0 0 0.75rem; padding: 0 1rem; flex-wrap: nowrap; align-items: end; }
   .calendar .trips-header > div { min-width: 0; }
   .calendar .trips-header h1 { margin: 0; font-size: 1.625rem; }
-  .calendar .calendar-actions:has(:not(.in-bar)) + h1 { margin-top: 0.75rem; }
+  .calendar .calendar-actions + h1 { margin-top: 0.75rem; }
   .calendar .trips-header p small { display: block; margin: 0; }
   .calendar-print { flex: none; }
   .calendar-print span { display: none; }
@@ -972,7 +993,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   :root:has(.calendar) { --night: #fff; --panel: #fff; --raised: #eceef5; --edge: #d5d9e6; --ink: #111527; --ink-soft: #454d68; color-scheme: light; }
   :root:has(.calendar), :root:has(.calendar) body { background: #fff; page: calendar; }
   .calendar { max-width: none; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .calendar::after, .calendar-actions, .calendar-print, .calendar .trip-bar, body:has(.calendar) :is(.offline-bar, .toast) { display: none !important; }
+  .calendar::after, .calendar-actions, .calendar-print, body:has(.calendar) .trip-bar, body:has(.calendar) :is(.offline-bar, .toast) { display: none !important; }
   .calendar .trips-header { display: block; margin: 0 0 3mm; }
   .calendar .trips-header h1 { margin: 0; font-size: 18pt; font-weight: 400; }
   .calendar .trips-header p { font-size: 9pt; }

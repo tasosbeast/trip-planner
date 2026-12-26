@@ -22,7 +22,7 @@ const steps = (hasStops: boolean, isTouch: boolean): Step[] => [
   { title: 'Add your places', text: 'Search by name, or paste a link from Google Maps. As you type, choose a day under “Add to”, or keep the place in Ideas. Stays and tickets are behind the plus.', at: ['.add-place'] },
   { title: 'Every day has its own line', text: `Stops go in the order you visit them. ${isTouch ? 'Hold a stop and drag it' : 'Drag a stop'} to change the order or the day.`, at: ['.day'] },
   { title: 'Let the app order your days', text: `“Plan my days” groups places that are close together. You see the new plan before it changes anything.${hasStops ? '' : ' It appears under the search when you add your first stop.'}`, at: ['.plan-tools button', '.add-place'] },
-  { title: 'See it on the map', text: 'Each day has its own colour. Choose a stop to see the way to it.', at: ['.trip-bar', '.trip-map'] },
+  { title: 'See it on the map', text: 'Each day has its own colour. Choose a stop to see the way to it.', at: ['.bar-map', '.trip-map'] },
 ]
 
 type Box = { top: number; left: number; width: number; height: number }

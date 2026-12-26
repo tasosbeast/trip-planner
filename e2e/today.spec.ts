@@ -159,7 +159,8 @@ test('on a phone, the bar at the bottom goes everywhere, and the plan starts hig
   expect(await bar.evaluate((e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().left >= 0)).toBe(true)
   await shot('small')
   await page.setViewportSize({ width: 1440, height: 900 })
-  await expect(bar).toBeHidden()
+  // On a computer the same bar is at the top.
+  expect((await bar.boundingBox())!.y).toBe(0)
   await expect(page.getByRole('link', { name: 'Budget' })).toBeVisible()
   await page.locator('.plan-panel').evaluate((e) => e.scrollTo(0, 0))
   await shot('computer')

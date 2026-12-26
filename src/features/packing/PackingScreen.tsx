@@ -87,8 +87,8 @@ export function PackingScreen() {
   return (
     <main className="budget packing">
       <header className="trips-header">
+      <TripBar current="packing" tripId={tripId} day={now?.day} />
         <div>
-          <Link to={`/trips/${tripId}`} className="button quiet in-bar">Back to the plan</Link>
           <h1>Packing list</h1>
           <p>{trip.data.name}</p>
         </div>
@@ -152,7 +152,6 @@ export function PackingScreen() {
         </Toast>
       )}
       {failed && <Toast onClose={dismiss}>{failed}</Toast>}
-      <TripBar current="packing" tripId={tripId} day={now?.day} />
     </main>
   )
 }

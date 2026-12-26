@@ -367,6 +367,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
 
   return (
     <main className="plan-screen" data-view={view}>
+      <TripBar current={view} tripId={bar?.tripId} day={bar?.day} onView={setView} />
       <DndContext
         sensors={sensors}
         collisionDetection={(args) => {
@@ -511,8 +512,6 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
           <button type="button" className="link" onClick={() => setPlacing(false)}>Cancel</button>
         </div>
       )}
-
-      <TripBar current={view} tripId={bar?.tripId} day={bar?.day} onView={setView} />
 
       {form && editor && (
         <Dialog label={form.isNew ? 'New stop' : 'Edit stop'} onClose={() => setForm(null)}>

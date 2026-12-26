@@ -160,7 +160,7 @@ A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, als
 
 ### Getting around a trip
 
-- On a phone a bar at the bottom holds Today (on the days of the trip), Plan, Map and Budget, on every screen of the trip. Wider screens have these at the top.
+- On a phone a bar at the bottom holds Today (on the days of the trip), Plan, Map and Budget, on every screen of the trip. Wider screens have one row at the top, in the same place on every screen: Your trips, Today, Plan, Budget, Packing and Calendar. The map is always beside the plan there.
 - The top of the plan is short, so the days start high: search, "Stay, ticket or pin", "Plan my days" and the opening hours to check. People, Edit trip and Delete trip are under "More".
 
 ### The first time

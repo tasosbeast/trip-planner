@@ -11,7 +11,7 @@ import { calendarDays, calendarWeeks, hoursShown, type CalendarDay, type Entry, 
 
 type Props = {
   trip: Trip
-  actions: ReactNode
+  actions?: ReactNode
   /** Opens the plan where something was pressed. */
   onOpen: (start: PlanStart) => void
 }
@@ -46,7 +46,7 @@ export function CalendarScreen({ trip, actions, onOpen }: Props) {
     <main className="budget calendar">
       <header className="trips-header">
         <div>
-          <div className="calendar-actions">{actions}</div>
+          {actions && <div className="calendar-actions">{actions}</div>}
           <h1>{trip.name}</h1>
           <p>
             {short(trip.startDate)} to {formatDay(trip.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}

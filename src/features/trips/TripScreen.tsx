@@ -86,19 +86,13 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calen
   if (view === 'today') {
     return (
       <>
+        <TripBar current="today" tripId={tripId} day={day} />
         <TodayScreen
           trip={trip}
           readOnly={!online}
           bookingEditor={bookingChanges}
-          actions={
-            <>
-              <Link to="/" className="button quiet">Your trips</Link>
-              <Link to={`/trips/${tripId}`} state={{ day } satisfies PlanStart} className="button quiet in-bar">Plan and map</Link>
-              <Link to={`/trips/${tripId}/budget`} className="button quiet in-bar">Budget</Link>
-            </>
-          }
+          actions={<Link to="/" className="button quiet on-phone">Your trips</Link>}
         />
-        <TripBar current="today" tripId={tripId} day={day} />
       </>
     )
   }
@@ -109,12 +103,8 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calen
   if (view === 'calendar') {
     return (
       <>
-        <CalendarScreen
-          trip={trip}
-          onOpen={(at) => void navigate(`/trips/${tripId}`, { state: at })}
-          actions={<Link to={`/trips/${tripId}`} className="button quiet in-bar">Back to the plan</Link>}
-        />
         <TripBar current="calendar" tripId={tripId} day={day} />
+        <CalendarScreen trip={trip} onOpen={(at) => void navigate(`/trips/${tripId}`, { state: at })} />
       </>
     )
   }
@@ -142,10 +132,8 @@ export function TripScreen({ view = 'plan' }: { view?: 'plan' | 'today' | 'calen
         bookingEditor={bookingChanges}
         actions={
           <>
-            <Link to="/" className="button quiet">Your trips</Link>
-            {day !== undefined && <Link to={`/trips/${tripId}/today`} className="button quiet in-bar">Today</Link>}
-            <Link to={`/trips/${tripId}/budget`} className="button quiet in-bar">Budget</Link>
-            <Link to={`/trips/${tripId}/calendar`} className="button quiet">Calendar</Link>
+            <Link to="/" className="button quiet on-phone">Your trips</Link>
+            <Link to={`/trips/${tripId}/calendar`} className="button quiet on-phone">Calendar</Link>
             <StopMenu label="More about this trip" closes>
               <Link to={`/trips/${tripId}/packing`}>Packing list</Link>
               {online && (
