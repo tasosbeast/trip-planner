@@ -12,6 +12,8 @@ export type Expense = {
   /** The planned stop or booking this pays for. */
   itemId: string | null
   bookingId: string | null
+  /** Nothing more is to be paid for that stop or booking. A deposit leaves the rest planned. */
+  settles: boolean
 }
 export type Payment = { id: string; from: string; to: string; amount: number; date: string }
 

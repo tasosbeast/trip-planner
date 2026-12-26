@@ -99,6 +99,64 @@ test('a planned cost becomes an expense, and a failed save says so', async ({ pa
   await expect(totals).toContainText('€130 spent of €100')
 })
 
+test('a deposit leaves the rest planned, until the final payment', async ({ page }) => {
+  await newTrip(page, '2000')
+  await page.getByRole('button', { name: 'Add a stay, ticket or pin' }).click()
+  await page.getByRole('button', { name: 'Add a stay', exact: true }).click()
+  const stay = page.getByRole('dialog', { name: 'New stay' })
+  await page.route('https://photon.komoot.io/**', (route) => route.fulfill({ json: { features: [] } }))
+  await stay.getByLabel('Hotel or place').fill('Hotel Avenida')
+  await stay.getByLabel(/cost/i).fill('1000')
+  await stay.getByRole('button', { name: 'Save stay' }).click()
+  await expect(stay).toHaveCount(0)
+  await page.getByRole('link', { name: 'Budget' }).click()
+  const totals = page.getByRole('region', { name: 'Totals' })
+  const form = page.getByRole('dialog')
+  const pay = page.getByRole('button', { name: 'Record Hotel Avenida as paid' })
+  const choice = (name: string) => form.getByRole('button', { name })
+
+  await pay.click()
+  await expect(choice('Full payment')).toHaveAttribute('aria-pressed', 'true')
+  await form.getByLabel('Amount (EUR)').fill('200')
+  await expect(choice('Partial payment')).toHaveAttribute('aria-pressed', 'true')
+  await expect(form.getByText('€800 of €1,000 stays planned.')).toBeVisible()
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/deposit-form.png` })
+  await form.getByRole('button', { name: 'Save expense' }).click()
+  await expect(totals).toContainText('€200 spent of €2,000')
+  await expect(totals).toContainText('€800 more is planned. €1,000 is left after that.')
+  await expect(page.getByText('€800 left of €1,000')).toBeVisible()
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/deposit-budget.png` })
+
+  await pay.click()
+  await expect(form.getByLabel('Amount (EUR)')).toHaveValue('800')
+  await form.getByLabel('Amount (EUR)').fill('300')
+  await form.getByRole('button', { name: 'Save expense' }).click()
+  await expect(totals).toContainText('€500 more is planned.')
+
+  // The final bill is lower than planned.
+  await pay.click()
+  await form.getByLabel('Amount (EUR)').fill('450')
+  await choice('Full payment').click()
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 760 })
+    expect(await form.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/deposit-phone-${width}.png` })
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await form.getByRole('button', { name: 'Save expense' }).click()
+  await expect(totals).toContainText('€950 spent of €2,000')
+  await expect(totals).toContainText('€1,050 is left.')
+  await expect(pay).toHaveCount(0)
+
+  // What was said about a payment can be changed later.
+  await page.reload()
+  await page.getByRole('button', { name: /Hotel Avenida.*€450/ }).click()
+  await expect(choice('Full payment')).toHaveAttribute('aria-pressed', 'true')
+  await choice('Partial payment').click()
+  await form.getByRole('button', { name: 'Save expense' }).click()
+  await expect(totals).toContainText('€50 more is planned.')
+})
+
 test('the budget is set, changed and removed on its own page', async ({ page }) => {
   await newTrip(page, '')
   await page.getByRole('link', { name: 'Budget' }).click()

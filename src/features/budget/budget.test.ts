@@ -6,7 +6,7 @@ import { balances, settleUp, splitEqually, type Expense } from './settleUp'
 
 const sum = (values: Iterable<number>) => [...values].reduce((a, b) => a + b, 0)
 const expense = (paidBy: string, amount: number, people: string[], extra: Partial<Expense> = {}): Expense => ({
-  id: crypto.randomUUID(), title: 'x', category: 'food', amount, date: '2027-05-12', paidBy, shares: splitEqually(amount, people), itemId: null, bookingId: null, ...extra,
+  id: crypto.randomUUID(), title: 'x', category: 'food', amount, date: '2027-05-12', paidBy, shares: splitEqually(amount, people), itemId: null, bookingId: null, settles: true, ...extra,
 })
 
 describe('splitEqually', () => {
@@ -67,5 +67,16 @@ describe('overview', () => {
     expect(paid).toMatchObject({ spent: 18000, planned: 1500 })
     expect(paid.byCategory).toEqual([{ key: 'stay', spent: 18000, planned: 0 }, { key: 'sight', spent: 0, planned: 1500 }])
     expect(paid.byDay).toEqual([{ key: 'before', spent: 18000, planned: 0 }, { key: '2027-05-13', spent: 0, planned: 1500 }])
+  })
+  it('keeps the rest planned after a deposit, until a full payment', () => {
+    const deposit = (amount: number) => expense('a', amount, ['a'], { bookingId: 'hotel', category: 'stay', settles: false })
+    const only = { ...trip, items: [] }
+    expect(overview(only, [deposit(4000)])).toMatchObject({ spent: 4000, planned: 16000, open: [{ cost: 20000, amount: 16000 }] })
+    expect(overview(only, [deposit(4000), deposit(5000)])).toMatchObject({ spent: 9000, planned: 11000 })
+    // Deposits that cover it all leave nothing, and never less than nothing.
+    expect(overview(only, [deposit(15000), deposit(6000)])).toMatchObject({ spent: 21000, planned: 0, open: [] })
+    // The final payment came with a discount.
+    expect(overview(only, [deposit(4000), { ...deposit(14000), settles: true }])).toMatchObject({ spent: 18000, planned: 0, open: [] })
+    expect(overview(only, [deposit(4000)]).byCategory).toEqual([{ key: 'stay', spent: 4000, planned: 16000 }])
   })
 })

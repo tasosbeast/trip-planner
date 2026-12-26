@@ -19,7 +19,7 @@ import { useLiveTrip } from '../trips/useLiveTrip'
 import { deleteExpense, deletePayment, loadMoney, saveExpense, savePayment } from './api'
 import { BudgetAmount } from './BudgetAmount'
 import { ExpenseForm } from './ExpenseForm'
-import { overview, type Line, type Planned } from './overview'
+import { overview, plannedCosts, type Line, type Planned } from './overview'
 import { PaymentForm } from './PaymentForm'
 import { balances, CATEGORIES, settleUp, splitEqually, type Category, type Expense, type Payment } from './settleUp'
 
@@ -57,7 +57,9 @@ export function BudgetScreen() {
   }
 
   const trip = { ...summary.data, items: items.data, bookings: bookings.data }
-  const { expenses, payments } = money.data
+  const { payments } = money.data
+  // What an earlier version kept on this device does not say, and was in full.
+  const expenses = money.data.expenses.map((e) => ({ ...e, settles: (e.settles as boolean | undefined) ?? true }))
   const show = (amount: number) => formatMoney(amount, trip.currency)
   const { spent, planned, open, byCategory, byDay } = overview(trip, expenses)
   const current = members.data.filter((m) => !m.left)
@@ -90,11 +92,15 @@ export function BudgetScreen() {
       isNew: true,
       expense: {
         id: crypto.randomUUID(), title: plan?.title ?? '', category: plan?.category ?? 'food', amount, date: defaultDate, paidBy: user.id,
-        shares: splitEqually(amount, current.map((m) => m.id)), itemId: plan?.itemId ?? null, bookingId: plan?.bookingId ?? null,
+        shares: splitEqually(amount, current.map((m) => m.id)), itemId: plan?.itemId ?? null, bookingId: plan?.bookingId ?? null, settles: true,
       },
     })
   }
   const involved = editing && new Set([editing.expense.paidBy, ...editing.expense.shares.map((s) => s.userId)])
+  /** What the open expense pays for, as it stands without it. */
+  const paysFor = editing && plannedCosts(trip, expenses.filter((e) => e.id !== editing.expense.id))
+    .find((p) => p.key === (editing.expense.bookingId ?? editing.expense.itemId))
+  const isPart = (e: Expense) => !e.settles && (e.bookingId ?? e.itemId) !== null
   const left = trip.budget === null ? null : trip.budget - spent - planned
 
   return (
@@ -187,7 +193,7 @@ export function BudgetScreen() {
                     <button type="button" className="expense" disabled={!online} onClick={() => setEditing({ expense: e, isNew: false })}>
                       <span>
                         {e.title}
-                        <small>{shortDay(e.date)}{shared && `, ${e.paidBy === user.id ? 'you' : name(e.paidBy)} paid`}</small>
+                        <small>{shortDay(e.date)}{shared && `, ${e.paidBy === user.id ? 'you' : name(e.paidBy)} paid`}{isPart(e) && ', partial payment'}</small>
                       </span>
                       <strong>{show(e.amount)}</strong>
                     </button>
@@ -205,7 +211,7 @@ export function BudgetScreen() {
               <ul className="money-rows">
                 {open.map((p) => (
                   <li key={p.key}>
-                    <span>{p.title}<small>{shortDay(p.date)}, {show(p.amount)}</small></span>
+                    <span>{p.title}<small>{shortDay(p.date)}, {show(p.amount)}{p.amount < p.cost && ` left of ${show(p.cost)}`}</small></span>
                     {online && <button type="button" className="button quiet" aria-label={`Record ${p.title} as paid`} onClick={() => add(p)}>Paid</button>}
                   </li>
                 ))}
@@ -230,6 +236,7 @@ export function BudgetScreen() {
             expense={editing.isNew && editing.expense.shares.length === 0
               ? { ...editing.expense, shares: current.map((m) => ({ userId: m.id, amount: 0 })) }
               : editing.expense}
+            planned={paysFor ?? undefined}
             currency={trip.currency}
             people={members.data.filter((m) => !m.left || involved?.has(m.id))}
             onCancel={() => setEditing(null)}

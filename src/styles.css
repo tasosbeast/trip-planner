@@ -477,7 +477,8 @@ option { background: var(--panel); color: var(--ink); }
 .breakdown li > span:nth-child(2) { display: flex; flex-wrap: wrap; justify-content: end; align-items: baseline; gap: 0 0.75rem; }
 .breakdown small { margin: 0; }
 .breakdown .budget-bar { grid-column: 1 / -1; height: 4px; }
-.split-mode { display: flex; gap: 0.5rem; margin-bottom: 0.625rem; }
+.split-mode { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.625rem; }
+.split-mode .button { padding-inline: 0.625rem; }
 .split-mode .button[aria-pressed='true'] { background: var(--ink); color: var(--night); }
 .split li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; }
 .fields .split label { flex: 1; align-items: center; font-size: 1rem; color: var(--ink); overflow-wrap: anywhere; }

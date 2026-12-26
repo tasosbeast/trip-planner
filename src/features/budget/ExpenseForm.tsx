@@ -2,11 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { formatMoney, moneyInput, parseMoney } from '../../lib/money'
 import { whyNotSaved } from '../../lib/whyNotSaved'
 import type { Member } from '../people/api'
+import type { Planned } from './overview'
 import { CATEGORIES, splitEqually, type Category, type Expense, type Share } from './settleUp'
 
 type Props = {
   expense: Expense
   isNew: boolean
+  /** The planned cost it pays for, and what is still to be paid of it without this expense. */
+  planned?: Planned | undefined
   currency: string
   /** People who can take part: those on the trip, and anyone already in this expense. */
   people: Member[]
@@ -20,21 +23,26 @@ const isEqual = ({ amount, shares }: Expense) => {
   return shares.every((s) => equal.get(s.userId) === s.amount)
 }
 
-export function ExpenseForm({ expense, isNew, currency, people, onSave, onDelete, onCancel }: Props) {
+export function ExpenseForm({ expense, isNew, planned, currency, people, onSave, onDelete, onCancel }: Props) {
   const [amountText, setAmountText] = useState(expense.amount ? moneyInput(expense.amount, currency) : '')
   const [equal, setEqual] = useState(() => isEqual(expense))
   const [included, setIncluded] = useState(() => new Set(expense.shares.map((s) => s.userId)))
   const [custom, setCustom] = useState<Record<string, string>>(
     () => Object.fromEntries(expense.shares.map((s) => [s.userId, s.amount ? moneyInput(s.amount, currency) : ''])),
   )
+  /** null follows the amount: less than what is left is probably a deposit. */
+  const [chosenFull, setChosenFull] = useState<boolean | null>(isNew ? null : expense.settles)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const amount = parseMoney(amountText, currency)
+  const toPay = planned?.amount ?? 0
+  const full = chosenFull ?? (amount === null || amount >= toPay)
+  const rest = toPay - (amount ?? 0)
   const equalShares = new Map(splitEqually(amount ?? 0, [...included]).map((s) => [s.userId, s.amount]))
   const typed = people.map(({ id }) => ({ userId: id, amount: custom[id]?.trim() ? parseMoney(custom[id], currency) : 0 }))
   const unread = typed.some((s) => s.amount === null)
-  const rest = (amount ?? 0) - typed.reduce((sum, s) => sum + (s.amount ?? 0), 0)
+  const unshared = (amount ?? 0) - typed.reduce((sum, s) => sum + (s.amount ?? 0), 0)
 
   function chooseCustom() {
     // Starts from the equal shares, so only the differences need typing.
@@ -67,12 +75,13 @@ export function ExpenseForm({ expense, isNew, currency, people, onSave, onDelete
       shares = splitEqually(amount, [...included])
     } else {
       if (unread) return setError('Write each share like 12.50.')
-      if (rest !== 0) return setError('The shares must add up to the amount.')
+      if (unshared !== 0) return setError('The shares must add up to the amount.')
       shares = typed.map((s) => ({ userId: s.userId, amount: s.amount ?? 0 }))
     }
     void run(() => onSave({
       ...expense, title: text('title'), category: text('category') as Category, amount, date: text('date'),
       paidBy: text('paidBy') || expense.paidBy, shares: shares.filter((s) => s.amount > 0),
+      settles: planned && toPay > 0 ? full : expense.settles,
     }), 'It was not saved. Check your connection, then try again.')
   }
 
@@ -93,6 +102,20 @@ export function ExpenseForm({ expense, isNew, currency, people, onSave, onDelete
           <input name="date" type="date" defaultValue={expense.date} />
         </label>
       </div>
+      {planned && toPay > 0 && (
+        <fieldset>
+          <legend>This is a</legend>
+          <div className="split-mode">
+            <button type="button" className="button quiet" aria-pressed={!full} onClick={() => setChosenFull(false)}>Partial payment</button>
+            <button type="button" className="button quiet" aria-pressed={full} onClick={() => setChosenFull(true)}>Full payment</button>
+          </div>
+          <p className="form-note" role="status">
+            {full
+              ? `Nothing more is planned for this${amount !== null && amount !== toPay ? `, although ${formatMoney(toPay, currency)} was still to be paid` : ''}.`
+              : rest > 0 ? `${formatMoney(rest, currency)} of ${formatMoney(planned.cost, currency)} stays planned.` : 'That is all there was to pay.'}
+          </p>
+        </fieldset>
+      )}
       <label>
         Kind
         <select name="category" defaultValue={expense.category}>
@@ -148,9 +171,9 @@ export function ExpenseForm({ expense, isNew, currency, people, onSave, onDelete
                 </li>
               ))}
             </ul>
-            {!equal && !unread && amount !== null && rest !== 0 && (
+            {!equal && !unread && amount !== null && unshared !== 0 && (
               <p className="form-note is-warning" role="status">
-                {rest > 0 ? `${formatMoney(rest, currency)} left to share` : `${formatMoney(-rest, currency)} too much`}
+                {unshared > 0 ? `${formatMoney(unshared, currency)} left to share` : `${formatMoney(-unshared, currency)} too much`}
               </p>
             )}
           </fieldset>

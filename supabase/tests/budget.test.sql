@@ -1,7 +1,7 @@
 -- Runs beside real local data, so checks made as the database owner are limited to these people.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(29);
 
 create function pg_temp.act_as(who uuid) returns void language plpgsql as $$
 begin
@@ -47,6 +47,13 @@ select lives_ok($$ select pg_temp.dinner('[{"user":"00000000-0000-0000-0000-0000
 select results_eq($$ select user_id, share from public.expense_splits $$, $$ values ('00000000-0000-0000-0000-00000000003b'::uuid, 1000::bigint) $$, 'shares included');
 select throws_ok($$ insert into public.expense_splits (expense_id, trip_id, user_id, share) values ('00000000-0000-0000-0000-0000000000e1', pg_temp.trip(), '00000000-0000-0000-0000-00000000003a', 5) $$, '42501', null, 'shares cannot be added on their own');
 select throws_ok($$ update public.expenses set amount = 5 $$, '42501', null, 'nor the amount changed without them');
+select is((select settles from public.expenses), true, 'an expense pays in full unless it says otherwise');
+select public.save_expense('00000000-0000-0000-0000-0000000000e1', pg_temp.trip(), 'Dinner', 'food', 1000, '2027-05-12', '00000000-0000-0000-0000-00000000003a',
+  '[{"user":"00000000-0000-0000-0000-00000000003b","share":1000}]', '00000000-0000-0000-0000-0000000000d1', settles => false);
+select is((select settles from public.expenses), false, 'it can be a part of the cost');
+select pg_temp.dinner('[{"user":"00000000-0000-0000-0000-00000000003b","share":1000}]', null, '00000000-0000-0000-0000-0000000000d1');
+select is((select settles from public.expenses), false, 'and stays so when an older app saves it again');
+select is(has_function_privilege('anon', 'public.save_expense(uuid, uuid, text, text, bigint, date, uuid, jsonb, uuid, uuid, boolean)', 'execute'), false, 'without an account nobody saves one');
 delete from public.items;
 select results_eq($$ select item_id, amount from public.expenses $$, $$ values (null::uuid, 1000::bigint) $$, 'removing a stop keeps what was paid for it');
 

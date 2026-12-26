@@ -73,14 +73,14 @@ isOneToOne: false
                   ]
                 },"expenses": {
                   Row: {
-                    "amount": number,"booking_id": string | null,"category": string,"created_at": string,"id": string,"item_id": string | null,"paid_by": string,"spent_on": string,"title": string,"trip_id": string,"updated_at": string
+                    "amount": number,"booking_id": string | null,"category": string,"created_at": string,"id": string,"item_id": string | null,"paid_by": string,"settles": boolean,"spent_on": string,"title": string,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"booking_id"?: string | null,"category": string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"paid_by": string,"spent_on": string,"title": string,"trip_id": string,"updated_at"?: string
+                    "amount": number,"booking_id"?: string | null,"category": string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"paid_by": string,"settles"?: boolean,"spent_on": string,"title": string,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number,"booking_id"?: string | null,"category"?: string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"paid_by"?: string,"spent_on"?: string,"title"?: string,"trip_id"?: string,"updated_at"?: string
+                    "amount"?: number,"booking_id"?: string | null,"category"?: string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"paid_by"?: string,"settles"?: boolean,"spent_on"?: string,"title"?: string,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -459,7 +459,7 @@ isOneToOne: false
 { Args: { "trip": string }; Returns: undefined
                            },
 "save_expense":
-{ Args: { "amount": number,"booking"?: string,"category": string,"expense": string,"item"?: string,"paid_by": string,"shares": Json,"spent_on": string,"title": string,"trip": string }; Returns: undefined
+{ Args: { "amount": number,"booking"?: string,"category": string,"expense": string,"item"?: string,"paid_by": string,"settles"?: boolean,"shares": Json,"spent_on": string,"title": string,"trip": string }; Returns: undefined
                            },
 "trip_overview":
 { Args: Record<PropertyKey, never>; Returns: {

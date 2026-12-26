@@ -101,7 +101,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 
 ### Budget
 - The budget is set, changed and removed on this page as well as with Edit trip. Until there is one, the page asks for it.
-- Planned costs come from stops with a day and from bookings. Recording an expense for one of them replaces its planned cost, whatever it came to, so nothing counts twice.
+- Planned costs come from stops with a day and from bookings. An expense for one of them is a full payment, which ends its planned cost whatever it came to, or a partial one, which leaves the rest planned. There can be several. An amount below what is left starts as partial, and the person can change that.
 - An expense and its shares are saved together, and the database refuses shares that do not add up. Odd cents go to the first people in a fixed order.
 - "Who owes whom" suggests at most one payment fewer than the people involved. Recorded payments are notes: the app moves no money.
 - Money is shown only once saved, unlike stops. Everyone on the trip can add, change and delete expenses.

@@ -16,7 +16,7 @@ export async function loadMoney(tripId: string): Promise<Money> {
   return {
     expenses: expenses.data.map((row) => ({
       id: row.id, title: row.title, category: row.category as Category, amount: row.amount, date: row.spent_on, paidBy: row.paid_by,
-      shares: row.expense_splits.map((s) => ({ userId: s.user_id, amount: s.share })), itemId: row.item_id, bookingId: row.booking_id,
+      shares: row.expense_splits.map((s) => ({ userId: s.user_id, amount: s.share })), itemId: row.item_id, bookingId: row.booking_id, settles: row.settles,
     })),
     payments: payments.data.map((row) => ({ id: row.id, from: row.from_user, to: row.to_user, amount: row.amount, date: row.paid_on })),
   }
@@ -25,7 +25,7 @@ export async function loadMoney(tripId: string): Promise<Money> {
 export async function saveExpense(tripId: string, e: Expense): Promise<void> {
   const { error } = await supabase.rpc('save_expense', {
     expense: e.id, trip: tripId, title: e.title, category: e.category, amount: e.amount, spent_on: e.date, paid_by: e.paidBy,
-    shares: e.shares.map((s) => ({ user: s.userId, share: s.amount })),
+    shares: e.shares.map((s) => ({ user: s.userId, share: s.amount })), settles: e.settles,
     ...(e.itemId && { item: e.itemId }), ...(e.bookingId && { booking: e.bookingId }),
   })
   if (error) throw error
