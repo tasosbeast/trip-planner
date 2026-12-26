@@ -79,7 +79,10 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 ### Against misuse
 - Anyone can make an account, so the database limits what one person can store: 50 trips, 2000 stops, 500 stays and tickets, 2000 expenses, 2000 things to pack, 50 people on a trip, and 100 files of 100 MB together. What is on a trip counts for its owner, files count for whoever added them. Requests at the same moment wait for each other, so they cannot slip past a limit. The app shows the reason as the database gives it.
 - Signing up, signing in and asking for a password email carry a proof from Cloudflare Turnstile that this is not a robot, once `VITE_TURNSTILE_SITE_KEY` is set. Supabase checks the proof. Most people never see it.
-- Order when turning it on: first the app with the site key, then the secret key in Supabase. The other way around nobody could sign in.
+- "Continue with Google" shows once `VITE_GOOGLE_SIGN_IN=yes`. Google proves whose email it is, so someone who forgot their password gets back in without any email from the app. An invitation waits in the tab meanwhile, and its secret part does not go to Google.
+- Accounts with a password never prove their email, so a stranger could make one with yours. The first time Google opens an existing account, its password, other ways in and open sign-ins end, and its trips stay. A device that was open at that moment can still read for up to an hour, until its pass runs out.
+- Order when turning Google on: first the database change, then Google in Supabase, then the app with the setting.
+- Order when turning the robot check on: first the app with the site key, then the secret key in Supabase. The other way around nobody could sign in.
 
 ### Deleting an account, and privacy
 - Anyone can delete their own account at `/account`, after seeing which trips go and typing their email. The app deletes files through the storage service first, then `delete_account` deletes the trips they made and the account. It refuses while files are left, since nobody could reach those afterwards.

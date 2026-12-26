@@ -19,7 +19,7 @@ export function AccountScreen() {
     queryKey: ['account-trips', user.id], queryFn: listTrips, enabled: online, staleTime: 0, refetchOnMount: 'always', gcTime: 0,
   })
   const own = trips?.filter((t) => t.ownerId === user.id)
-  const name: unknown = user.user_metadata.display_name
+  const name: unknown = user.user_metadata.display_name ?? user.user_metadata.full_name
 
   return (
     <main className="budget account">

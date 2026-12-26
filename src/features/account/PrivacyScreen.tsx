@@ -28,7 +28,7 @@ export function PrivacyScreen() {
       <section>
         <h2>What is kept</h2>
         <ul>
-          <li>Your name and email, and your password in a form that cannot be read back.</li>
+          <li>Your name and email, and your password in a form that cannot be read back. If you come with Google, there is no password: Google gives the app your name, email and the address of your picture, which the app does not show.</li>
           <li>What you put in: trips, stops, bookings, files, costs, packing lists, days off and your country.</li>
           <li>Feedback you send, with the page you were on and the kind of device.</li>
           <li>For each sign-in, the time, internet address and browser, to keep accounts safe.</li>
@@ -66,7 +66,7 @@ export function PrivacyScreen() {
             </div>
           ))}
         </dl>
-        <p>Google is asked only when you paste a short Google Maps link, by this site and not by your browser, or when you open a link to Google yourself.</p>
+        <p>Google is asked only when you choose “Continue with Google”, when you open a link to Google yourself, or when you paste a short Google Maps link. That last one is asked by this site and not by your browser.</p>
       </section>
 
       <section>

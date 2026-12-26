@@ -1,3 +1,5 @@
+import { hasGoogle } from './google'
+
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'That email and password do not match an account.',
   user_already_exists: 'There is already an account with this email. Sign in instead.',
@@ -14,5 +16,7 @@ export function authMessage(
   error: { code?: string | undefined },
   otherwise = 'Could not reach your account. Check your connection, then try again.',
 ): string {
-  return MESSAGES[error.code ?? ''] ?? otherwise
+  const message = MESSAGES[error.code ?? ''] ?? otherwise
+  // Coming with Google once ends the password of that account.
+  return error.code === 'invalid_credentials' && hasGoogle() ? `${message} If you have used Google here, continue with Google.` : message
 }

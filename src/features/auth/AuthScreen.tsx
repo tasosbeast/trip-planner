@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { authMessage } from './authErrors'
+import { continueWithGoogle, forgetReturn, hasGoogle, takeReturn } from './google'
+import { GoogleButton } from './GoogleButton'
 import { NightMap } from './NightMap'
 import { RobotCheck } from './RobotCheck'
 
@@ -9,8 +11,10 @@ type Mode = 'sign-in' | 'create' | 'forgot'
 const TITLES: Record<Mode, string> = { 'sign-in': 'Sign in', create: 'Create your account', forgot: 'Forgot your password?' }
 const ACTIONS: Record<Mode, string> = { 'sign-in': 'Sign in', create: 'Create account', forgot: 'Email me a link' }
 
+const GOOGLE_FAILED = 'You are not signed in with Google. Try again, or use your email.'
+
 export function AuthScreen() {
-  const { pathname, state } = useLocation()
+  const { pathname, search, hash, state } = useLocation()
   const navigate = useNavigate()
   const accountDeleted = (state as { accountDeleted?: boolean } | null)?.accountDeleted === true
   const invited = pathname === '/join'
@@ -23,6 +27,7 @@ export function AuthScreen() {
   const [open, setOpen] = useState(pathname !== '/' || accountDeleted)
   const title = useRef<HTMLHeadingElement>(null)
   const pressed = useRef(false)
+  const cameBack = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Without a key nothing is checked, as on your own computer.
@@ -31,6 +36,15 @@ export function AuthScreen() {
   const [checks, setChecks] = useState(0)
   const [checkFailed, setCheckFailed] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
+
+  useEffect(() => {
+    // Google sent you back without signing you in, for example because you pressed Cancel there.
+    if (pathname !== '/' || cameBack.current || !new URLSearchParams(hash.slice(1)).has('error')) return
+    cameBack.current = true
+    void navigate(takeReturn() ?? '/', { replace: true })
+    setOpen(true)
+    setError(GOOGLE_FAILED)
+  }, [pathname, hash, navigate])
 
   useEffect(() => {
     // The button that was pressed is gone, so the reader goes on at the form.
@@ -49,6 +63,14 @@ export function AuthScreen() {
     setSentTo(null)
     // Signing in from here leads to your trips, not to choosing a new password.
     if (linkFailed) void navigate('/', { replace: true })
+  }
+
+  async function google() {
+    setError(null)
+    if (await continueWithGoogle(linkFailed ? '/' : pathname + search + hash)) {
+      setOpen(true)
+      setError(GOOGLE_FAILED)
+    }
   }
 
   function checkAgain() {
@@ -71,6 +93,8 @@ export function AuthScreen() {
     const checked = proof ? { captchaToken: proof } : {}
     setBusy(true)
     setError(null)
+    // Left behind by someone who came back from Google by themselves.
+    forgetReturn()
     const { error } = mode === 'create'
       ? await supabase.auth.signUp({ email, password: text('password'), options: { ...checked, data: { display_name: text('name').trim() } } })
       : mode === 'forgot'
@@ -92,6 +116,7 @@ export function AuthScreen() {
         <Link to="/example" className={`button ${open ? 'quiet' : 'primary'}`}>Look at an example trip</Link>
         {!open && (
           <div className="auth-choice">
+            {hasGoogle() && <GoogleButton onPress={() => void google()} />}
             <button type="button" className="button quiet" onClick={() => start('create')}>Create an account</button>
             <button type="button" className="button quiet" onClick={() => start('sign-in')}>Sign in</button>
           </div>
@@ -101,7 +126,7 @@ export function AuthScreen() {
         {accountDeleted && <p className="form-note" role="status">Your account is deleted.</p>}
         <h2 id="auth-title" ref={title} tabIndex={-1}>{TITLES[mode]}</h2>
         {mode === 'forgot' && !sendsEmails && (
-          <p className="form-note">This app cannot send emails yet. Ask the person who told you about it, and they can send you a link to choose a new password.</p>
+          <p className="form-note">This app cannot send emails yet. {hasGoogle() ? 'If your email is a Google account, continue with Google and you are in. Otherwise ask' : 'Ask'} the person who told you about it, and they can send you a link to choose a new password.</p>
         )}
         {mode === 'forgot' && sendsEmails && !sentTo && (
           <p className="form-note">
@@ -109,6 +134,8 @@ export function AuthScreen() {
             Write the email of your account, and you get a link to choose a new password.
           </p>
         )}
+        {hasGoogle() && !sentTo && <GoogleButton onPress={() => void google()} />}
+        {hasGoogle() && mode !== 'forgot' && <p className="auth-or">or with your email</p>}
         {mode === 'create' && (
           <label>
             Your name

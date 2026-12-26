@@ -1,10 +1,11 @@
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
-import { lazy, Suspense, useContext } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useContext, useLayoutEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { AccountScreen } from './features/account/AccountScreen'
 import { PrivacyScreen } from './features/account/PrivacyScreen'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { AuthScreen } from './features/auth/AuthScreen'
+import { takeReturn } from './features/auth/google'
 import { NewPasswordScreen } from './features/auth/NewPasswordScreen'
 import { ResetScreen } from './features/auth/ResetScreen'
 import { UserContext } from './features/auth/session'
@@ -42,6 +43,14 @@ export function App() {
 
 function Screens() {
   const user = useContext(UserContext)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const arrived = Boolean(user) && pathname === '/'
+  useLayoutEffect(() => {
+    // Back from Google: go on where you were, such as at an invitation.
+    const to = arrived ? takeReturn() : null
+    if (to && to !== '/') void navigate(to, { replace: true })
+  }, [arrived, navigate])
   return (
     <Routes>
       <Route path="/example" element={<ExampleScreen />} />
