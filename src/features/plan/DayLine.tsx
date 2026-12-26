@@ -228,6 +228,9 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
   // While you cannot be there in time, a time that only suits the opening hours is no help.
   const fixes = [soon ? soon.time : problem?.time].filter((t) => t != null)
   const shouldFocus = editing?.focusId === item.id
+  /** What is wrong, next to what would put it right once the stop is open. */
+  const warnings = [soon?.text, problem?.text].filter((t) => t != null).map((text) => <span key={text} className="stop-warning">{text}</span>)
+  const hasFixes = !!editing && (fixes.length > 0 || problem?.day != null)
   const website = item.link && <a href={item.link} target="_blank" rel="noreferrer">Website</a>
 
   useEffect(() => {
@@ -263,8 +266,7 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
         <span className="stop-text">
           <span className="stop-title">{item.title}</span>
           {item.notes && <span className="stop-notes">{item.notes}</span>}
-          {soon && <span className="stop-warning">{soon.text}</span>}
-          {problem && <span className="stop-warning">{problem.text}</span>}
+          {!(selected && hasFixes) && warnings}
         </span>
         {(item.time || item.visitMinutes !== null) && (
           <span className="stop-clock">
@@ -276,50 +278,53 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
 
       {selected && (
         <div className={`stop-details${onLine && leavesBy !== undefined ? ' on-line' : ''}${leavesBy === 'walk' ? ' leaves-on-foot' : ''}`}>
-          {editing && <StopWhen item={item} earliest={editing.earliest.get(item.id)} timeRef={timeField} onChange={(patch) => editing.editor.update(item.id, patch)} />}
-          {item.address && <p>{item.address}</p>}
-          <p className="stop-facts">
-            {item.plannedCost !== null && <span>{formatMoney(item.plannedCost, currency)}</span>}
-            {item.bookingRef && <span>Booking {item.bookingRef}</span>}
-          </p>
-          {way?.route?.parts && <JourneySteps parts={way.route.parts} name={item.title} />}
-          {hasHours(item) && (editing || item.hours) && <HoursText item={item} date={date} />}
-          {editing && (fixes.length > 0 || problem?.day != null) && (
-            <div className="stop-actions stop-fixes">
-              {fixes.map((time) => <button key={time} type="button" onClick={() => editing.editor.update(item.id, { time })}>Go at {time}</button>)}
-              {problem?.day != null && <button type="button" onClick={() => editing.onMoveTo(item.id, problem.day)}>Move to {editing.days[problem.day]}</button>}
+          <div className="stop-card">
+            {editing && <StopWhen item={item} earliest={editing.earliest.get(item.id)} timeRef={timeField} onChange={(patch) => editing.editor.update(item.id, patch)} />}
+            {editing && hasFixes && (
+              <div className="stop-fixes">
+                <p>{warnings}</p>
+                {fixes.map((time) => <button key={time} type="button" onClick={() => editing.editor.update(item.id, { time })}>Go at {time}</button>)}
+                {problem?.day != null && <button type="button" onClick={() => editing.onMoveTo(item.id, problem.day)}>Move to {editing.days[problem.day]}</button>}
+              </div>
+            )}
+            {item.address && <p>{item.address}</p>}
+            <p className="stop-facts">
+              {item.plannedCost !== null && <span>{formatMoney(item.plannedCost, currency)}</span>}
+              {item.bookingRef && <span>Booking {item.bookingRef}</span>}
+            </p>
+            {way?.route?.parts && <JourneySteps parts={way.route.parts} name={item.title} />}
+            {hasHours(item) && (editing || item.hours) && <HoursText item={item} date={date} />}
+            <div className="stop-actions">
+              {item.coords && (
+                <a href={directionsUrl(previous, item.coords, item.travelMode)} target="_blank" rel="noreferrer">Directions</a>
+              )}
+              {!editing && website}
+              {editing && (
+                <>
+                  <button type="button" onClick={() => editing.onEdit(item.id)}>Edit</button>
+                  <StopMenu label={`More for ${item.title}`}>
+                    {hasHours(item) && <button type="button" onClick={() => editing.onHours(item.id)}>Opening hours</button>}
+                    {website}
+                    {previousId && (
+                      <button type="button" onClick={() => editing.editor.move(item.id, item.dayIndex, previousId)}>Earlier</button>
+                    )}
+                    {next && (
+                      <button type="button" onClick={() => editing.editor.move(item.id, item.dayIndex, afterNextId)}>Later</button>
+                    )}
+                    <select
+                      aria-label={`Move ${item.title} to`}
+                      value=""
+                      onChange={(e) => editing.onMoveTo(item.id, e.target.value === 'ideas' ? null : Number(e.target.value))}
+                    >
+                      <option value="" disabled>Move to another day</option>
+                      {editing.days.map((label, i) => i !== item.dayIndex && <option key={label} value={i}>{label}</option>)}
+                      {item.dayIndex !== null && <option value="ideas">Ideas</option>}
+                    </select>
+                    <button type="button" className="is-remove" onClick={() => editing.onRemove(item.id)}>Remove</button>
+                  </StopMenu>
+                </>
+              )}
             </div>
-          )}
-          <div className="stop-actions">
-            {item.coords && (
-              <a href={directionsUrl(previous, item.coords, item.travelMode)} target="_blank" rel="noreferrer">Directions</a>
-            )}
-            {!editing && website}
-            {editing && (
-              <>
-                <button type="button" onClick={() => editing.onEdit(item.id)}>Edit</button>
-                <StopMenu label={`More for ${item.title}`}>
-                  {hasHours(item) && <button type="button" onClick={() => editing.onHours(item.id)}>Opening hours</button>}
-                  {website}
-                  {previousId && (
-                    <button type="button" onClick={() => editing.editor.move(item.id, item.dayIndex, previousId)}>Earlier</button>
-                  )}
-                  {next && (
-                    <button type="button" onClick={() => editing.editor.move(item.id, item.dayIndex, afterNextId)}>Later</button>
-                  )}
-                  <select
-                    aria-label={`Move ${item.title} to`}
-                    value=""
-                    onChange={(e) => editing.onMoveTo(item.id, e.target.value === 'ideas' ? null : Number(e.target.value))}
-                  >
-                    <option value="" disabled>Move to another day</option>
-                    {editing.days.map((label, i) => i !== item.dayIndex && <option key={label} value={i}>{label}</option>)}
-                    {item.dayIndex !== null && <option value="ideas">Ideas</option>}
-                  </select>
-                  <button type="button" className="is-remove" onClick={() => editing.onRemove(item.id)}>Remove</button>
-                </StopMenu>
-              </>
-            )}
           </div>
         </div>
       )}

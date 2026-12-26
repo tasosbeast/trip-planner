@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { timeOf } from '../../lib/hours'
 import { formatMinutes } from '../../lib/travelTime'
 import type { PlanItem } from '../../lib/types'
+import { TimeInput } from '../../ui/TimeInput'
 import type { ItemPatch } from './editor'
 import { isTooSoon, offeredTime, type Earliest } from './timing'
 
@@ -47,28 +48,21 @@ export function StopWhen({ item, earliest, onChange, timeRef }: Props) {
       <div className="stop-when">
         {(item.dayIndex !== null || item.time) && (
           <label>
-            Arrive
-            <input
+            <span>Arrive</span>
+            <TimeInput
               ref={timeRef}
-              type="time"
               aria-label={`Arrive at ${item.title}`}
               aria-describedby={refused ? noteId : undefined}
               aria-invalid={refused}
               value={time}
-              onChange={(e) => {
-                const input = e.target
-                setTime(input.value)
+              onChange={(next) => {
+                setTime(next)
                 setRefused(false)
                 clearTimeout(pause.current)
-                // Half a time reads as empty. That is not the same as clearing it.
-                if (!input.validity.badInput) pause.current = setTimeout(() => save(input.value), PAUSE)
+                // An empty field may be about to get another time.
+                if (next) pause.current = setTimeout(() => save(next), PAUSE)
               }}
-              onBlur={(e) => {
-                if (e.target.validity.badInput) {
-                  e.target.value = item.time ?? ''
-                  setTime(item.time ?? '')
-                } else save(e.target.value)
-              }}
+              onDone={save}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur()
               }}
@@ -76,7 +70,7 @@ export function StopWhen({ item, earliest, onChange, timeRef }: Props) {
           </label>
         )}
         <label>
-          Stay
+          <span>Stay</span>
           <select
             aria-label={`Stay at ${item.title}`}
             value={item.visitMinutes ?? ''}

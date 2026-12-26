@@ -8,6 +8,7 @@ import { whyNotSaved } from '../../lib/whyNotSaved'
 import { pdfText } from '../../services/pdfText'
 import { checkFile, endLabels, FILE_ACCEPT, KIND_LABELS } from './bookingOps'
 import type { FileChanges } from './editor'
+import { TimeInput } from '../../ui/TimeInput'
 import { PlaceField } from './PlaceField'
 import { readStay, readTickets, type Found } from './readTicket'
 
@@ -232,12 +233,12 @@ export function BookingForm({ heading, booking, isNew, tripStart, tripEnd, curre
       <fieldset className="field-row">
         <legend>{ends.start}</legend>
         <label>Date<input type="date" value={startDate} onChange={(e) => chooseStart(e.target.value)} /></label>
-        <label>Time<input type="time" value={draft.startTime ?? ''} onChange={(e) => change({ startTime: e.target.value })} /></label>
+        <label>Time<TimeInput value={draft.startTime ?? ''} onChange={(startTime) => change({ startTime })} /></label>
       </fieldset>
       <fieldset className="field-row">
         <legend>{ends.end}</legend>
         <label>Date<input type="date" value={endDate} min={startDate} onChange={(e) => change({ endDate: e.target.value })} /></label>
-        <label>Time<input type="time" value={draft.endTime ?? ''} onChange={(e) => change({ endTime: e.target.value })} /></label>
+        <label>Time<TimeInput value={draft.endTime ?? ''} onChange={(endTime) => change({ endTime })} /></label>
       </fieldset>
       {!isStay && <p className="form-note">Use the local time at each place, as on the ticket.</p>}
       <div className="field-row">

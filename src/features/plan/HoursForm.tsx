@@ -7,6 +7,7 @@ import type { PlanItem } from '../../lib/types'
 import { hoursFromPhoto } from '../../services/photoText'
 import { hoursNearby } from '../../services/osmHours'
 import { placeUrl } from './travel'
+import { TimeInput } from '../../ui/TimeInput'
 
 type Props = {
   item: PlanItem
@@ -183,9 +184,9 @@ export function HoursForm({ item, dates, onSave, onCancel }: Props) {
               </select>
               {state === 'open' && day?.map((stretch, at) => (
                 <div key={at} className="hours-times">
-                  <input type="time" aria-label={`${name} opens${at > 0 ? ' again' : ''}`} value={stretch[0]} onChange={(e) => setTime(index, at, 0, e.target.value)} />
+                  <TimeInput aria-label={`${name} opens${at > 0 ? ' again' : ''}`} value={stretch[0]} onChange={(time) => setTime(index, at, 0, time)} />
                   <span>to</span>
-                  <input type="time" aria-label={`${name} closes${day.length > 1 && at === 0 ? ' for a break' : ''}`} value={stretch[1]} onChange={(e) => setTime(index, at, 1, e.target.value)} />
+                  <TimeInput aria-label={`${name} closes${day.length > 1 && at === 0 ? ' for a break' : ''}`} value={stretch[1]} onChange={(time) => setTime(index, at, 1, time)} />
                   {at === 0 && day.length === 1 && <button type="button" className="link" aria-label={`Break on ${name}`} onClick={() => setDay(index, [[stretch[0], '13:00'], ['15:00', stretch[1]]])}>Break</button>}
                   {at > 0 && <button type="button" className="link" aria-label={`No break on ${name}`} onClick={() => setDay(index, [[day[0]![0], day.at(-1)![1]]])}>No break</button>}
                 </div>
@@ -196,7 +197,7 @@ export function HoursForm({ item, dates, onSave, onCancel }: Props) {
       </div>
 
       <div className="field-row">
-        <label>Last entry, if it is earlier<input type="time" value={hours.lastEntry ?? ''} onChange={(e) => change({ lastEntry: e.target.value || null })} /></label>
+        <label>Last entry, if it is earlier<TimeInput value={hours.lastEntry ?? ''} onChange={(time) => change({ lastEntry: time || null })} /></label>
         <label>
           Also closed on
           <select value="" onChange={(e) => change({ closedOn: [...hours.closedOn, e.target.value].sort() })}>

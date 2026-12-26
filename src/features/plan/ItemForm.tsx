@@ -6,6 +6,7 @@ import type { Coords, ItemType, PlanItem } from '../../lib/types'
 import { addressQuery, atAddress } from '../../services/address'
 import { searchPlaces, type Place } from '../../services/places'
 import { usePlaceSearch } from '../../services/usePlaceSearch'
+import { TimeInput } from '../../ui/TimeInput'
 import { AddressField } from './AddressField'
 import type { ItemPatch } from './editor'
 import { timeOf } from '../../lib/hours'
@@ -110,7 +111,7 @@ export function ItemForm({ heading, item, currency, near, earliest, onSave, onCa
         status={!isTyped || !address.trim() || chosen ? 'idle' : search.isError ? 'failed' : query.length < 3 ? 'idle' : search.isCurrent ? 'done' : 'searching'}
       />
       <div className="field-row">
-        <label>Time<input name="time" type="time" value={time} aria-describedby={earliest && 'earliest-time'} onChange={(e) => { setTime(e.target.value); setError(null) }} /></label>
+        <label>Time<TimeInput value={time} aria-describedby={earliest && 'earliest-time'} onChange={(next) => { setTime(next); setError(null) }} /></label>
         <label>Visit length, minutes<input name="minutes" inputMode="numeric" defaultValue={item.visitMinutes ?? ''} /></label>
         <label>
           Cost, {currency}

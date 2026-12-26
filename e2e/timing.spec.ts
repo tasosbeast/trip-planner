@@ -90,3 +90,27 @@ test('the stop fits a phone', async ({ page }) => {
   expect(await page.evaluate(() => document.querySelector('.plan-panel')!.scrollWidth)).toBeLessThanOrEqual(360)
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/when-phone.png` })
 })
+
+test('a time is written as 24 hours, on any device', async ({ page }) => {
+  await page.goto('/example')
+  await stop(page, 'Jerónimos Monastery').locator('time').click()
+  const time = day(page).getByLabel('Arrive at Jerónimos Monastery')
+  // A phone shows only digits. What was there is replaced.
+  await page.keyboard.type('1615')
+  await page.keyboard.press('Tab')
+  await expect(time).toHaveValue('16:15')
+  await expect(stop(page, 'Jerónimos Monastery').locator('time')).toHaveText('16:15')
+  await time.fill('9')
+  await time.blur()
+  await expect(stop(page, 'Jerónimos Monastery').locator('time')).toHaveText('09:00')
+  // What is not a time changes nothing.
+  await time.fill('27:80')
+  await time.blur()
+  await expect(time).toHaveValue('09:00')
+
+  await day(page).getByRole('button', { name: 'Edit', exact: true }).click()
+  // Enter also counts what was not finished.
+  await form(page).getByLabel('Time').fill('930')
+  await page.keyboard.press('Enter')
+  await expect(stop(page, 'Jerónimos Monastery').locator('time')).toHaveText('09:30')
+})
