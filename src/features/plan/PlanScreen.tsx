@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import { TripBar } from '../trips/TripBar'
 import { BookingDialogs, type OpenBooking } from '../bookings/BookingDialogs'
 import { BookingList } from '../bookings/BookingList'
-import { bookingsOnDay, newBooking } from '../bookings/bookingOps'
+import { bookingsOnDay, newBooking, stayFrom } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import { dayColor } from '../../lib/dayColors'
 import { hoursOfPlace } from '../../services/osmHours'
@@ -332,6 +332,11 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     setForm({ item: newItem({ title: '', type: 'sight', coords, dayIndex: safeTarget }), isNew: true })
   }, [safeTarget])
 
+  /** Without a night there is nothing to stay for. */
+  const canStay = !!bookingEditor && days.length > 1
+  const chooseNights = (stop: PlanItem) =>
+    setBooking({ mode: 'edit', booking: stayFrom(stop, trip.startDate, trip.endDate), isNew: true, instead: stop.id })
+
   const startBooking = (kind: 'stay' | 'flight') => setBooking({ mode: 'edit', booking: newBooking(kind, trip.startDate, trip.endDate), isNew: true })
 
   const editing: Editing | undefined = editor && !readOnly ? {
@@ -345,6 +350,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
       if (item) setForm({ item, isNew: false })
     },
     onHours: setHoursOf,
+    onStay: canStay ? chooseNights : undefined,
     onCompare: setComparing,
     onTravelBy: travelBy,
     onRemove: remove,
@@ -406,7 +412,11 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               target={safeTarget}
               onTarget={setTarget}
               near={near}
-              onAdd={add}
+              onAdd={(item, osmId) => {
+                add(item, osmId)
+                // Among the ideas it may be one of several to choose from.
+                if (canStay && item.type === 'stay' && item.dayIndex !== null) chooseNights(item)
+              }}
               others={
                 <StopMenu label="Add a stay, ticket or pin" sign={<Plus size={22} aria-hidden />} closes>
                   {bookingEditor && (['stay', 'flight'] as const).map((kind) => (
@@ -525,6 +535,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
             currency={trip.currency}
             near={near}
             earliest={form.isNew ? earliestFor(form.item, form.item.dayIndex, null) : earliest.get(form.item.id)}
+            asksNights={canStay}
             onCancel={() => setForm(null)}
             onSave={(patch) => {
               if (form.isNew) add({ ...form.item, ...patch })
@@ -537,11 +548,12 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
                 editor.update(item.id, { ...patch, ...(isPlaced && { travelMode: suggestMode(before?.coords ?? null, patch.coords ?? null) }) })
               }
               setForm(null)
+              if (canStay && patch.type === 'stay') chooseNights({ ...form.item, ...patch })
             }}
           />
         </Dialog>
       )}
-      <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} editor={bookingEditor} readOnly={readOnly} />
+      <BookingDialogs trip={trip} near={near} open={booking} onOpen={setBooking} onReplaced={(id) => { editor?.remove(id); setSelectedId(null) }} editor={bookingEditor} readOnly={readOnly} />
       {compared && editor && (
         <Dialog label="Ways to get there" onClose={() => setComparing(null)}>
           <RouteChooser

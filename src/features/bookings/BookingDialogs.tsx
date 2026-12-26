@@ -6,18 +6,20 @@ import { BookingDetails } from './BookingDetails'
 import { BookingForm } from './BookingForm'
 import type { BookingEditor } from './editor'
 
-export type OpenBooking = { mode: 'view'; id: string } | { mode: 'edit'; booking: Booking; isNew: boolean }
+export type OpenBooking = { mode: 'view'; id: string } | { mode: 'edit'; booking: Booking; isNew: boolean; /** The stop it takes the place of once saved. */ instead?: string }
 
 type Props = {
   trip: Trip
   near: Coords | null
   open: OpenBooking | null
   onOpen: (open: OpenBooking | null) => void
+  /** The stop can go, now that its stay is saved. */
+  onReplaced?: (stopId: string) => void
   editor?: BookingEditor | undefined
   readOnly?: boolean
 }
 
-export function BookingDialogs({ trip, near, open, onOpen, editor, readOnly = false }: Props) {
+export function BookingDialogs({ trip, near, open, onOpen, onReplaced, editor, readOnly = false }: Props) {
   const [notUploaded, setNotUploaded] = useState<string[]>([])
   const close = () => onOpen(null)
   const viewed = open?.mode === 'view' ? trip.bookings.find((b) => b.id === open.id) : undefined
@@ -47,7 +49,8 @@ export function BookingDialogs({ trip, near, open, onOpen, editor, readOnly = fa
             near={near}
             onCancel={close}
             onSave={async (booking, files) => {
-              setNotUploaded(await editor.save(booking, open.isNew, files))
+              setNotUploaded(await editor.save(booking, open.isNew, files, open.instead))
+              if (open.instead) onReplaced?.(open.instead)
               close()
             }}
           />

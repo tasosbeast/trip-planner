@@ -197,6 +197,7 @@ A page that only shows the trip, like a calendar: `/trips/:tripId/calendar`, als
 
 ### Stays and tickets
 - Hotels, flights, trains, buses, ferries and car hire are bookings with real dates, separate from stops. Moving the trip does not move them; ones outside its dates are marked.
+- A stop that is a place to stay asks for its nights, when it is added to a day, when its kind is chosen, and on the stop itself. Saving them makes it a stay with what was written on the stop, and moves its payments along. Until then it remains a stop, and among the ideas it is only a possibility.
 - Each shows on its days, and stays also on the map. All are listed together with their total cost, which is not part of the day totals.
 - Files (PDF, JPEG, PNG, WebP, HEIC, up to 10 MB) are private to the trip's members and open through links that last 5 minutes.
 - Bookings are shown only once saved, unlike stops, because people rely on them while travelling.

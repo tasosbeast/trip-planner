@@ -55,7 +55,7 @@ it('leaves out what does not fit, and says why', () => {
   placed.forEach((s) => expect(s.start + 90).toBeLessThanOrEqual(19 * 60))
   expect(placed.length + p.left.length).toBe(14)
   expect(p.left.find((l) => l.id === 'fado')?.reason).toMatch(/location/)
-  expect(p.left.find((l) => l.id === 'hostel')?.reason).toMatch(/Add a stay/)
+  expect(p.left.find((l) => l.id === 'hostel')?.reason).toMatch(/choose the nights/)
   expect(p.left.find((l) => l.id.startsWith('s'))?.reason).toMatch(/time left/)
 })
 

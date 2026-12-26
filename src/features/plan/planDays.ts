@@ -253,7 +253,7 @@ export function planDays(input: PlanInput): Proposal {
   const left: Proposal['left'] = []
   const pool: PlanItem[] = []
   for (const idea of ideas) {
-    const reason = idea.type === 'stay' ? 'A place to sleep. Use “Add a stay” for it.' : !idea.coords ? 'No location yet, so there is no telling what it is close to.' : null
+    const reason = idea.type === 'stay' ? 'A place to sleep. Open it and choose the nights.' : !idea.coords ? 'No location yet, so there is no telling what it is close to.' : null
     if (reason) left.push({ id: idea.id, title: idea.title, reason })
     else pool.push(idea)
   }

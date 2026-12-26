@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Booking } from '../../lib/types'
-import { bookingsOnDay, checkFile, flightStatusUrl, isOutsideTrip, newBooking, storedFile } from './bookingOps'
+import { bookingsOnDay, checkFile, flightStatusUrl, isOutsideTrip, newBooking, storedFile, stayFrom } from './bookingOps'
+import { newItem } from '../plan/planOps'
 
 const stay = { ...newBooking('stay', '2027-05-12', '2027-05-14'), id: 'stay', title: 'Hotel', startTime: '15:00', endTime: '11:00' }
 const flight = { ...newBooking('flight', '2027-05-12', '2027-05-14'), id: 'flight', title: 'A3 750', startTime: '07:10', endTime: '09:30' }
@@ -67,4 +68,12 @@ it('never uses the original file name as the storage path', () => {
   const stored = storedFile('trip-1', new File(['x'], '../Εισιτήριο.pdf', { type: 'application/pdf' }))
   expect(stored.path).toMatch(/^trip-1\/[0-9a-f-]{36}\.pdf$/)
   expect(stored.name).toBe('../Εισιτήριο.pdf')
+})
+
+it('makes a stay of a stop, with a night inside the trip', () => {
+  const stop = { ...newItem({ title: 'Breeze', type: 'stay', coords: { lat: 1, lng: 2 }, address: 'Beach', dayIndex: 1, time: '18:00' }), plannedCost: 9000, visitMinutes: 480 }
+  const from = (dayIndex: number | null) => stayFrom({ ...stop, dayIndex }, '2027-05-12', '2027-05-15')
+  expect(from(1)).toMatchObject({ kind: 'stay', title: 'Breeze', address: 'Beach', coords: { lat: 1, lng: 2 }, cost: 9000, startDate: '2027-05-13', startTime: '18:00', endDate: '2027-05-14' })
+  expect(from(3)).toMatchObject({ startDate: '2027-05-14', endDate: '2027-05-15' })
+  expect(from(null)).toMatchObject({ startDate: '2027-05-12', endDate: '2027-05-15' })
 })

@@ -24,13 +24,16 @@ type Props = {
   near: Coords | null
   /** The soonest you can be there, when the stops before it say so. */
   earliest?: Earliest | undefined
+  /** A place to stay goes on to its nights after this. */
+  asksNights?: boolean
   onSave: (patch: ItemPatch) => void
   onCancel: () => void
 }
 
-export function ItemForm({ heading, item, currency, near, earliest, onSave, onCancel }: Props) {
+export function ItemForm({ heading, item, currency, near, earliest, asksNights = false, onSave, onCancel }: Props) {
   const online = useOnline()
   const [error, setError] = useState<string | null>(null)
+  const [type, setType] = useState(item.type)
   const [time, setTime] = useState(item.time ?? '')
   const [address, setAddress] = useState(item.address ?? '')
   const [chosen, setChosen] = useState<Place | null>(null)
@@ -44,6 +47,7 @@ export function ItemForm({ heading, item, currency, near, earliest, onSave, onCa
   /** Only an address you wrote puts a stop on the map by itself, and only one that was not there yet. */
   const finds = isTyped && !item.coords && !chosen
   const target = chosen ?? (finds ? matches[0] ?? null : null)
+  const isStay = asksNights && type === 'stay'
   const offered = earliest && offeredTime(earliest)
 
   /** The answer when saving comes before it. */
@@ -75,7 +79,7 @@ export function ItemForm({ heading, item, currency, near, earliest, onSave, onCa
     const place = await locate()
     onSave({
       title: text('title'),
-      type: text('type') as ItemType,
+      type,
       time: time || null,
       visitMinutes: minutes,
       plannedCost: cost,
@@ -93,10 +97,11 @@ export function ItemForm({ heading, item, currency, near, earliest, onSave, onCa
       <label>Name<input name="title" defaultValue={item.title} maxLength={200} autoFocus /></label>
       <label>
         Kind
-        <select name="type" defaultValue={item.type}>
-          {Object.entries(TYPES).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+        <select value={type} onChange={(e) => setType(e.target.value as ItemType)}>
+          {Object.entries(TYPES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
+      {isStay && <p className="form-note" role="status">Next you choose the nights. It then shows as your stay on each of those days, instead of as a stop.</p>}
       <AddressField
         value={address}
         onType={(text) => { setAddress(text); setChosen(null) }}
@@ -112,7 +117,7 @@ export function ItemForm({ heading, item, currency, near, earliest, onSave, onCa
       />
       <div className="field-row">
         <label>Time<TimeInput value={time} aria-describedby={earliest && 'earliest-time'} onChange={(next) => { setTime(next); setError(null) }} /></label>
-        <label>Visit length, minutes<input name="minutes" inputMode="numeric" defaultValue={item.visitMinutes ?? ''} /></label>
+        {!isStay && <label>Visit length, minutes<input name="minutes" inputMode="numeric" defaultValue={item.visitMinutes ?? ''} /></label>}
         <label>
           Cost, {currency}
           <input name="cost" inputMode="decimal" defaultValue={item.plannedCost === null ? '' : moneyInput(item.plannedCost, currency)} />
@@ -131,7 +136,7 @@ export function ItemForm({ heading, item, currency, near, earliest, onSave, onCa
       {!online && <p className="form-note is-warning" role="status">You are offline. Keep this open, and save it when you are connected again.</p>}
       <div className="actions">
         <button type="button" className="button quiet" onClick={onCancel}>Cancel</button>
-        <button className="button primary" disabled={!online || busy}>Save stop</button>
+        <button className="button primary" disabled={!online || busy}>{isStay ? 'Choose the nights' : 'Save stop'}</button>
       </div>
     </form>
   )

@@ -1,6 +1,7 @@
 import type { Database } from '../../lib/database.types'
 import { supabase } from '../../lib/supabase'
 import type { Booking, BookingFile, BookingKind, TravelMode } from '../../lib/types'
+import { loadMoney, saveExpense } from '../budget/api'
 import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor, FileChanges } from '../bookings/editor'
 
@@ -74,12 +75,22 @@ async function detach(file: BookingFile) {
   if (error) throw error
 }
 
-async function save(tripId: string, booking: Booking, isNew: boolean, { add, remove }: FileChanges): Promise<string[]> {
+async function save(tripId: string, booking: Booking, isNew: boolean, { add, remove }: FileChanges, instead?: string): Promise<string[]> {
+  const payments = instead ? (await loadMoney(tripId)).expenses.filter((e) => e.itemId === instead) : []
   const table = supabase.from('bookings')
   const { error } = isNew
     ? await table.insert({ ...toRow(booking), id: booking.id, trip_id: tripId })
     : await table.update(toRow(booking)).eq('id', booking.id).select('id').single()
   if (error) throw error
+  try {
+    // Otherwise what was paid for the stop would count as still to be paid.
+    for (const payment of payments) await saveExpense(tripId, { ...payment, itemId: null, bookingId: booking.id })
+  } catch (error) {
+    // Back to how it was, so it can be tried again.
+    for (const payment of payments) await saveExpense(tripId, payment).catch(() => {})
+    await removeBooking(booking).catch(() => {})
+    throw error
+  }
   const work = [...remove.map((f) => ({ name: f.name, run: () => detach(f) })), ...add.map((f) => ({ name: f.name, run: () => attach(tripId, booking.id, f) }))]
   const results = await Promise.allSettled(work.map(({ run }) => run()))
   return work.flatMap(({ name }, i) => (results[i]?.status === 'rejected' ? [name] : []))
@@ -107,8 +118,8 @@ export async function removeTripFiles(tripId: string) {
 /** Changes on the server; `reload` brings the screen up to date before each call returns. */
 export function bookingEditor(tripId: string, reload: () => Promise<unknown>): BookingEditor {
   return {
-    save: async (booking, isNew, files) => {
-      const failed = await save(tripId, booking, isNew, files)
+    save: async (booking, isNew, files, instead) => {
+      const failed = await save(tripId, booking, isNew, files, instead)
       await reload()
       return failed
     },

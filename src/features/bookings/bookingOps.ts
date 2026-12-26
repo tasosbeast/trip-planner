@@ -1,5 +1,5 @@
 import { addDays } from '../../lib/dates'
-import type { Booking, BookingFile, BookingKind } from '../../lib/types'
+import type { Booking, BookingFile, BookingKind, PlanItem } from '../../lib/types'
 
 export const KIND_LABELS: Record<BookingKind, string> = {
   stay: 'Stay', flight: 'Flight', train: 'Train', bus: 'Bus', ferry: 'Ferry', car: 'Car hire',
@@ -38,6 +38,18 @@ export function newBooking(kind: BookingKind, tripStart: string, tripEnd: string
     endDate: kind === 'stay' ? (tripEnd > nextDay ? tripEnd : nextDay) : tripStart, endTime: null,
     from: null, to: null, fromCoords: null, toCoords: null, transferMode: null, address: null, coords: null, bookingRef: null, cost: null, link: null, notes: null, files: [],
   }
+}
+
+/** A stop that is a place to sleep, as a stay. One night to begin with, as nobody said how many. */
+export function stayFrom(stop: PlanItem, tripStart: string, tripEnd: string): Booking {
+  const stay = newBooking('stay', tripStart, tripEnd)
+  const { title, address, coords, bookingRef, link, notes } = stop
+  const filled = { ...stay, title, address, coords, bookingRef, link, notes, cost: stop.plannedCost, startTime: stop.time }
+  if (stop.dayIndex === null) return filled
+  const day = addDays(tripStart, stop.dayIndex)
+  // There is no night after the last day.
+  const startDate = day >= tripEnd && tripEnd > tripStart ? addDays(tripEnd, -1) : day
+  return { ...filled, startDate, endDate: addDays(startDate, 1) }
 }
 
 export const sortBookings = (bookings: Booking[]) =>

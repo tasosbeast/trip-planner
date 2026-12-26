@@ -46,6 +46,8 @@ export type Editing = {
   onCompare: (id: string) => void
   onTravelBy: (leg: Leg, mode: TravelMode | null) => void
   onHours: (id: string) => void
+  /** Makes a stay of a stop that is a place to sleep. */
+  onStay?: ((item: PlanItem) => void) | undefined
   onRemove: (id: string) => void
   /** Puts an empty day at this place. Missing when the trip is as long as it can be. */
   onAddDay?: ((at: number) => void) | undefined
@@ -285,6 +287,12 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
                 <p>{warnings}</p>
                 {fixes.map((time) => <button key={time} type="button" onClick={() => editing.editor.update(item.id, { time })}>Go at {time}</button>)}
                 {problem?.day != null && <button type="button" onClick={() => editing.onMoveTo(item.id, problem.day)}>Move to {editing.days[problem.day]}</button>}
+              </div>
+            )}
+            {editing?.onStay && item.type === 'stay' && (
+              <div className="stop-fixes">
+                <p>Sleeping here? A stay has a check in and a check out.</p>
+                <button type="button" onClick={() => editing.onStay?.(item)}>Choose the nights</button>
               </div>
             )}
             {item.address && <p>{item.address}</p>}
