@@ -10,13 +10,14 @@ import { Toast } from '../../ui/Toast'
 import { Waiting } from '../../ui/Waiting'
 import { useUser } from '../auth/session'
 import { listMembers } from '../people/api'
-import { getTrip } from '../trips/api'
+import { getTrip, setBudget } from '../trips/api'
 import { listBookings } from '../trips/bookingsApi'
 import { listItems } from '../trips/itemsApi'
 import { dayNow } from '../today/steps'
 import { TripBar } from '../trips/TripBar'
 import { useLiveTrip } from '../trips/useLiveTrip'
 import { deleteExpense, deletePayment, loadMoney, saveExpense, savePayment } from './api'
+import { BudgetAmount } from './BudgetAmount'
 import { ExpenseForm } from './ExpenseForm'
 import { overview, type Line, type Planned } from './overview'
 import { PaymentForm } from './PaymentForm'
@@ -98,8 +99,8 @@ export function BudgetScreen() {
 
   return (
     <main className="budget">
-      <header className="trips-header">
       <TripBar current="budget" tripId={trip.id} day={dayNow(trip, new Date())?.day} />
+      <header className="trips-header">
         <div>
           <h1>Budget</h1>
           <p>{trip.name}</p>
@@ -115,12 +116,23 @@ export function BudgetScreen() {
             <span className="is-planned" style={{ width: `${Math.max(0, Math.min(100 - (spent / trip.budget) * 100, (planned / trip.budget) * 100))}%` }} />
           </div>
         )}
-        <p>
+        {(planned > 0 || left !== null) && <p>
           {planned > 0 && `${show(planned)} more is planned. `}
           {left === null
-            ? 'Set a budget with “Edit trip” to see what is left.'
+            ? null
             : left >= 0 ? `${show(left)} is left${planned > 0 ? ' after that' : ''}.` : <span className="is-over">{show(-left)} over budget{planned > 0 && ', with what is planned'}.</span>}
-        </p>
+        </p>}
+        {online && (
+          <BudgetAmount
+            key={String(trip.budget)}
+            budget={trip.budget}
+            currency={trip.currency}
+            onSave={async (budget) => {
+              queryClient.setQueryData(key('trip'), await setBudget(trip.id, budget))
+              void queryClient.invalidateQueries({ queryKey: ['trips'] })
+            }}
+          />
+        )}
       </section>
 
       <div className="budget-columns">
@@ -168,7 +180,7 @@ export function BudgetScreen() {
 
           <section aria-labelledby="expenses">
             <h2 id="expenses">Expenses</h2>
-            {expenses.length === 0 ? <p>Nothing spent yet.</p> : (
+            {expenses.length === 0 ? <p>Nothing spent yet. What you add here counts against the budget. Costs you write on stops and bookings show up as planned.</p> : (
               <ul className="money-rows">
                 {expenses.map((e) => (
                   <li key={e.id}>

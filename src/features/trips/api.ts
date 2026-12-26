@@ -80,6 +80,13 @@ export async function updateTrip(id: string, input: TripInput): Promise<TripSumm
   return fromRow(data)
 }
 
+/** Only the budget, so nothing else someone is changing is put back. */
+export async function setBudget(id: string, budget: number | null): Promise<TripSummary> {
+  const { data, error } = await supabase.from('trips').update({ budget }).eq('id', id).select().single()
+  if (error) throw error
+  return fromRow(data)
+}
+
 export async function changeDays(id: string, { at, by }: DayChange): Promise<void> {
   const { error } = await supabase.rpc(by > 0 ? 'insert_day' : 'remove_empty_day', { trip: id, at_day: at })
   if (error) throw error

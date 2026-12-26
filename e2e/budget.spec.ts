@@ -98,3 +98,52 @@ test('a planned cost becomes an expense, and a failed save says so', async ({ pa
   await page.reload()
   await expect(totals).toContainText('€130 spent of €100')
 })
+
+test('the budget is set, changed and removed on its own page', async ({ page }) => {
+  await newTrip(page, '')
+  await page.getByRole('link', { name: 'Budget' }).click()
+  const totals = page.getByRole('region', { name: 'Totals' })
+  const field = page.getByLabel('Set a budget to see what is left, EUR')
+  await field.fill('a lot')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Write the budget as a plain amount, like 1200.')).toBeVisible()
+  await page.route('**/rest/v1/trips*', (route) => (route.request().method() === 'PATCH' ? route.abort() : route.fallback()))
+  await field.fill('800')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('The budget was not saved.')).toBeVisible()
+  await page.unroute('**/rest/v1/trips*')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(totals).toContainText('€0 spent of €800')
+  await expect(totals).toContainText('€800 is left.')
+
+  await page.getByRole('button', { name: 'Change the budget' }).click()
+  await page.getByLabel('Budget for the whole trip, EUR').fill('950,50')
+  await page.keyboard.press('Enter')
+  await expect(totals).toContainText('€950.5')
+  await page.reload()
+  await expect(totals).toContainText('€950.5')
+  await page.getByRole('button', { name: 'Change the budget' }).click()
+  await page.getByLabel('Budget for the whole trip, EUR').fill('')
+  await page.keyboard.press('Enter')
+  await expect(field).toBeVisible()
+})
+
+test('every screen of a trip has the same bar, in the same place', async ({ page }) => {
+  await newTrip(page, '')
+  const bar = page.getByRole('navigation', { name: 'Trip' })
+  await expect(bar).toBeVisible()
+  const before = await bar.boundingBox()
+  for (const name of ['Budget', 'Packing', 'Calendar', 'Plan']) {
+    await bar.getByRole('link', { name }).click()
+    await expect(bar.getByText(name, { exact: true })).toHaveAttribute(name === 'Plan' ? 'aria-pressed' : 'aria-current', name === 'Plan' ? 'true' : 'page')
+    expect(await bar.boundingBox()).toEqual(before)
+    await expect(bar.locator(':visible')).not.toHaveCount(0)
+    // The page begins below it.
+    const top = (await page.getByRole('heading', { level: 1 }).boundingBox())!.y
+    expect(top).toBeGreaterThan(before!.height)
+  }
+  await page.setViewportSize({ width: 768, height: 800 })
+  expect(await bar.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+  await bar.getByRole('link', { name: 'Your trips' }).click()
+  await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible()
+})

@@ -429,6 +429,11 @@ option { background: var(--panel); color: var(--ink); }
 .money-rows li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; }
 .money-rows li > span, .expense > span { min-width: 0; overflow-wrap: anywhere; }
 .money-rows small { display: block; margin: 0; }
+.budget-set { display: grid; gap: 0.5rem; margin-top: 0.25rem; }
+.budget-set label { color: var(--ink-soft); }
+.budget-set > div { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.budget-set input { flex: 1; min-width: 7rem; max-width: 14rem; min-height: 2.75rem; padding: 0 1.125rem; font: inherit; color: var(--ink); background: var(--night); border: 1px solid #5a6db0; border-radius: 2rem; }
+.budget-total > .budget-change { justify-self: start; min-height: 2.75rem; }
 .money-rows .button { flex: none; min-height: 2.5rem; padding: 0 1rem; font-size: 0.875rem; }
 .money-rows .link { flex: none; min-height: 2.75rem; }
 .budget strong { font-weight: 500; font-variant-numeric: tabular-nums; }

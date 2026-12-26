@@ -97,6 +97,7 @@ Booking flights or hotels, reviews, AI suggestions, app stores, bank payments, c
 - Things of someone who left go back to "Nobody yet".
 
 ### Budget
+- The budget is set, changed and removed on this page as well as with Edit trip. Until there is one, the page asks for it.
 - Planned costs come from stops with a day and from bookings. Recording an expense for one of them replaces its planned cost, whatever it came to, so nothing counts twice.
 - An expense and its shares are saved together, and the database refuses shares that do not add up. Odd cents go to the first people in a fixed order.
 - "Who owes whom" suggests at most one payment fewer than the people involved. Recorded payments are notes: the app moves no money.
