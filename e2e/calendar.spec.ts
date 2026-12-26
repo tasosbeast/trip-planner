@@ -80,16 +80,21 @@ test('a long trip is rows of seven days, and one row to swipe on a phone', async
   expect(fourth!.x).toBeGreaterThanOrEqual(374)
   // Swiping keeps the hours at the side, and scrolling keeps the days at the top.
   const morning = page.getByText('09:00', { exact: true }).first()
-  const heading = page.getByRole('heading', { name: 'Thu 20 May' })
+  const heading = page.locator('.weeks-dates').getByText('20 May')
   const side = (await morning.boundingBox())!.x
   await page.locator('.weeks').evaluate((row) => { row.scrollTo(row.scrollWidth, 0) })
   await expect(page.getByRole('button', { name: /Fushimi Inari/ })).toBeInViewport()
   expect((await morning.boundingBox())!.x).toBeCloseTo(side, 0)
-  const top = (await heading.boundingBox())!.y
-  await page.locator('.weeks').evaluate((row) => { row.scrollBy(0, 300) })
-  expect((await heading.boundingBox())!.y).toBeCloseTo(top, 0)
+  const { x, y: top } = (await heading.boundingBox())!
+  expect(x).toBeCloseTo((await page.getByRole('article').filter({ hasText: 'Thu 20 May' }).boundingBox())!.x, 0)
+  // Down is the page itself, as on every other screen, so nothing inside takes over the swipe.
+  await page.mouse.move(200, 400)
+  await page.mouse.wheel(0, 500)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top)
+  expect(await page.locator('.weeks').evaluate((row) => row.scrollHeight - row.clientHeight)).toBe(0)
+  expect((await heading.boundingBox())!.y).toBeLessThan(2)
   await shot(page, 'phone-later')
-  await page.locator('.weeks').evaluate((row) => { row.scrollTo(0, 0) })
+  await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.weeks')?.scrollTo(0, 0) })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   await shot(page, 'phone')
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])

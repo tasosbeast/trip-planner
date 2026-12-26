@@ -30,6 +30,7 @@ export function CalendarScreen({ trip, actions, onOpen }: Props) {
 
   // A phone shows a few days at a time, so during the trip it starts at the day it is.
   const row = useRef<HTMLDivElement>(null)
+  const dates = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const day = row.current?.querySelector(`[data-date="${today()}"]`)
     if (row.current && day) row.current.scrollLeft += day.getBoundingClientRect().left - row.current.getBoundingClientRect().left - (parseFloat(getComputedStyle(row.current).scrollPaddingLeft) || 0)
@@ -62,9 +63,15 @@ export function CalendarScreen({ trip, actions, onOpen }: Props) {
       {isEmpty
         ? <p>Nothing is on a day yet. Add stops, stays or tickets to the plan, and they show up here.</p>
         : (
-          <div ref={row} className="weeks" style={{ '--hours': (hours.to - hours.from) / 60 } as CSSProperties}>
+          <>
+          {/* On a phone the page itself scrolls, so the dates that stay at the top are outside of what is swiped, and follow it. */}
+          <div ref={dates} className="weeks-dates" aria-hidden="true">
+            {days.map((day) => <span key={day.date} style={{ '--day': dayColor(day.index) } as CSSProperties}><small>{formatDay(day.date, { weekday: 'short' })}</small>{short(day.date)}</span>)}
+          </div>
+          <div ref={row} className="weeks" onScroll={(e) => { if (dates.current) dates.current.scrollLeft = e.currentTarget.scrollLeft }} style={{ '--hours': (hours.to - hours.from) / 60 } as CSSProperties}>
             {weeks.map((week) => <WeekGrid key={week[0]?.date} days={week} hours={hours} fills={weeks.length === 1} onOpen={onOpen} />)}
           </div>
+          </>
         )}
     </main>
   )
