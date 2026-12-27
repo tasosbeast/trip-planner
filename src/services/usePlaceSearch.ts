@@ -12,6 +12,9 @@ function useDebounced(value: string, ms: number) {
   return settled
 }
 
+/** An answer normally comes well before this. */
+const SLOW_MS = 2500
+
 /** Searches once typing pauses. An empty text searches nothing. */
 export function usePlaceSearch(typed: string, near: Coords | null) {
   const query = useDebounced(typed, 350)
@@ -27,5 +30,13 @@ export function usePlaceSearch(typed: string, near: Coords | null) {
   const active = typed.length >= 3
   /** The answer belongs to what is written now, and not to a moment ago. */
   const isCurrent = active && query === typed && !isFetching && !isPlaceholderData
-  return { places: active ? data : undefined, isError: active && isError, isFetching, isCurrent }
+  const isWaiting = active && !isCurrent
+  /** What was written when the answer began to take long. */
+  const [slow, setSlow] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isWaiting) return
+    const timer = setTimeout(() => setSlow(typed), SLOW_MS)
+    return () => clearTimeout(timer)
+  }, [isWaiting, typed])
+  return { places: active ? data : undefined, isError: active && isError, isWaiting, isSlow: isWaiting && slow === typed, isCurrent }
 }

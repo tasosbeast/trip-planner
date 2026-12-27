@@ -65,6 +65,7 @@ export function PlaceField({ label, value, airports = false, near, autoFocus, on
       <p className="form-note" role="status">
         {link ? linkStatus(google, 'You can still use its name.')
           : query && search.isError ? 'Place search is not answering. You can still save the name.'
+          : query && search.isWaiting && choices.length === 0 ? 'Searching for places…'
           : query && search.isCurrent && search.places?.length === 0 ? 'Not found with that name. Paste its link from Google Maps instead.' : ''}
       </p>
     </div>

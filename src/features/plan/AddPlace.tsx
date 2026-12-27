@@ -42,10 +42,11 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
   }, [open])
   const link = findGoogleLink(text)
   const typed = link ? '' : text.trim().slice(0, 200)
-  const { places, isError, isFetching } = usePlaceSearch(typed, near)
+  const { places, isError, isWaiting, isSlow } = usePlaceSearch(typed, near)
   const google = useGoogleLink(link, near)
   const linked = google.data?.kind === 'place' ? google.data : null
   const name = linked?.name ?? typed
+  const hasResults = (linked?.places ?? places ?? []).length > 0
 
   function add(place: Place | LinkedPlace | null) {
     const address = place?.address ?? linked?.address
@@ -84,7 +85,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
           </select>
         </label>
         {!text && <p>Search by name, or paste a link from Google Maps.</p>}
-        {name && (
+        {hasResults && (
           <ul className="place-results">
             {linked?.places.map((place) => (
               <li key={place.key}>
@@ -102,18 +103,17 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
                 </button>
               </li>
             ))}
-            <li>
-              <button type="button" onClick={() => add(null)}>
-                <span>Add “{name}” without a location</span>
-              </button>
-            </li>
           </ul>
         )}
-        <p className="search-status" role="status">
+        <p className={`search-status${isWaiting && !hasResults ? ' is-searching' : ''}`} role="status">
           {link ? linkStatus(google, 'Add it without a location, or pin it on the map.') : isError
             ? 'Place search is not answering. Add it without a location, or pin it on the map.'
-            : isFetching ? 'Searching' : places?.length === 0 ? 'No places found with that name.' : ''}
+            : isWaiting ? 'Searching for places…' : places?.length === 0 ? 'No places found with that name.' : ''}
         </p>
+        {/* Not while the places are on their way, or it would be taken for the answer. */}
+        {name && (!isWaiting || isSlow) && (
+          <button type="button" className="add-by-name" onClick={() => add(null)}>Add “{name}” without a location</button>
+        )}
       </div>
     </div>
   )

@@ -314,6 +314,14 @@ option { background: var(--panel); color: var(--ink); }
 .place-results small { font-size: 0.8125rem; color: var(--ink-soft); }
 .search-status { font-size: 0.875rem; color: var(--ink-soft); }
 .search-status:not(:empty) { padding: 0.375rem 0; }
+.search-status.is-searching { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 0.375rem; color: var(--ink); }
+.search-status.is-searching::before { content: ''; flex: none; width: 1rem; height: 1rem; border: 2px solid var(--edge); border-top-color: var(--ink); border-radius: 50%; }
+.add-more .add-by-name { display: block; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.375rem; border-top: 1px solid var(--edge); color: var(--ink-soft); font-size: 0.875rem; text-align: left; overflow-wrap: anywhere; }
+.add-more .add-by-name:hover { color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .search-status.is-searching::before { animation: turn 0.9s linear infinite; }
+  @keyframes turn { to { rotate: 1turn; } }
+}
 
 .add-stop { min-height: 2.25rem; margin-top: 0.5rem; padding-left: calc(var(--rail) + 0.75rem); font-size: 0.875rem; color: var(--ink-soft); }
 .add-stop:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
