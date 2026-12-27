@@ -10,6 +10,7 @@ import { KIND_LABELS, sortBookings } from '../bookings/bookingOps'
 import { formatMinutes } from '../../lib/travelTime'
 import type { BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
 import { HEIGHT, PIN, placeBadges, touch, type Box } from './badgeSpots'
+import { CANNOT_DRAW, canDrawMap } from './canDrawMap'
 import { itemsForDay } from './groupItems'
 import { lanes, lineOf, MAX_LANES } from './lanes'
 import { CLOSEST_ZOOM, pinGroups, zoomApart } from './pinGroups'
@@ -174,6 +175,8 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
+  /** Loading it again would not help. */
+  const [cannotDraw, setCannotDraw] = useState(false)
   const [retrying, setRetrying] = useState(false)
   /** Goes up to build the map again, once there is a connection or when you ask. */
   const [attempt, setAttempt] = useState(0)
@@ -210,6 +213,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     try {
       instance = new MapLibreMap({ container: container.current, center: [0, 30], zoom: 1, maxPitch: 65 })
     } catch {
+      setCannotDraw(!canDrawMap())
       setFailed(true)
       setRetrying(false)
       return
@@ -773,8 +777,8 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       )}
       {failed && (
         <p className="map-message" role="status">
-          {navigator.onLine ? 'The map could not load.' : 'This part of the map is not saved on this device.'} Your plan still works.
-          {navigator.onLine && (
+          {cannotDraw ? CANNOT_DRAW : navigator.onLine ? 'The map could not load.' : 'This part of the map is not saved on this device.'} Your plan still works.
+          {navigator.onLine && !cannotDraw && (
             <button
               type="button"
               className="link"

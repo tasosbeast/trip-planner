@@ -3,6 +3,7 @@ import { LngLatBounds, Map as MapLibreMap, Marker, type GeoJSONSource } from 'ma
 import { useEffect, useRef, useState } from 'react'
 import type { Coords } from '../../lib/types'
 import type { WalkRoute } from '../../services/walk'
+import { CANNOT_DRAW, canDrawMap } from '../plan/canDrawMap'
 import { nightStyle, STYLE_URL } from '../plan/mapTheme'
 import '../plan/mapWorker'
 import { headingOn, splitAt, type Progress } from './progress'
@@ -44,6 +45,7 @@ export function WalkMap({ to, title, color, here, route, progress, stops, follow
   /** Goes up when the phone is turned or a bar of the browser comes and goes. */
   const [resized, setResized] = useState(0)
   const [failed, setFailed] = useState(false)
+  const [cannotDraw, setCannotDraw] = useState(false)
   const start = useRef(here ?? to)
   const isRide = !!stops
   const moved = useRef(onMoved)
@@ -55,6 +57,7 @@ export function WalkMap({ to, title, color, here, route, progress, stops, follow
     try {
       instance = new MapLibreMap({ container: container.current, center: start.current, zoom: 15, maxPitch: 65, attributionControl: { compact: true } })
     } catch {
+      setCannotDraw(!canDrawMap())
       setFailed(true)
       return
     }
@@ -148,7 +151,7 @@ export function WalkMap({ to, title, color, here, route, progress, stops, follow
   return (
     <div className="trip-map walk-map">
       <div ref={container} className="map-canvas" role="region" aria-label="Map of the walk" />
-      {failed && <p className="map-message" role="status">The map could not load. The directions still work.</p>}
+      {failed && <p className="map-message" role="status">{cannotDraw ? CANNOT_DRAW : 'The map could not load.'} The directions still work.</p>}
     </div>
   )
 }
