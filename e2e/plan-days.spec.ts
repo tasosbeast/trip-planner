@@ -92,3 +92,18 @@ test('a trip given a past year is pointed out, and can still be planned', async 
   await expect(dialog.getByText('From Ideas')).toHaveCount(1)
   await expect(dialog.getByRole('button', { name: 'Use this plan' })).toBeEnabled()
 })
+
+test('the sunset of the example stays in the evening, and is shown as fixed', async ({ page }) => {
+  await page.goto('/example')
+  await page.getByRole('button', { name: 'Plan my days', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Plan my days' })
+  const sunset = dialog.getByRole('listitem').filter({ hasText: 'Cabo da Roca at sunset' })
+  await dialog.getByRole('checkbox', { name: /Also rearrange/ }).check()
+  for (const pace of ['relaxed', 'normal', 'full']) {
+    await dialog.getByLabel('Pace').selectOption(pace)
+    await expect(sunset).toContainText('19:45')
+    await expect(sunset).toContainText('Fixed time')
+  }
+  // An estimate says nothing of the kind.
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Belém Tower' })).not.toContainText('Fixed time')
+})

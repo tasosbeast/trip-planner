@@ -50,7 +50,7 @@ export const sampleTrip: Trip = {
     item('rossio', 2, 0, 'transport', 'Rossio station', { lat: 38.7143, lng: -9.1407 }, { time: '08:40', cost: 1000 }),
     item('pena', 2, 1, 'sight', 'Pena Palace', { lat: 38.7876, lng: -9.3906 }, { time: '10:30', cost: 4000, notes: 'Timed entry', by: 'train' }),
     item('regaleira', 2, 2, 'sight', 'Quinta da Regaleira', { lat: 38.7963, lng: -9.396 }, { cost: 3000, by: 'walk' }),
-    item('roca', 2, 3, 'sight', 'Cabo da Roca at sunset', { lat: 38.7804, lng: -9.4989 }, { by: 'taxi' }),
+    item('roca', 2, 3, 'sight', 'Cabo da Roca at sunset', { lat: 38.7804, lng: -9.4989 }, { time: '19:45', notes: 'The sun sets at about 20:40', by: 'taxi' }),
     item('gulbenkian', 3, 0, 'sight', 'Gulbenkian Museum', { lat: 38.7372, lng: -9.1545 }, { time: '10:00', cost: 2800, hours: hours('Wed-Mon 10:00-18:00, Tue closed', null) }),
     item('timeout', 3, 1, 'food', 'Time Out Market', { lat: 38.707, lng: -9.146 }, { cost: 4000, by: 'metro' }),
     item('oceanario', null, 0, 'sight', 'Oceanário', { lat: 38.7635, lng: -9.0937 }, { notes: 'If it rains' }),

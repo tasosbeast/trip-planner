@@ -32,6 +32,7 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
     () => planDays({ ...trip, today: today(), pace, rearrange }),
     [trip, pace, rearrange],
   )
+  const timed = new Set(trip.items.flatMap((i) => (i.time ? [i.id] : [])))
   const dayOf = new Map(trip.items.map((i) => [i.id, i.dayIndex]))
   const moved = plan.days.flatMap((d) => d.stops.filter((s) => s.isNew)).length
   const planned = new Set(plan.days.flatMap((d) => d.stops.map((s) => s.id)))
@@ -42,7 +43,7 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
     <div className="fields plan-days">
       <div>
         <h2>Plan my days</h2>
-        <p className="form-note">Puts your ideas on days, close ones together and each day near the last, with time for travel and meals. Times are estimates.</p>
+        <p className="form-note">Puts your ideas on days, close ones together and each day near the last, with time for travel and meals. Times are estimates, except the fixed ones.</p>
       </div>
       {trip.endDate < today() && (
         <p className="form-note is-warning">
@@ -94,6 +95,7 @@ export function DayPlanner({ trip, dayLabels, onApply, onClose }: Props) {
                 <time>{stop.start < 24 * 60 ? clockText(stop.start) : 'Late'}</time>
                 <span>{stop.title}</span>
                 {stop.isNew && <small>{dayOf.get(stop.id) === null ? 'From Ideas' : 'Moved'}</small>}
+                {!stop.isNew && timed.has(stop.id) && <small>Fixed time</small>}
                 {stop.overlaps && <span className="stop-warning">Overlaps {stop.overlaps}. Change its time in the plan.</span>}
               </li>
             ))}
