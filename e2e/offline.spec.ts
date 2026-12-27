@@ -138,3 +138,32 @@ test('it can be installed', async ({ page, request }) => {
   expect(manifest).toMatchObject({ name: 'Trip planner', display: 'standalone' })
   for (const { src } of manifest.icons) expect((await request.get(src)).headers()['content-type']).toBe('image/png')
 })
+
+test('the example says that it can still be changed without a connection', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.route(/openfreemap|photon|overpass/, (route) => route.abort())
+  await page.goto('/example')
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await context.setOffline(true)
+  const bar = page.locator('.offline-bar')
+  await expect(bar).toHaveText('Offline. Your changes here still work.')
+  const thursday = page.getByRole('region', { name: 'Thursday 13 May', exact: true })
+  await thursday.getByRole('button', { name: /^Add a stop to/ }).click()
+  await page.keyboard.type('Quiet notebook break')
+  // The search cannot start, so it does not say that it is searching.
+  await expect(page.getByText('Place search needs a connection.')).toBeVisible()
+  await expect(page.getByText('Searching for places…')).toHaveCount(0)
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/offline-example.png` })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  // One line, as the rest of the page leaves room for.
+  expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(37)
+  await page.getByRole('button', { name: /without a location/ }).click()
+  const added = thursday.locator('.stop-title', { hasText: 'Quiet notebook break' })
+  await expect(added).toHaveCount(1)
+  await page.reload()
+  await expect(added).toHaveCount(1)
+  await expect(bar).toHaveText('Offline. Your changes here still work.')
+  // Elsewhere nothing can be changed.
+  await page.getByRole('link', { name: 'Leave the example' }).click()
+  await expect(bar).toHaveText('Offline. You can read, but not edit.')
+})

@@ -29,9 +29,9 @@ const queryClient = createQueryClient()
 export function App() {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-      <AppStatus />
       <AuthProvider>
         <BrowserRouter>
+          <AppStatus />
           <Suspense fallback={<p className="page-message" role="status">Opening the trip</p>}>
             <Screens />
           </Suspense>

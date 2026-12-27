@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useOnline } from '../lib/offline'
 import type { Coords } from '../lib/types'
 import { searchPlaces } from './places'
 
@@ -30,7 +31,9 @@ export function usePlaceSearch(typed: string, near: Coords | null) {
   const active = typed.length >= 3
   /** The answer belongs to what is written now, and not to a moment ago. */
   const isCurrent = active && query === typed && !isFetching && !isPlaceholderData
-  const isWaiting = active && !isCurrent
+  /** Without a connection the search never starts. */
+  const isOffline = !useOnline() && active && !isCurrent
+  const isWaiting = active && !isCurrent && !isOffline
   /** What was written when the answer began to take long. */
   const [slow, setSlow] = useState<string | null>(null)
   useEffect(() => {
@@ -38,5 +41,5 @@ export function usePlaceSearch(typed: string, near: Coords | null) {
     const timer = setTimeout(() => setSlow(typed), SLOW_MS)
     return () => clearTimeout(timer)
   }, [isWaiting, typed])
-  return { places: active ? data : undefined, isError: active && isError, isWaiting, isSlow: isWaiting && slow === typed, isCurrent }
+  return { places: active ? data : undefined, isError: active && isError, isOffline, isWaiting, isSlow: isWaiting && slow === typed, isCurrent }
 }

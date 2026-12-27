@@ -42,7 +42,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
   }, [open])
   const link = findGoogleLink(text)
   const typed = link ? '' : text.trim().slice(0, 200)
-  const { places, isError, isWaiting, isSlow } = usePlaceSearch(typed, near)
+  const { places, isError, isOffline, isWaiting, isSlow } = usePlaceSearch(typed, near)
   const google = useGoogleLink(link, near)
   const linked = google.data?.kind === 'place' ? google.data : null
   const name = linked?.name ?? typed
@@ -106,7 +106,8 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
           </ul>
         )}
         <p className={`search-status${isWaiting && !hasResults ? ' is-searching' : ''}`} role="status">
-          {link ? linkStatus(google, 'Add it without a location, or pin it on the map.') : isError
+          {link ? linkStatus(google, 'Add it without a location, or pin it on the map.') : isOffline
+            ? 'Place search needs a connection.' : isError
             ? 'Place search is not answering. Add it without a location, or pin it on the map.'
             : isWaiting ? 'Searching for places…' : places?.length === 0 ? 'No places found with that name.' : ''}
         </p>
