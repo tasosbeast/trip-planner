@@ -1,6 +1,6 @@
 import type { Feature, FeatureCollection } from 'geojson'
 import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, type GeoJSONSource } from 'maplibre-gl'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { BookingIcon } from '../bookings/BookingIcon'
 import { addDays } from '../../lib/dates'
@@ -9,6 +9,7 @@ import { distanceKm, flightArc, pointAlong } from '../../lib/geo'
 import { KIND_LABELS, sortBookings } from '../bookings/bookingOps'
 import { formatMinutes } from '../../lib/travelTime'
 import type { BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
+import { placeBadges } from './badgeSpots'
 import { itemsForDay } from './groupItems'
 import { lanes, lineOf, MAX_LANES } from './lanes'
 import { CLOSEST_ZOOM, pinGroups, zoomApart } from './pinGroups'
@@ -174,6 +175,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   /** Goes up to build the map again once there is a connection. */
   const [attempt, setAttempt] = useState(0)
   const [badges, setBadges] = useState<Badge[]>([])
+  const arrangeBadges = useRef<(() => void) | null>(null)
   const [stayPins, setStayPins] = useState<StayPin[]>([])
   const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
   const journeys = useMemo(() => locatedJourneys(trip), [trip])
@@ -332,19 +334,55 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     const placed = legs.flatMap((leg) => {
       if (!leg.mode) return []
       const element = document.createElement('div')
-      const middle = pointAlong(lineOf(leg.id === activeLeg ? leg : { ...leg, route: null }).map(toCoords), 0.5) ?? leg.to
-      const marker = new Marker({ element }).setLngLat(middle).addTo(map)
-      return [{ ...leg, mode: leg.mode, element, marker }]
-    })
-    const update = () => {
-      for (const { id, element, from, to, day } of placed) {
-        const length = map.project(from).dist(map.project(to))
-        element.classList.toggle('is-short', length < MIN_TIME_LEG_PX)
-        element.classList.toggle('is-quiet', activeLeg !== null && id !== activeLeg)
-        element.hidden = (length < MIN_BADGE_LEG_PX && id !== activeLeg) || (focusedDay !== null && day !== focusedDay)
+      const way = lineOf(leg.id === activeLeg ? leg : { ...leg, route: null }).map(toCoords)
+      const spots = new Map<number, Coords>()
+      const at = (t: number) => {
+        const spot = spots.get(t) ?? pointAlong(way, t) ?? leg.to
+        spots.set(t, spot)
+        return spot
       }
+      const marker = new Marker({ element }).setLngLat(at(0.5)).addTo(map)
+      return [{ ...leg, mode: leg.mode, element, marker, at, t: 0.5, width: 0, shortWidth: 0 }]
+    })
+    // The chosen way keeps its place, and the others make room for it.
+    const byWeight = [...placed].sort((a, b) => Number(b.id === activeLeg) - Number(a.id === activeLeg))
+    const update = () => {
+      const pins: { x: number; y: number }[] = []
+      const shown = byWeight.flatMap((badge) => {
+        const { id, element, from, to, day } = badge
+        const [start, end] = [map.project(from), map.project(to)]
+        const length = start.dist(end)
+        element.classList.toggle('is-quiet', activeLeg !== null && id !== activeLeg)
+        element.hidden = focusedDay !== null && day !== focusedDay
+        if (element.hidden) return []
+        pins.push(start, end)
+        element.hidden = length < MIN_BADGE_LEG_PX && id !== activeLeg
+        return element.hidden ? [] : [{ badge, isShort: length < MIN_TIME_LEG_PX }]
+      })
+      const found = placeBadges(shown.map(({ badge, isShort }) => ({
+        width: isShort ? badge.shortWidth : badge.width, shortWidth: badge.shortWidth, at: (t: number) => map.project(badge.at(t)),
+      })), pins)
+      shown.forEach(({ badge, isShort }, i) => {
+        const spot = found[i]
+        badge.element.hidden = !spot
+        if (!spot) return
+        badge.element.classList.toggle('is-short', isShort || spot.short)
+        if (spot.t !== badge.t) badge.marker.setLngLat(badge.at(spot.t))
+        badge.t = spot.t
+      })
     }
-    update()
+    arrangeBadges.current = () => {
+      const measure = (short: boolean) => {
+        for (const { element } of placed) {
+          element.hidden = false
+          element.classList.toggle('is-short', short)
+        }
+        return placed.map(({ element }) => element.offsetWidth)
+      }
+      const [widths, shortWidths] = [measure(false), measure(true)]
+      placed.forEach((badge, i) => Object.assign(badge, { width: widths[i], shortWidth: shortWidths[i] }))
+      update()
+    }
     map.on('move', update)
     setBadges(placed.map((leg) => {
       const { id, element, mode, day } = leg
@@ -355,10 +393,19 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     }))
     return () => {
       map.off('move', update)
+      arrangeBadges.current = null
       setBadges([])
       placed.forEach(({ marker }) => marker.remove())
     }
   }, [map, legs, focusedDay, activeLeg])
+
+  // How much room they need is known once they are drawn, in their own font.
+  useLayoutEffect(() => {
+    arrangeBadges.current?.()
+    let current = true
+    void document.fonts?.ready.then(() => { if (current) arrangeBadges.current?.() })
+    return () => { current = false }
+  }, [badges])
 
   useEffect(() => {
     if (!map) return
