@@ -167,6 +167,8 @@ export function sampleTime(kind: DayKind, lng: number, today: string): string {
 }
 
 const ask = politeQueue(1100, 'The timetable service')
+/** Before asking again by hand, since after a failure the service is left alone for a while. */
+export const retryTimetables = () => ask.wake()
 /** The same answer serves every kind of transport between two places. */
 const answers = new Map<string, Promise<Option[]>>()
 

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { distanceKm, formatKm } from '../../lib/geo'
 import { findGoogleLink } from '../../lib/googleLink'
 import type { Coords, Meal, PlanItem } from '../../lib/types'
-import { nearbyFood } from '../../services/places'
+import { nearbyFood, outage } from '../../services/places'
 import { PlaceField } from '../bookings/PlaceField'
 import { placeUrl } from './travel'
 
@@ -26,7 +26,7 @@ export function MealFinder({ meal, dayTitle, near, ideas, time, onAdd, onUseIdea
   const [name, setName] = useState('')
   // About 100 m precision, which is close enough to walk from.
   const at = near && { lat: Number(near.coords.lat.toFixed(3)), lng: Number(near.coords.lng.toFixed(3)) }
-  const { data, isError, isLoading, refetch } = useQuery({
+  const { data, isError, isLoading, isPaused, refetch } = useQuery({
     queryKey: ['nearby-food', at],
     queryFn: ({ signal }) => (at ? nearbyFood(at, signal) : []),
     enabled: at !== null,
@@ -64,11 +64,16 @@ export function MealFinder({ meal, dayTitle, near, ideas, time, onAdd, onUseIdea
         <section aria-labelledby="food-near">
           <h3 id="food-near">Near {near.title}</h3>
           <div role="status">
+            {isPaused && <p className="form-note">Nearby places need a connection. You can type a name below.</p>}
             {isLoading && <p className="form-note">Looking nearby</p>}
             {data?.length === 0 && <p className="form-note">Nothing found within walking distance. Search by name below.</p>}
-            {isError && (
+            {isError && !isPaused && (
               <p className="form-note">
-                Nearby places are not loading. <button type="button" className="link" onClick={() => void refetch()}>Try again</button>, or type a name below.
+                Nearby places are not loading. <button type="button" className="link" onClick={() => {
+                  // After a failure the search is left alone for a while, unless you ask yourself.
+                  outage.until = 0
+                  void refetch()
+                }}>Try again</button>, or type a name below.
               </p>
             )}
           </div>

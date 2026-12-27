@@ -28,7 +28,7 @@ export function politeQueue(spacingMs: number, name: string) {
     busy = false
   }
 
-  return <T>(ask: (signal: AbortSignal) => Promise<T>, signal: AbortSignal, urgent = false): Promise<T> =>
+  const add = <T>(ask: (signal: AbortSignal) => Promise<T>, signal: AbortSignal, urgent = false): Promise<T> =>
     new Promise((resolve, reject) => {
       const run = async () => {
         try {
@@ -43,4 +43,6 @@ export function politeQueue(spacingMs: number, name: string) {
       else waiting.push(job)
       void work()
     })
+  /** For someone who asks again themselves: the next question goes out, at the usual pace. */
+  return Object.assign(add, { wake: () => { restUntil = 0 } })
 }

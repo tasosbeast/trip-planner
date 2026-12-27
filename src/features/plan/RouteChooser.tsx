@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { formatKm } from '../../lib/geo'
 import type { TravelMode } from '../../lib/types'
 import { profileFor } from '../../services/routes'
-import { bestJourney, mainMode, transitFor, type Journey, type TransitMode } from '../../services/transit'
+import { bestJourney, mainMode, retryTimetables, transitFor, type Journey, type TransitMode } from '../../services/transit'
 import { JourneySteps } from './JourneySteps'
 import { directionsUrl, TRAVEL_LABELS, TravelIcon } from './travel'
 import { journeysQuery, legKm, legTime, routeQuery, type Leg } from './useLegs'
@@ -49,8 +49,19 @@ export function RouteChooser({ leg, onChoose, onClose }: Props) {
         <section className="public-transport" aria-labelledby="public-transport">
           <h3 id="public-transport">Public transport</h3>
           <div role="status">
-            {timetables.isLoading && <p className="form-note">Looking at the timetables</p>}
-            {timetables.isError && <p className="form-note">The timetables are not answering. Try again in a minute.</p>}
+            {/* Without a connection the question waits, and is asked once there is one. */}
+            {timetables.isPaused ? <p className="form-note">Timetables need a connection. They appear here once you are online.</p>
+              : timetables.isLoading ? <p className="form-note">Looking at the timetables</p>
+              : timetables.isError && (
+                <p className="form-note">
+                  {timetables.isFetching ? 'Looking at the timetables again.' : 'The timetables are not answering.'}{' '}
+                  <button type="button" className="link" aria-disabled={timetables.isFetching} onClick={() => {
+                    if (timetables.isFetching) return
+                    retryTimetables()
+                    void timetables.refetch()
+                  }}>Try again</button>
+                </p>
+              )}
             {timetables.data && found.length === 0 && <p className="form-note">No timetables found for this journey.</p>}
           </div>
           <ul className="route-list">
