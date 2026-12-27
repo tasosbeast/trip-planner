@@ -30,6 +30,8 @@ const laneOffset = (lane: number) => LANE_START + LANE_WIDTH * lane
 /** An airport farther than this from the stop is left out of the day's view, where it would crowd the stops together. */
 const NEAR_TERMINAL_KM = 10
 const PULSE_MS = 2600
+/** Kept free around the name of the chosen stop, in pixels. */
+const LABEL_GAP = 8
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type Props = {
@@ -130,11 +132,32 @@ function addDayLayers(map: MapLibreMap) {
   map.addLayer({ id: 'pulse', type: 'circle', source: 'pulse', paint: { 'circle-color': '#fff', 'circle-radius': 4 } })
 }
 
-/** On wide screens the plan floats over the left of the map. */
-function clearArea() {
+/** On wide screens the plan floats over the left of the map. This is where it ends, or null when it covers nothing. */
+function planEdge() {
   const panel = document.querySelector('.plan-panel')?.getBoundingClientRect()
-  const wide = window.matchMedia('(min-width: 48rem)').matches
-  return { top: 96, right: 72, bottom: 96, left: wide && panel ? panel.right + 72 : 56 }
+  return panel && window.matchMedia('(min-width: 48rem)').matches ? panel.right : null
+}
+
+function clearArea() {
+  const edge = planEdge()
+  return { top: 96, right: 72, bottom: 96, left: edge === null ? 56 : edge + 72 }
+}
+
+/** Moves the name of the chosen stop aside where the plan or the edge of the map would cover it. It never leaves its pin. */
+function placeLabel(area: HTMLElement) {
+  for (const label of area.querySelectorAll<HTMLElement>('.pin-label')) {
+    const pin = label.parentElement!.getBoundingClientRect()
+    const width = label.offsetWidth
+    if (width === 0) continue
+    const map = area.getBoundingClientRect()
+    const middle = pin.left + pin.width / 2
+    const [left, right] = [(planEdge() ?? map.left) + LABEL_GAP, map.right - LABEL_GAP]
+    // With too little room for all of it, the start of the name matters most.
+    const wanted = Math.max(left - (middle - width / 2), Math.min(0, right - (middle + width / 2)))
+    const most = Math.max(0, (width - pin.width) / 2)
+    label.style.translate = `${Math.round(Math.min(Math.max(wanted, -most), most))}px`
+    label.classList.toggle('is-below', pin.top - label.offsetHeight - 2 * LABEL_GAP < map.top)
+  }
 }
 
 export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBooking, journey, onJourney, visible, onPlace }: Props) {
@@ -519,6 +542,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
         marker.remove()
         groups.delete(key)
       }
+      placeLabel(map.getContainer())
     }
     update()
     map.on('move', update)

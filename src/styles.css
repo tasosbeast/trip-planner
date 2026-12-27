@@ -225,7 +225,9 @@ button.leg-time:hover { text-decoration-color: currentColor; }
 .pin-label {
   position: absolute; bottom: calc(100% + 0.5rem); padding: 0.3125rem 0.75rem; white-space: nowrap;
   background: var(--ink); color: var(--night); border-radius: 0.75rem; font-size: 0.875rem; font-weight: 500;
+  max-width: min(20rem, 100vw - 2rem); overflow: hidden; text-overflow: ellipsis;
 }
+.pin-label.is-below { top: calc(100% + 0.5rem); bottom: auto; }
 
 .trip-map :is(.pin, .stay-marker)[hidden] { display: none; }
 
