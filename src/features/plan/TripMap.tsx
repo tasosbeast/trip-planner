@@ -174,7 +174,8 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
-  /** Goes up to build the map again once there is a connection. */
+  const [retrying, setRetrying] = useState(false)
+  /** Goes up to build the map again, once there is a connection or when you ask. */
   const [attempt, setAttempt] = useState(0)
   const [badges, setBadges] = useState<Badge[]>([])
   const arrangeBadges = useRef<(() => void) | null>(null)
@@ -210,6 +211,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       instance = new MapLibreMap({ container: container.current, center: [0, 30], zoom: 1, maxPitch: 65 })
     } catch {
       setFailed(true)
+      setRetrying(false)
       return
     }
     instance.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
@@ -229,10 +231,13 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     instance.on('load', () => {
       loaded = true
       setFailed(false)
+      setRetrying(false)
     })
     instance.on('error', () => {
       incomplete = true
-      if (!loaded) setFailed(true)
+      if (loaded) return
+      setFailed(true)
+      setRetrying(false)
     })
     instance.setStyle(STYLE_URL, { transformStyle: (_previous, next) => nightStyle(next) })
     setMap(instance)
@@ -768,7 +773,21 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       )}
       {failed && (
         <p className="map-message" role="status">
-          {navigator.onLine ? 'The map could not load. Try reloading the page.' : 'This part of the map is not saved on this device.'} Your plan still works.
+          {navigator.onLine ? 'The map could not load.' : 'This part of the map is not saved on this device.'} Your plan still works.
+          {navigator.onLine && (
+            <button
+              type="button"
+              className="link"
+              aria-disabled={retrying}
+              onClick={() => {
+                if (retrying) return
+                setRetrying(true)
+                setAttempt((n) => n + 1)
+              }}
+            >
+              {retrying ? 'Loading the map…' : 'Load the map again'}
+            </button>
+          )}
         </p>
       )}
     </div>

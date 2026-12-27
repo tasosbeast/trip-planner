@@ -185,6 +185,7 @@ button.leg-time:hover { text-decoration-color: currentColor; }
 
 .trip-map { position: absolute; inset: 0; }
 .map-canvas { position: absolute; inset: 0; font-family: inherit; background: var(--night); }
+.map-message .link { display: block; min-height: 2.75rem; }
 .map-message {
   position: absolute; inset: auto 1.5rem 3.5rem auto; max-width: 24rem;
   padding: 0.875rem 1.125rem; background: var(--raised); border: 1px solid var(--edge); border-radius: 1rem;
@@ -907,6 +908,8 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   [data-view='map'] .plan-panel { visibility: hidden; }
   /* Keep the map credits clear of the switch. */
   .trip-map .maplibregl-ctrl-bottom-right { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  /* Above the credits, which open at first. */
+  .map-message { inset: auto 1rem calc(9.5rem + env(safe-area-inset-bottom)); }
   .budget { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
   .budget h1 { margin-top: 0; }
   .trip-bar {

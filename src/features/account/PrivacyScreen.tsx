@@ -51,7 +51,7 @@ export function PrivacyScreen() {
         <h2>What stays on your device</h2>
         <p>
           Your sign-in, and copies of your trips and the map areas you looked at, so they open without a connection.
-          Signing out removes the trips and maps. Where you are is used only while “Start walking” or “Start the ride” is open, and is never saved or shown to the people on your trip. There are no cookies for ads. Tickets and photos you let the app read are read on your device.
+          Signing out removes the trips and maps. What you change in the example trip stays in that browser tab until you leave the example or close the tab. Where you are is used only while “Start walking” or “Start the ride” is open, and is never saved or shown to the people on your trip. There are no cookies for ads. Tickets and photos you let the app read are read on your device.
         </p>
       </section>
 

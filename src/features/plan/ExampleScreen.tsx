@@ -1,21 +1,26 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import type { Booking, PlanItem, SkippedMeal } from '../../lib/types'
 import { storedFile } from '../bookings/bookingOps'
 import type { BookingEditor } from '../bookings/editor'
 import type { PlanEditor } from './editor'
+import { forgetDraft, keepDraft, readDraft } from './exampleDraft'
 import { addItem, arrangeItems, moveItem, removeItem, shiftDates, shiftDays, updateItem, type DayChange } from './planOps'
 import { CalendarScreen } from '../calendar/CalendarScreen'
 import { PlanScreen, type PlanStart } from './PlanScreen'
 import { sampleTrip } from './sampleTrip'
 
-/** A trip to play with. Changes stay in memory and are gone on reload. */
+/** A trip to play with. Changes stay in this browser tab until you leave the example. */
 export function ExampleScreen() {
-  const [items, setItems] = useState<PlanItem[]>(sampleTrip.items)
-  const [bookings, setBookings] = useState<Booking[]>(sampleTrip.bookings)
-  const [skippedMeals, setSkippedMeals] = useState<SkippedMeal[]>([])
-  const [dates, setDates] = useState({ startDate: sampleTrip.startDate, endDate: sampleTrip.endDate })
+  const [first] = useState(() => readDraft() ?? sampleTrip)
+  const [items, setItems] = useState<PlanItem[]>(first.items)
+  const [bookings, setBookings] = useState<Booking[]>(first.bookings)
+  const [skippedMeals, setSkippedMeals] = useState<SkippedMeal[]>(first.skippedMeals)
+  const [dates, setDates] = useState({ startDate: first.startDate, endDate: first.endDate })
   const trip = useMemo(() => ({ ...sampleTrip, ...dates, items, bookings, skippedMeals }), [dates, items, bookings, skippedMeals])
+  useEffect(() => {
+    if (items !== first.items || bookings !== first.bookings || skippedMeals !== first.skippedMeals || dates.endDate !== first.endDate || dates.startDate !== first.startDate) keepDraft(trip)
+  }, [first, trip, items, bookings, skippedMeals, dates])
   /** Where the plan opens, or null while the calendar is shown. */
   const [start, setStart] = useState<PlanStart | null>({})
   const editor = useMemo<PlanEditor>(() => {
@@ -69,7 +74,7 @@ export function ExampleScreen() {
       editor={editor}
       bookingEditor={bookingEditor}
       actions={<>
-        <Link to="/" className="button quiet">Leave the example</Link>
+        <Link to="/" className="button quiet" onClick={forgetDraft}>Leave the example</Link>
         <button type="button" className="button quiet" onClick={() => setStart(null)}>Calendar</button>
       </>}
     />
