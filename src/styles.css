@@ -569,7 +569,8 @@ option { background: var(--panel); color: var(--ink); }
 .plan-day li span { overflow-wrap: anywhere; }
 .plan-day li time { font-size: 0.875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .plan-days li small { margin: 0; }
-.plan-day li .stop-warning { grid-column: 2 / -1; }
+.plan-day li .stop-warning, .plan-day li .stop-before { grid-column: 2 / -1; }
+.plan-days li .stop-before { display: block; color: var(--ink); }
 .plan-left li { padding: 0.3125rem 0; }
 .plan-left li > * { display: block; }
 .fields label.check { grid-template-columns: auto 1fr; align-items: start; gap: 0.75rem; color: var(--ink); cursor: pointer; }

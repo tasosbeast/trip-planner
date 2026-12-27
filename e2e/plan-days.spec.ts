@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const titles = (page: Page, name: string) => page.getByRole('region', { name, exact: true }).locator('.stop-title')
@@ -106,4 +107,43 @@ test('the sunset of the example stays in the evening, and is shown as fixed', as
   }
   // An estimate says nothing of the kind.
   await expect(dialog.getByRole('listitem').filter({ hasText: 'Belém Tower' })).not.toContainText('Fixed time')
+})
+
+test('another pace says which stops moved, and where they were', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/example')
+  await page.getByRole('button', { name: 'Plan my days', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Plan my days' })
+  /** Each stop with its day and time. */
+  const read = () => dialog.locator('.plan-day').evaluateAll((days) => Object.fromEntries(days.flatMap((d) => [...d.querySelectorAll('li')].map((li) =>
+    [li.querySelector('span')?.textContent ?? '', { day: d.getAttribute('aria-label') ?? '', time: li.querySelector('time')?.textContent ?? '', was: li.querySelector('.stop-before')?.textContent ?? '' }]))))
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+  // Nothing to compare with yet.
+  await expect(dialog.getByText(/compared with your last choice/)).toHaveCount(0)
+  await dialog.getByRole('checkbox', { name: /Also rearrange/ }).check()
+  let before = await read()
+  for (const pace of ['relaxed', 'full', 'normal']) {
+    await dialog.getByLabel('Pace').selectOption(pace)
+    const now = await read()
+    if (process.env.SHOT && pace === 'relaxed') {
+      await dialog.locator('.stop-before').first().scrollIntoViewIfNeeded()
+      await page.screenshot({ path: `${process.env.SHOT}/pace-${pace}.png` })
+    }
+    for (const [title, { day, time, was }] of Object.entries(now)) {
+      const old = before[title]
+      if (!old) expect(was, title).toBe('Was left in Ideas')
+      else if (old.day !== day) expect(was, title).toBe(`Was ${old.day}, ${old.time}`)
+      else if (Math.abs(minutes(old.time) - minutes(time)) >= 20) expect(was, title).toBe(`Was ${old.time}`)
+      else if (Math.abs(minutes(old.time) - minutes(time)) <= 10) expect(was, title).toBe('')
+    }
+    before = now
+  }
+  await expect(dialog.getByText('No stop moved compared with your last choice.')).toBeVisible()
+  await dialog.getByLabel('Pace').selectOption('relaxed')
+  await expect(dialog.getByText('3 stops moved compared with your last choice.')).toBeVisible()
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'LX Factory' })).toContainText('Was 17:45')
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations.map((v) => v.id)).toEqual([])
+  // The preview is gone once the plan is used.
+  await dialog.getByRole('button', { name: 'Use this plan' }).click()
+  await expect(page.getByText(/^Was /)).toHaveCount(0)
 })
