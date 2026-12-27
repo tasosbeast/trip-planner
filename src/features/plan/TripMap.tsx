@@ -9,7 +9,7 @@ import { distanceKm, flightArc, pointAlong } from '../../lib/geo'
 import { KIND_LABELS, sortBookings } from '../bookings/bookingOps'
 import { formatMinutes } from '../../lib/travelTime'
 import type { BookingKind, Coords, PlanItem, TravelMode, Trip } from '../../lib/types'
-import { placeBadges } from './badgeSpots'
+import { HEIGHT, PIN, placeBadges, touch, type Box } from './badgeSpots'
 import { itemsForDay } from './groupItems'
 import { lanes, lineOf, MAX_LANES } from './lanes'
 import { CLOSEST_ZOOM, pinGroups, zoomApart } from './pinGroups'
@@ -33,6 +33,8 @@ const NEAR_TERMINAL_KM = 10
 const PULSE_MS = 2600
 /** Kept free around the name of the chosen stop, in pixels. */
 const LABEL_GAP = 8
+/** Names shown for a group before the rest are only counted. */
+const MOST_NAMES = 8
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type Props = {
@@ -144,9 +146,9 @@ function clearArea() {
   return { top: 96, right: 72, bottom: 96, left: edge === null ? 56 : edge + 72 }
 }
 
-/** Moves the name of the chosen stop aside where the plan or the edge of the map would cover it. It never leaves its pin. */
+/** Moves the name of the chosen stop, or the names in a group, aside where the plan or the edge of the map would cover it. It never leaves its pin. */
 function placeLabel(area: HTMLElement) {
-  for (const label of area.querySelectorAll<HTMLElement>('.pin-label')) {
+  for (const label of area.querySelectorAll<HTMLElement>('.pin-label, .pin-names')) {
     const pin = label.parentElement!.getBoundingClientRect()
     const width = label.offsetWidth
     if (width === 0) continue
@@ -176,6 +178,8 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   const [attempt, setAttempt] = useState(0)
   const [badges, setBadges] = useState<Badge[]>([])
   const arrangeBadges = useRef<(() => void) | null>(null)
+  const badgeBoxes = useRef<Box[]>([])
+  const nameGroups = useRef<(() => void) | null>(null)
   const [stayPins, setStayPins] = useState<StayPin[]>([])
   const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
   const journeys = useMemo(() => locatedJourneys(trip), [trip])
@@ -370,6 +374,11 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
         if (spot.t !== badge.t) badge.marker.setLngLat(badge.at(spot.t))
         badge.t = spot.t
       })
+      badgeBoxes.current = shown.flatMap(({ badge, isShort }, i) => {
+        const spot = found[i]
+        return spot ? [{ ...map.project(badge.at(spot.t)), width: isShort || spot.short ? badge.shortWidth : badge.width, height: HEIGHT }] : []
+      })
+      nameGroups.current?.()
     }
     arrangeBadges.current = () => {
       const measure = (short: boolean) => {
@@ -394,6 +403,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     return () => {
       map.off('move', update)
       arrangeBadges.current = null
+      badgeBoxes.current = []
       setBadges([])
       placed.forEach(({ marker }) => marker.remove())
     }
@@ -515,7 +525,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   useEffect(() => {
     if (!map) return
     const pins = [...stopsShown.current, ...staysShown.current]
-    const groups = new Map<string, { marker: Marker; button: HTMLButtonElement; members: Shown[] }>()
+    const groups = new Map<string, { marker: Marker; button: HTMLButtonElement; members: Shown[]; center: Coords; width: number }>()
     let popup: Popup | null = null
 
     /** Lets you choose from a list where zooming in does not help. */
@@ -524,8 +534,13 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       const element = document.createElement('div')
       const opened = new Popup({ closeButton: false, focusAfterOpen: false, offset: 20, maxWidth: '17rem', className: 'pin-choice' }).setLngLat(at).setDOMContent(element).addTo(map!)
       popup = opened
+      // The list says the same as the names.
+      button.classList.add('is-open')
       setChoice({ pins: members, element, close: () => { opened.remove(); button.focus({ preventScroll: true }) } })
-      opened.on('close', () => setChoice((now) => (now?.element === element ? null : now)))
+      opened.on('close', () => {
+        button.classList.remove('is-open')
+        setChoice((now) => (now?.element === element ? null : now))
+      })
     }
 
     function open(members: Shown[], button: HTMLButtonElement, byKeyboard: boolean) {
@@ -543,6 +558,19 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
         // Where the plan does not cover the map.
         offset: [(clearArea().left - clearArea().right) / 2, 0], duration: reducedMotion() ? 0 : 700,
       })
+    }
+
+    /** Says "places" next to the number where that covers nothing else. */
+    const name = () => {
+      const alone = pins.filter((p) => !p.element.hidden).map((p) => ({ ...map.project(p.coords), width: PIN, height: PIN }))
+      const all = [...groups.values()].map((group) => ({ group, box: { ...map.project(group.center), width: PIN, height: PIN } }))
+      for (const own of all) {
+        const wide = { ...own.box, width: own.group.width }
+        const others = [...alone, ...badgeBoxes.current, ...all.flatMap((other) => (other === own ? [] : [other.box]))]
+        const fits = !others.some((other) => touch(wide, other, 4))
+        own.group.button.classList.toggle('is-named', fits)
+        if (fits) own.box = wide
+      }
     }
 
     const update = () => {
@@ -566,8 +594,19 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
         button.classList.toggle('is-faded', members[0]!.faded)
         const count = document.createElement('span')
         count.className = 'pin-count'
-        count.textContent = String(members.length)
-        button.append(count)
+        const word = document.createElement('span')
+        word.className = 'pin-places'
+        word.textContent = ' places'
+        count.append(String(members.length), word)
+        const names = document.createElement('span')
+        names.className = 'pin-names'
+        const listed = members.length > MOST_NAMES ? members.slice(0, MOST_NAMES - 1) : members
+        for (const text of [...listed.map((m) => m.title), ...(listed.length < members.length ? [`and ${members.length - listed.length} more`] : [])]) {
+          const line = document.createElement('span')
+          line.textContent = text
+          names.append(line)
+        }
+        button.append(count, names)
         const selected = members.find((m) => m.id === selectedId)
         button.classList.toggle('is-selected', !!selected)
         if (selected) {
@@ -577,20 +616,25 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
           button.append(label)
         }
         button.setAttribute('aria-label', `${members.length} places here: ${members.map((m) => m.title).join(', ')}`)
-        const center = members.reduce((b, { coords }) => b.extend(coords), new LngLatBounds()).getCenter()
+        const { lng, lat } = members.reduce((b, { coords }) => b.extend(coords), new LngLatBounds()).getCenter()
+        const center = { lng, lat }
         button.addEventListener('click', (event) => {
           event.stopPropagation()
           open(members, button, event.detail === 0)
         })
-        groups.set(key, { button, members, marker: new Marker({ element: button }).setLngLat(center).addTo(map) })
+        button.classList.add('is-named')
+        const marker = new Marker({ element: button }).setLngLat(center).addTo(map)
+        groups.set(key, { button, members, center, marker, width: count.offsetWidth })
       }
       for (const [key, { marker }] of groups) {
         if (keys.has(key)) continue
         marker.remove()
         groups.delete(key)
       }
+      name()
       placeLabel(map.getContainer())
     }
+    nameGroups.current = name
     update()
     map.on('move', update)
     // It may have been hidden, and then nothing was in view.
@@ -598,6 +642,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
     return () => {
       map.off('move', update)
       map.off('resize', update)
+      nameGroups.current = null
       popup?.remove()
       setChoice(null)
       groups.forEach(({ marker }) => marker.remove())

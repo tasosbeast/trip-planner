@@ -9,14 +9,14 @@ export type BadgeRoom = {
 }
 export type BadgeSpot = { t: number; short: boolean }
 
-const HEIGHT = 30
+export const HEIGHT = 30
 const GAP = 5
-const PIN = 28
+export const PIN = 28
 /** From the middle outwards, but not up to the stops at the ends. */
 const STEPS = [0.5, ...[0.05, 0.1, 0.15, 0.2, 0.25, 0.3].flatMap((d) => [0.5 - d, 0.5 + d])]
 
-type Box = Point & { width: number; height: number }
-const touch = (a: Box, b: Box, gap: number) =>
+export type Box = Point & { width: number; height: number }
+export const touch = (a: Box, b: Box, gap: number) =>
   Math.abs(a.x - b.x) < (a.width + b.width) / 2 + gap && Math.abs(a.y - b.y) < (a.height + b.height) / 2 + gap
 
 /**

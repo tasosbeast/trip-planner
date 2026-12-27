@@ -16,7 +16,7 @@ test.describe('on a phone', () => {
     await page.goto('/example')
     await page.getByRole('button', { name: 'Map', exact: true }).tap()
     const sintra = group(page, /Pena Palace.*Quinta da Regaleira|Quinta da Regaleira.*Pena Palace/)
-    await expect(sintra).toHaveText('2')
+    await expect(sintra.locator('.pin-count')).toHaveText('2 places')
     await expect(page.locator('.pin').and(page.getByRole('button', { name: 'Pena Palace' }))).toHaveCount(0)
     await shot(page, 'overview')
     await sintra.tap()
@@ -34,6 +34,34 @@ test.describe('on a phone', () => {
     await expect(pin('Quinta da Regaleira').locator('.pin-label')).toBeVisible()
     await shot(page, 'chosen')
   })
+})
+
+test('a group does not look like a stop, and names its places', async ({ page }) => {
+  await page.setViewportSize({ width: 1431, height: 1072 })
+  await page.goto('/example')
+  const sintra = group(page, /Pena Palace.*Quinta da Regaleira|Quinta da Regaleira.*Pena Palace/)
+  await expect(sintra.locator('.pin-places')).toBeVisible()
+  const names = sintra.locator('.pin-names')
+  await expect(names).toBeHidden()
+  await shot(page, 'groups')
+  await sintra.hover()
+  await expect(names).toBeVisible()
+  await expect(names.locator('span')).toHaveText(['Pena Palace', 'Quinta da Regaleira'])
+  await shot(page, 'names')
+  await page.mouse.move(900, 900)
+  await expect(names).toBeHidden()
+
+  // The same from the keyboard, and never behind the plan or outside the map.
+  const groups = page.locator('.pin-group')
+  for (let i = 0; i < await groups.count(); i++) {
+    await page.keyboard.press('Shift')
+    await groups.nth(i).focus()
+    const box = (await groups.nth(i).locator('.pin-names').boundingBox())!
+    await expect(groups.nth(i).locator('.pin-names')).toBeVisible()
+    expect(box.x).toBeGreaterThan(432)
+    expect(box.x + box.width).toBeLessThan(1431)
+    expect(box.y).toBeGreaterThan(0)
+  }
 })
 
 test('stops in the same place open a list', async ({ page }) => {
