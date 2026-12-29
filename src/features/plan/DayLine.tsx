@@ -406,7 +406,7 @@ function LegRow({ item, way, height, editing }: { item?: PlanItem; way: Leg | nu
 function TerminalRow({ terminal, label, onOpen }: { terminal: Terminal; /** For a stay. */ label: string; onOpen: (id: string) => void }) {
   const isStay = terminal.booking.kind === 'stay'
   return (
-    <button type="button" className="stop terminal" onClick={() => onOpen(terminal.booking.id)}>
+    <button type="button" className="stop terminal" data-stay={isStay ? terminal.booking.id : undefined} onClick={() => onOpen(terminal.booking.id)}>
       <span className="station" aria-hidden="true"><BookingIcon kind={terminal.booking.kind} /></span>
       <span className="stop-text"><span className="terminal-name">{isStay && <><small>{label}</small> </>}{terminal.name}</span></span>
       {isStay && terminal.time && <span className="stop-clock"><time>{terminal.time}</time></span>}

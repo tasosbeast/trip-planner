@@ -86,3 +86,27 @@ test('pointing at a stop in the list shows it on the map, and the other way roun
   await pin.click()
   await expect(page.locator('.pin-label:visible')).toHaveCount(1)
 })
+
+test('pointing at the hotel in the list shows it on the map, and the other way round', async ({ page }) => {
+  await page.setViewportSize({ width: 1363, height: 800 })
+  await page.goto('/example')
+  const row = page.locator('.day [data-stay]').first()
+  const id = (await row.getAttribute('data-stay'))!
+  await page.waitForTimeout(500)
+  await row.hover()
+  const lit = page.locator('.trip-map .is-pointed')
+  await expect(lit).toHaveCount(1)
+  const title = await page.locator('.pin-label.is-pointer').innerText()
+  await expect(row).toContainText(title)
+  await shot(page, 'hotel')
+  await page.mouse.move(1000, 700)
+  await expect(page.locator('.is-pointed')).toHaveCount(0)
+
+  // On a day further on it may stand alone. Its own pin lights up every day you sleep there.
+  const pin = page.locator('.stay-marker:not([hidden]) .stay-pin')
+  for (let i = 0; i < 3 && (await pin.count()) === 0; i++) await page.getByRole('button', { name: 'Day after' }).click()
+  await pin.first().hover()
+  await expect(page.locator('.pin-label.is-pointer')).toBeVisible()
+  await expect(page.locator(`[data-stay="${id}"].is-pointed`)).toHaveCount(await page.locator(`[data-stay="${id}"]`).count())
+  await shot(page, 'hotel-pin')
+})

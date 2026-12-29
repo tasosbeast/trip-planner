@@ -21,7 +21,7 @@ export function BookingList({ trip, onOpen }: { trip: Trip; onOpen: (id: string)
         <ul className="booking-rows">
           {sortBookings(trip.bookings).map((b) => (
             <li key={b.id}>
-              <button type="button" className="booking-row" onClick={() => onOpen(b.id)}>
+              <button type="button" className="booking-row" data-stay={b.kind === 'stay' ? b.id : undefined} onClick={() => onOpen(b.id)}>
                 <span className="booking-icon"><BookingIcon kind={b.kind} /></span>
                 <span className="booking-text">
                   <span>{b.title}</span>
@@ -46,7 +46,7 @@ export function DayBookings({ entries, onOpen }: { entries: DayBooking[]; onOpen
     <ul className="booking-rows on-day">
       {entries.map(({ booking, label, time }) => (
         <li key={booking.id}>
-          <button type="button" className="booking-row" onClick={() => onOpen(booking.id)}>
+          <button type="button" className="booking-row" data-stay={booking.kind === 'stay' ? booking.id : undefined} onClick={() => onOpen(booking.id)}>
             <span className="booking-icon"><BookingIcon kind={booking.kind} /></span>
             <span className="booking-text"><small>{label}</small> <span>{booking.title}</span></span>
             {time && <time>{time}</time>}

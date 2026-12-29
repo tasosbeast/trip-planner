@@ -255,12 +255,12 @@ button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit
 .pin-days { display: flex; gap: 0.1875rem; }
 .pin-days span { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; }
 .is-named .pin-days { display: none; }
-/* The stop you point at in the list, or here. */
+/* The stop or stay you point at in the list, or here. */
 .trip-map .is-pointed { z-index: 5; }
-.is-pointed :is(.pin-dot, .pin-count) { opacity: 1 !important; outline: 2px solid var(--ink); outline-offset: 2px; }
+.is-pointed :is(.pin-dot, .pin-count, .stay-pin) { opacity: 1 !important; outline: 2px solid var(--ink); outline-offset: 2px; }
 .is-pointed > .pin-label:not(.is-pointer) { display: none; }
 .pin-label.is-pointer { pointer-events: none; }
-[data-stop].is-pointed .stop::before { background: rgb(150 172 255 / 0.14); }
+:is([data-stop].is-pointed .stop, .terminal.is-pointed)::before, .booking-row.is-pointed { background: rgb(150 172 255 / 0.14); }
 .pin-group:hover .pin-count { background: var(--raised); }
 .pin-group.is-faded { z-index: 1; }
 .pin-group.is-faded .pin-count { opacity: 0.4; }
@@ -665,7 +665,7 @@ option { background: var(--panel); color: var(--ink); }
 }
 .journey-switch button[aria-pressed='true'] { background: var(--ink); color: var(--night); }
 
-.stay-marker { z-index: 2; }
+.stay-marker { z-index: 2; display: grid; justify-items: center; }
 .stay-pin { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.75rem; background: var(--ink); color: var(--night); box-shadow: 0 0 1.25rem rgb(238 242 255 / 0.4); }
 .stay-pin.is-away { opacity: 0.4; box-shadow: none; }
 

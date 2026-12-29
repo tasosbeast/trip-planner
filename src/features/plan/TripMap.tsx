@@ -65,6 +65,10 @@ type Choice = { pins: Shown[]; element: HTMLElement; close: () => void }
 type JourneyPin = { id: string; kind: BookingKind; label: string; title: string; element: HTMLElement }
 type Badge = { id: string; element: HTMLElement; mode: TravelMode; /** Of the lines to take, like M3 or 728. */ lines: string; time: string; about: string }
 
+/** Rows of the list that have a pin. */
+const POINTABLE = '[data-stop], [data-stay]'
+const pointedId = (row: Element | null) => row?.getAttribute('data-stop') ?? row?.getAttribute('data-stay') ?? null
+
 const located = (items: PlanItem[]) => items.flatMap((i) => (i.coords ? [{ ...i, coords: i.coords }] : []))
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -537,6 +541,8 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
     const placed = locatedStays(trip, focusedDay).map(({ coords, ...stay }) => {
       const element = document.createElement('div')
       element.className = 'stay-marker'
+      element.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') pointAt.current(stay.id) })
+      element.addEventListener('pointerleave', () => pointAt.current(null))
       return { ...stay, coords, element, marker: new Marker({ element }).setLngLat(coords).addTo(map) }
     })
     staysShown.current = placed.map((s) => ({ ...s, faded: s.away, color: 'var(--ink)', isStay: true, number: null }))
@@ -694,7 +700,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
     }
   }, [map, trip, focusedDay, selectedId, onSelect])
 
-  // Pointing at a stop in the list shows it on the map, and the other way round.
+  // Pointing at a stop or a stay in the list shows it on the map, and the other way round.
   useEffect(() => {
     if (!map) return
     const panel = document.querySelector('.plan-panel')
@@ -705,27 +711,28 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
       now = id
       clear()
       clear = () => {}
-      const stop = stopsShown.current.find((s) => s.id === id)
-      if (!id || !stop) return
-      const pin = stop.element.hidden ? groupOf.current?.(id) : stop.element
-      const row = [...(panel?.querySelectorAll('[data-stop]') ?? [])].find((e) => e.getAttribute('data-stop') === id)
+      const place = [...stopsShown.current, ...staysShown.current].find((s) => s.id === id)
+      if (!id || !place) return
+      const pin = place.element.hidden ? groupOf.current?.(id) : place.element
+      // A stay is on every day you sleep there.
+      const rows = [...(panel?.querySelectorAll(POINTABLE) ?? [])].filter((e) => pointedId(e) === id)
       const label = document.createElement('span')
       label.className = 'pin-label is-pointer'
-      label.textContent = stop.title
+      label.textContent = place.title
       pin?.append(label)
       pin?.classList.add('is-pointed')
-      row?.classList.add('is-pointed')
+      rows.forEach((row) => row.classList.add('is-pointed'))
       placeLabel(map.getContainer())
       clear = () => {
         label.remove()
         pin?.classList.remove('is-pointed')
-        row?.classList.remove('is-pointed')
+        rows.forEach((row) => row.classList.remove('is-pointed'))
       }
     }
     pointAt.current = point
     const over = (event: Event) => {
       if (event instanceof PointerEvent && event.pointerType !== 'mouse') return
-      point((event.target as Element).closest('[data-stop]')?.getAttribute('data-stop') ?? null)
+      point(pointedId((event.target as Element).closest(POINTABLE)))
     }
     const leave = () => point(null)
     panel?.addEventListener('pointerover', over)
@@ -833,7 +840,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
       )}
       {stayPins.map(({ id, title, element, away }) =>
         createPortal(
-          <button type="button" className={`stay-pin${away ? ' is-away' : ''}`} aria-label={`Stay: ${title}`} title={title} onClick={() => onOpenBooking(id)}>
+          <button type="button" className={`stay-pin${away ? ' is-away' : ''}`} aria-label={`Stay: ${title}`} onClick={() => onOpenBooking(id)}>
             <BookingIcon kind="stay" />
           </button>,
           element,
