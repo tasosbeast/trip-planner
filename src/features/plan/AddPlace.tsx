@@ -17,17 +17,50 @@ type Props = {
   /** With its number in OpenStreetMap, where it came from the search. */
   onAdd: (item: PlanItem, osmId?: string) => void
   /** What cannot be searched for. */
-  others: ReactNode
-  inputRef: Ref<HTMLInputElement>
+  others?: ReactNode
+  inputRef?: Ref<HTMLInputElement>
+  /** Opened inside a day or the ideas, whose name this is, to add one stop there. */
+  within?: string
+  /** Closes the one inside a day. byKey says that the focus has to go somewhere. */
+  onDone?: (byKey: boolean) => void
 }
 
-export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef }: Props) {
+export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef, within, onDone }: Props) {
   const [text, setText] = useState('')
   /** What belongs to the search lies over the plan, and only while you use it. */
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(within !== undefined)
   const area = useRef<HTMLDivElement>(null)
+  const done = useRef(onDone)
+  useEffect(() => { done.current = onDone }, [onDone])
   useEffect(() => {
-    if (!open) return
+    // With room below it for the answers. Where you pressed stays in sight.
+    if (within !== undefined) area.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [within])
+  const isEmpty = !text.trim()
+  useEffect(() => {
+    if (within === undefined) return
+    const leave = (event: Event) => {
+      const at = event.target as Node
+      // The button that opened this is gone by now.
+      if (!at.isConnected || area.current?.contains(at)) return
+      setOpen(false)
+      // What you wrote is not thrown away.
+      if (isEmpty) done.current?.(false)
+    }
+    // After the press is over, since what is below moves up.
+    const onKeyUp = (event: KeyboardEvent) => { if (event.key === 'Tab') leave(event) }
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') done.current?.(true) }
+    document.addEventListener('click', leave)
+    document.addEventListener('keyup', onKeyUp)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('click', leave)
+      document.removeEventListener('keyup', onKeyUp)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [within, isEmpty])
+  useEffect(() => {
+    if (!open || within !== undefined) return
     // Not on blur, since phones do not move the focus to what you press.
     const onLeave = (event: Event) => { if (!area.current?.contains(event.target as Node)) setOpen(false) }
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
@@ -39,7 +72,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
       document.removeEventListener('focusin', onLeave)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open])
+  }, [open, within])
   const link = findGoogleLink(text)
   const typed = link ? '' : text.trim().slice(0, 200)
   const { places, isError, isOffline, isWaiting, isSlow } = usePlaceSearch(typed, near)
@@ -58,18 +91,20 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
     }), (place && ('osmId' in place ? place.osmId : place.id)) ?? undefined)
     setText('')
     setOpen(false)
+    onDone?.(false)
   }
 
   return (
-    <div ref={area} className="add-place" role="search" aria-label="Add a stop">
+    <div ref={area} className={`add-place${within === undefined ? '' : ' is-within'}`} role="search" aria-label={within === undefined ? 'Add a stop' : `Add a stop to ${within}`}>
       <div className="add-row">
         <input
           ref={inputRef}
+          autoFocus={within !== undefined}
           type="search"
           value={text}
           maxLength={3000}
           placeholder="Add a place or a link"
-          aria-label="Add a place or an idea"
+          aria-label={within === undefined ? 'Add a place or an idea' : `Add a place to ${within}`}
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onChange={(e) => { setText(e.target.value); setOpen(true) }}
@@ -77,13 +112,13 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
         {others}
       </div>
       <div className="add-more" hidden={!open}>
-        <label>
+        {within === undefined && <label>
           Add to
           <select value={target ?? 'ideas'} onChange={(e) => onTarget(e.target.value === 'ideas' ? null : Number(e.target.value))}>
             <option value="ideas">Ideas</option>
             {days.map((label, i) => <option key={label} value={i}>{label}</option>)}
           </select>
-        </label>
+        </label>}
         {!text && <p>Search by name, or paste a link from Google Maps.</p>}
         {hasResults && (
           <ul className="place-results">

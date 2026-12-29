@@ -18,8 +18,9 @@ test('find a place, choose transport, edit, move and undo a removal', async ({ p
   await answerSearch(page)
   await page.goto('/example')
   await page.getByRole('button', { name: 'Add a stop to Saturday 15 May' }).click()
-  await expect(search(page)).toBeFocused()
-  await search(page).fill('belem')
+  const box = page.getByRole('searchbox', { name: 'Add a place to Saturday 15 May' })
+  await expect(box).toBeFocused()
+  await box.fill('belem')
   await page.getByRole('button', { name: /Tower of Belém/ }).first().click()
   await expect(titles(page, 'Saturday 15 May')).toHaveText(['Gulbenkian Museum', 'Time Out Market', 'Tower of Belém'])
 

@@ -274,6 +274,7 @@ button.leg-time:hover { text-decoration-color: currentColor; }
 /* It covers the plan while you search. */
 .add-place { position: relative; z-index: 7; margin-bottom: 0.625rem; }
 .add-place:not(:has(+ .plan-tools)) { margin-bottom: 1.5rem; }
+.add-place.is-within { margin: 0.5rem 0 0; scroll-margin-block: 5rem 17rem; }
 .add-row { display: flex; gap: 0.5rem; }
 .add-row input { flex: 1; min-width: 0; }
 .add-row .stop-menu > button { justify-content: center; width: 3rem; height: 3rem; padding: 0; color: var(--night); background: var(--ink); border-radius: 50%; }

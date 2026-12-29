@@ -1,6 +1,6 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { CalendarPlus } from 'lucide-react'
-import { Fragment, useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
+import { Fragment, useEffect, useId, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { BookingIcon } from '../bookings/BookingIcon'
 import { DayBookings } from '../bookings/BookingList'
 import type { DayBooking } from '../bookings/bookingOps'
@@ -52,6 +52,10 @@ export type Editing = {
   /** Puts an empty day at this place. Missing when the trip is as long as it can be. */
   onAddDay?: ((at: number) => void) | undefined
   onAddTo: (day: number | null) => void
+  /** The day whose search is open, and that search. */
+  adding: { day: number | null } | null
+  adder: (title: string, onDone: (byKey: boolean) => void) => ReactNode
+  onAdded: () => void
   onMoveTo: (id: string, day: number | null) => void
   onFindMeal: (day: number, missing: MissingMeal) => void
   onSkipMeal: (day: number, meal: Meal) => void
@@ -110,6 +114,9 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
   const drop = editing?.drop?.day === day ? editing.drop : null
   // A stay on the line of the day is not also above it.
   const onLine = legs.flatMap((l) => [l.arrival, l.departure]).flatMap((t) => (t?.booking.kind === 'stay' ? [t.booking.id] : []))
+
+  // Leaving the search with the keyboard goes back to the button that opened it.
+  const goesBack = useRef(false)
 
   return (
     <section
@@ -185,8 +192,11 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
         <p className="empty">{color ? 'Nothing planned yet' : 'Places you like but have not given a day'}</p>
       )}
       {items.length > 0 && prompts(null)}
-      {editing && (
-        <button type="button" className="add-stop" aria-label={`Add a stop to ${title}`} onClick={() => editing.onAddTo(day)}>
+      {editing?.adding && editing.adding.day === day ? editing.adder(title, (byKey) => {
+        goesBack.current = byKey
+        editing.onAdded()
+      }) : editing && (
+        <button ref={(button) => { if (button && goesBack.current) { goesBack.current = false; button.focus() } }} type="button" className="add-stop" aria-label={`Add a stop to ${title}`} onClick={() => editing.onAddTo(day)}>
           Add a stop
         </button>
       )}

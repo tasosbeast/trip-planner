@@ -89,6 +89,8 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
   const [focusedDay, setFocusedDay] = useState<number | null>(start?.view === 'map' ? start.day ?? null : null)
   const [view, setView] = useState<'plan' | 'map'>(start?.view ?? 'plan')
   const [target, setTarget] = useState<number | null>(null)
+  /** Where a stop is being added, in the plan itself. */
+  const [adding, setAdding] = useState<{ day: number | null } | null>(null)
   const [placing, setPlacing] = useState(false)
   const [form, setForm] = useState<{ item: PlanItem; isNew: boolean } | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -166,6 +168,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     if (!editor) return
     const date = days[at]
     editor.addDay(at)
+    setAdding(null)
     const follow = (day: number | null) => (day !== null && day >= at ? day + 1 : day)
     setFocusedDay(follow)
     setTarget(follow)
@@ -178,6 +181,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
 
   function undoAddDay(at: number) {
     editor?.removeDay(at)
+    setAdding(null)
     const follow = (day: number | null) => (day === null || day < at ? day : day === at ? null : day - 1)
     setFocusedDay(follow)
     setTarget(follow)
@@ -337,6 +341,12 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
   const chooseNights = (stop: PlanItem) =>
     setBooking({ mode: 'edit', booking: stayFrom(stop, trip.startDate, trip.endDate), isNew: true, instead: stop.id })
 
+  function addPlace(item: PlanItem, osmId?: string) {
+    add(item, osmId)
+    // Among the ideas it may be one of several to choose from.
+    if (canStay && item.type === 'stay' && item.dayIndex !== null) chooseNights(item)
+  }
+
   const startBooking = (kind: 'stay' | 'flight') => setBooking({ mode: 'edit', booking: newBooking(kind, trip.startDate, trip.endDate), isNew: true })
 
   const editing: Editing | undefined = editor && !readOnly ? {
@@ -362,9 +372,24 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     onAddDay: days.length < MOST_DAYS ? addDay : undefined,
     onAddTo: (day) => {
       setTarget(day)
-      search.current?.focus()
-      search.current?.scrollIntoView?.({ block: 'center' })
+      setAdding({ day })
     },
+    adding,
+    adder: (title, onDone) => (
+      <AddPlace
+        within={title}
+        days={dayLabels}
+        target={adding?.day ?? null}
+        onTarget={setTarget}
+        near={near}
+        onAdd={(item, osmId) => {
+          addPlace(item, osmId)
+          setFocusId(item.id)
+        }}
+        onDone={onDone}
+      />
+    ),
+    onAdded: () => setAdding(null),
     onMoveTo: (id, day) => {
       editor.move(id, day, null)
       setFocusedDay((current) => (current === null ? null : day))
@@ -412,11 +437,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               target={safeTarget}
               onTarget={setTarget}
               near={near}
-              onAdd={(item, osmId) => {
-                add(item, osmId)
-                // Among the ideas it may be one of several to choose from.
-                if (canStay && item.type === 'stay' && item.dayIndex !== null) chooseNights(item)
-              }}
+              onAdd={addPlace}
               others={
                 <StopMenu label="Add a stay, ticket or pin" sign={<Plus size={22} aria-hidden />} closes>
                   {bookingEditor && (['stay', 'flight'] as const).map((kind) => (
