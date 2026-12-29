@@ -3,7 +3,8 @@ import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, typ
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { BookingIcon } from '../bookings/BookingIcon'
-import { addDays } from '../../lib/dates'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { addDays, formatDay, tripDays } from '../../lib/dates'
 import { dayColor } from '../../lib/dayColors'
 import { distanceKm, flightArc, pointAlong } from '../../lib/geo'
 import { KIND_LABELS, sortBookings } from '../bookings/bookingOps'
@@ -13,7 +14,7 @@ import { HEIGHT, PIN, placeBadges, touch, type Box } from './badgeSpots'
 import { CANNOT_DRAW, canDrawMap } from './canDrawMap'
 import { itemsForDay } from './groupItems'
 import { lanes, lineOf, MAX_LANES } from './lanes'
-import { CLOSEST_ZOOM, pinGroups, zoomApart } from './pinGroups'
+import { CLOSEST_ZOOM, numberRuns, pinGroups, zoomApart } from './pinGroups'
 import { nightStyle, STYLE_URL } from './mapTheme'
 import './mapWorker'
 import { TRAVEL_LABELS, TravelIcon } from './travel'
@@ -29,8 +30,8 @@ const MIN_TIME_LEG_PX = 150
 /** How far to the right of the road a line runs, and how far apart lines on the same road are. */
 const [LANE_START, LANE_WIDTH] = [3, 5.5]
 const laneOffset = (lane: number) => LANE_START + LANE_WIDTH * lane
-/** An airport farther than this from the stop is left out of the day's view, where it would crowd the stops together. */
-const NEAR_TERMINAL_KM = 10
+/** An airport farther than this from the stop, or than this many times the way across the day, is left out of the view, where it would crowd the stops together. */
+const [NEAR_TERMINAL_KM, NEAR_TERMINAL_TIMES] = [10, 3]
 const PULSE_MS = 2600
 /** Kept free around the name of the chosen stop, in pixels. */
 const LABEL_GAP = 8
@@ -42,6 +43,8 @@ type Props = {
   trip: Trip
   legs: Leg[]
   focusedDay: number | null
+  /** null shows all days. */
+  onFocusDay: (day: number | null) => void
   selectedId: string | null
   onSelect: (id: string) => void
   onOpenBooking: (id: string) => void
@@ -56,7 +59,7 @@ type Props = {
 
 type StayPin = { id: string; title: string; element: HTMLElement; away: boolean }
 /** A stop or a stay as it stands on the map. */
-type Shown = { id: string; title: string; coords: Coords; element: HTMLElement; color: string; faded: boolean; isStay: boolean }
+type Shown = { id: string; title: string; coords: Coords; element: HTMLElement; color: string; faded: boolean; isStay: boolean; /** As in the list. null for ideas, stays and days that are not in focus. */ number: number | null }
 /** Pins in one place, to choose from. */
 type Choice = { pins: Shown[]; element: HTMLElement; close: () => void }
 type JourneyPin = { id: string; kind: BookingKind; label: string; title: string; element: HTMLElement }
@@ -144,7 +147,10 @@ function planEdge() {
 
 function clearArea() {
   const edge = planEdge()
-  return { top: 96, right: 72, bottom: 96, left: edge === null ? 56 : edge + 72 }
+  const shows = document.querySelector('.map-shows')?.getBoundingClientRect()
+  // On a phone the credits, which open at first, and the switch lie over the bottom.
+  const isLow = window.innerHeight < 560
+  return { top: Math.max(isLow ? 72 : 96, (shows?.bottom ?? 0) + 32), right: 72, bottom: edge === null && !isLow ? 184 : 96, left: edge === null ? 56 : edge + 72 }
 }
 
 /** Moves the name of the chosen stop, or the names in a group, aside where the plan or the edge of the map would cover it. It never leaves its pin. */
@@ -164,7 +170,7 @@ function placeLabel(area: HTMLElement) {
   }
 }
 
-export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBooking, journey, onJourney, visible, onPlace }: Props) {
+export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSelect, onOpenBooking, journey, onJourney, visible, onPlace }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const focusedPin = useRef<string | null>(null)
   /** The stop chosen on the map itself, where you already look at it. */
@@ -184,6 +190,11 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   const arrangeBadges = useRef<(() => void) | null>(null)
   const badgeBoxes = useRef<Box[]>([])
   const nameGroups = useRef<(() => void) | null>(null)
+  const groupOf = useRef<((id: string) => HTMLElement | null) | null>(null)
+  const pointAt = useRef<(id: string | null) => void>(() => {})
+  /** To come back to from all days. */
+  const lastDay = useRef<number | null>(null)
+  useEffect(() => { if (focusedDay !== null) lastDay.current = focusedDay }, [focusedDay])
   const [stayPins, setStayPins] = useState<StayPin[]>([])
   const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
   const journeys = useMemo(() => locatedJourneys(trip), [trip])
@@ -195,17 +206,20 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
   const latestLegs = useRef(drawn)
   useEffect(() => { latestLegs.current = drawn }, [drawn])
   // Changes only when places do, so editing a note does not move the map.
-  const nearby = [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)]
-    .map(({ coords }) => [coords.lng, coords.lat])
-    .concat(legs.flatMap(({ day, from, to, arrival, departure }) => (day === focusedDay && distanceKm(from, to) <= NEAR_TERMINAL_KM ? [arrival, departure].flatMap((t) => (t ? [[t.coords.lng, t.coords.lat]] : [])) : [])))
+  const places = [...located(focusedDay === null ? trip.items : itemsForDay(trip.items, focusedDay)), ...locatedStays(trip, focusedDay).filter((s) => !s.away)].map(({ coords }) => coords)
+  const across = focusedDay === null ? 0 : Math.max(0, ...places.flatMap((a, i) => places.slice(i + 1).map((b) => distanceKm(a, b))))
+  const nearTerminal = across > 0 ? Math.min(NEAR_TERMINAL_KM, across * NEAR_TERMINAL_TIMES) : NEAR_TERMINAL_KM
+  const nearby = places.map((coords) => [coords.lng, coords.lat])
+    .concat(legs.flatMap(({ day, from, to, arrival, departure }) => (day === focusedDay && distanceKm(from, to) <= nearTerminal ? [arrival, departure].flatMap((t) => (t ? [[t.coords.lng, t.coords.lat]] : [])) : [])))
   const date = focusedDay === null ? null : addDays(trip.startDate, focusedDay)
-  const hasNearby = nearby.length > 0
+  const dates = tripDays(trip.startDate, trip.endDate)
+  const firstDay = Math.min(...trip.items.flatMap((i) => (i.coords && i.dayIndex !== null ? [i.dayIndex] : [])))
   const showWay = nearby.length === 0 || (focusedDay === null && journey)
   const area = JSON.stringify([
     ...nearby.sort(),
     ...journeys.filter((j) => showWay && (date === null || (date >= j.startDate && date <= j.endDate)))
       .flatMap((j) => j.arc.filter((_, i) => i % 8 === 0).map((p) => [p.lng, p.lat])),
-  ]  )
+  ])
 
   useEffect(() => {
     if (!container.current) return
@@ -437,8 +451,9 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
         pin.type = 'button'
         pin.className = 'pin'
         pin.classList.toggle('is-idea', day === null)
-        const numbered = day !== null && day === focusedDay
+        const numbered = day !== null && (focusedDay === null || day === focusedDay)
         pin.classList.toggle('is-numbered', numbered)
+        pin.classList.toggle('is-filled', numbered && focusedDay !== null)
         pin.classList.toggle('is-faded', focusedDay !== null && day !== focusedDay)
         pin.classList.toggle('is-selected', selected)
         if (day !== null) pin.style.setProperty('--day', dayColor(day))
@@ -457,10 +472,12 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
           picked.current = item.id
           onSelect(item.id)
         })
+        pin.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') pointAt.current(item.id) })
+        pin.addEventListener('pointerleave', () => pointAt.current(null))
         const marker = new Marker({ element: pin }).setLngLat(item.coords).addTo(map)
         // Pins are rebuilt on every change, so hand keyboard focus to the replacement.
         if (focusedPin.current === item.id) pin.focus({ preventScroll: true })
-        return [{ id: item.id, title: item.title, coords: item.coords, faded: focusedDay !== null && day !== focusedDay, color: day === null ? 'var(--ink)' : dayColor(day), pin, marker }]
+        return [{ id: item.id, title: item.title, coords: item.coords, faded: focusedDay !== null && day !== focusedDay, color: day === null ? 'var(--ink)' : dayColor(day), number: numbered ? index + 1 : null, pin, marker }]
       }),
     )
     stopsShown.current = markers.map(({ pin, ...m }) => ({ ...m, element: pin, isStay: false }))
@@ -522,7 +539,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       element.className = 'stay-marker'
       return { ...stay, coords, element, marker: new Marker({ element }).setLngLat(coords).addTo(map) }
     })
-    staysShown.current = placed.map((s) => ({ ...s, faded: s.away, color: 'var(--ink)', isStay: true }))
+    staysShown.current = placed.map((s) => ({ ...s, faded: s.away, color: 'var(--ink)', isStay: true, number: null }))
     setStayPins(placed.map(({ id, title, element, away }) => ({ id, title, element, away })))
     return () => {
       setStayPins([])
@@ -569,14 +586,14 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       })
     }
 
-    /** Says "places" next to the number where that covers nothing else. */
+    /** Says in words what is here where that covers nothing else. */
     const name = () => {
       const alone = pins.filter((p) => !p.element.hidden).map((p) => ({ ...map.project(p.coords), width: PIN, height: PIN }))
       const all = [...groups.values()].map((group) => ({ group, box: { ...map.project(group.center), width: PIN, height: PIN } }))
       for (const own of all) {
         const wide = { ...own.box, width: own.group.width }
         const others = [...alone, ...badgeBoxes.current, ...all.flatMap((other) => (other === own ? [] : [other.box]))]
-        const fits = !others.some((other) => touch(wide, other, 4))
+        const fits = !own.group.members[0]!.faded && !others.some((other) => touch(wide, other, 4))
         own.group.button.classList.toggle('is-named', fits)
         if (fits) own.box = wide
       }
@@ -605,12 +622,29 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
         count.className = 'pin-count'
         const word = document.createElement('span')
         word.className = 'pin-places'
-        word.textContent = ' places'
-        count.append(String(members.length), word)
+        const stops = members.filter((m) => !m.isStay)
+        const stays = members.length - stops.length
+        const numbers = colors.size === 1 && stops.every((m) => m.number !== null) ? numberRuns(stops.map((m) => m.number!)) : null
+        if (numbers) {
+          // The same numbers as in the list.
+          word.textContent = stays > 1 ? ' + stays' : stays ? ' + stay' : ''
+          count.append(numbers, word)
+        } else {
+          // A number would read as that of a stop, so without room for the words there are only the colours of the days.
+          word.textContent = `${members.length} places`
+          const dots = document.createElement('span')
+          dots.className = 'pin-days'
+          for (const color of [...(colors.size > 0 ? colors : ['var(--ink)'])].slice(0, 4)) {
+            const dot = document.createElement('span')
+            dot.style.background = color
+            dots.append(dot)
+          }
+          count.append(dots, word)
+        }
         const names = document.createElement('span')
         names.className = 'pin-names'
         const listed = members.length > MOST_NAMES ? members.slice(0, MOST_NAMES - 1) : members
-        for (const text of [...listed.map((m) => m.title), ...(listed.length < members.length ? [`and ${members.length - listed.length} more`] : [])]) {
+        for (const text of [...listed.map((m) => (numbers && m.number ? `${m.number}  ${m.title}` : m.title)), ...(listed.length < members.length ? [`and ${members.length - listed.length} more`] : [])]) {
           const line = document.createElement('span')
           line.textContent = text
           names.append(line)
@@ -624,7 +658,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
           label.textContent = selected.title
           button.append(label)
         }
-        button.setAttribute('aria-label', `${members.length} places here: ${members.map((m) => m.title).join(', ')}`)
+        button.setAttribute('aria-label', `${numbers ? `${stops.length > 1 ? 'Stops' : 'Stop'} ${numbers}${word.textContent}` : `${members.length} places`} here: ${members.map((m) => m.title).join(', ')}`)
         const { lng, lat } = members.reduce((b, { coords }) => b.extend(coords), new LngLatBounds()).getCenter()
         const center = { lng, lat }
         button.addEventListener('click', (event) => {
@@ -644,6 +678,7 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       placeLabel(map.getContainer())
     }
     nameGroups.current = name
+    groupOf.current = (id) => [...groups.values()].find((g) => g.members.some((m) => m.id === id))?.button ?? null
     update()
     map.on('move', update)
     // It may have been hidden, and then nothing was in view.
@@ -652,11 +687,56 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
       map.off('move', update)
       map.off('resize', update)
       nameGroups.current = null
+      groupOf.current = null
       popup?.remove()
       setChoice(null)
       groups.forEach(({ marker }) => marker.remove())
     }
   }, [map, trip, focusedDay, selectedId, onSelect])
+
+  // Pointing at a stop in the list shows it on the map, and the other way round.
+  useEffect(() => {
+    if (!map) return
+    const panel = document.querySelector('.plan-panel')
+    let clear = () => {}
+    let now: string | null = null
+    const point = (id: string | null) => {
+      if (id === now) return
+      now = id
+      clear()
+      clear = () => {}
+      const stop = stopsShown.current.find((s) => s.id === id)
+      if (!id || !stop) return
+      const pin = stop.element.hidden ? groupOf.current?.(id) : stop.element
+      const row = [...(panel?.querySelectorAll('[data-stop]') ?? [])].find((e) => e.getAttribute('data-stop') === id)
+      const label = document.createElement('span')
+      label.className = 'pin-label is-pointer'
+      label.textContent = stop.title
+      pin?.append(label)
+      pin?.classList.add('is-pointed')
+      row?.classList.add('is-pointed')
+      placeLabel(map.getContainer())
+      clear = () => {
+        label.remove()
+        pin?.classList.remove('is-pointed')
+        row?.classList.remove('is-pointed')
+      }
+    }
+    pointAt.current = point
+    const over = (event: Event) => {
+      if (event instanceof PointerEvent && event.pointerType !== 'mouse') return
+      point((event.target as Element).closest('[data-stop]')?.getAttribute('data-stop') ?? null)
+    }
+    const leave = () => point(null)
+    panel?.addEventListener('pointerover', over)
+    panel?.addEventListener('pointerleave', leave)
+    return () => {
+      panel?.removeEventListener('pointerover', over)
+      panel?.removeEventListener('pointerleave', leave)
+      pointAt.current = () => {}
+      clear()
+    }
+  }, [map, trip, focusedDay, selectedId])
 
   const firstChoice = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (choice) firstChoice.current?.focus({ preventScroll: true }) }, [choice])
@@ -735,10 +815,20 @@ export function TripMap({ trip, legs, focusedDay, selectedId, onSelect, onOpenBo
           id,
         ),
       )}
-      {journeys.length > 0 && hasNearby && focusedDay === null && (
-        <div className="journey-switch" role="group" aria-label="Map area">
-          <button type="button" aria-pressed={journey} onClick={() => onJourney(true)}>Whole journey</button>
-          <button type="button" aria-pressed={!journey} onClick={() => onJourney(false)}>Destination</button>
+      {trip.items.some((i) => i.coords && i.dayIndex !== null) && (
+        <div className="map-shows">
+          <div className="journey-switch" role="group" aria-label="What the map shows">
+            <button type="button" aria-pressed={focusedDay !== null} onClick={() => { if (focusedDay === null) onFocusDay(Math.min(lastDay.current ?? firstDay, dates.length - 1)) }}>One day</button>
+            <button type="button" aria-pressed={focusedDay === null && !journey} onClick={() => onFocusDay(null)}>All days</button>
+            {journeys.length > 0 && <button type="button" aria-pressed={focusedDay === null && journey} onClick={() => { onFocusDay(null); onJourney(true) }}>Whole journey</button>}
+          </div>
+          {focusedDay !== null && dates[focusedDay] && (
+            <div className="day-switch" role="group" aria-label="Day on the map" style={{ '--day': dayColor(focusedDay) } as CSSProperties}>
+              <button type="button" aria-label="Day before" disabled={focusedDay === 0} onClick={() => onFocusDay(focusedDay - 1)}><ChevronLeft size={18} aria-hidden /></button>
+              <span role="status">{formatDay(dates[focusedDay], { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}</span>
+              <button type="button" aria-label="Day after" disabled={focusedDay === dates.length - 1} onClick={() => onFocusDay(focusedDay + 1)}><ChevronRight size={18} aria-hidden /></button>
+            </div>
+          )}
         </div>
       )}
       {stayPins.map(({ id, title, element, away }) =>

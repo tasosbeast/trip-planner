@@ -214,8 +214,11 @@ button.leg-time:hover { text-decoration-color: currentColor; }
 }
 .pin.is-numbered { z-index: 2; }
 .pin.is-numbered .pin-dot {
-  width: 1.75rem; height: 1.75rem; border: 0; background: var(--day); color: var(--night);
+  width: 1.625rem; height: 1.625rem; border-width: 2px; color: var(--day);
   font-size: 0.8125rem; font-weight: 650; line-height: 1;
+}
+.pin.is-filled .pin-dot {
+  width: 1.75rem; height: 1.75rem; border: 0; background: var(--day); color: var(--night);
   box-shadow: 0 0 1.25rem color-mix(in srgb, var(--day) 65%, transparent);
 }
 .pin.is-idea .pin-dot { border: 1.5px dashed var(--ink); }
@@ -242,6 +245,15 @@ button.leg-time:hover { text-decoration-color: currentColor; }
 }
 .pin-places { display: none; font-size: 0.8125rem; font-weight: 500; }
 .is-named .pin-places { display: inline; }
+.pin-days { display: flex; gap: 0.1875rem; }
+.pin-days span { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; }
+.is-named .pin-days { display: none; }
+/* The stop you point at in the list, or here. */
+.trip-map .is-pointed { z-index: 5; }
+.is-pointed :is(.pin-dot, .pin-count) { opacity: 1 !important; outline: 2px solid var(--ink); outline-offset: 2px; }
+.is-pointed > .pin-label:not(.is-pointer) { display: none; }
+.pin-label.is-pointer { pointer-events: none; }
+[data-stop].is-pointed .stop::before { background: rgb(150 172 255 / 0.14); }
 .pin-group:hover .pin-count { background: var(--raised); }
 .pin-group.is-faded { z-index: 1; }
 .pin-group.is-faded .pin-count { opacity: 0.4; }
@@ -623,8 +635,25 @@ option { background: var(--panel); color: var(--ink); }
 }
 .journey-pin span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .journey-pin svg { flex: none; }
-.journey-switch { position: absolute; z-index: 4; top: 1rem; right: 4rem; display: flex; padding: 0.25rem; background: rgb(26 37 80 / 0.92); border: 1px solid var(--edge); border-radius: 2rem; font-size: 0.875rem; }
-.journey-switch button { min-height: 2.25rem; padding: 0 0.875rem; border-radius: 2rem; font-weight: 500; }
+.map-shows { position: absolute; z-index: 4; top: 1rem; right: 4rem; display: flex; flex-flow: row-reverse wrap; justify-content: flex-start; gap: 0.5rem; pointer-events: none; }
+.map-shows > div { pointer-events: auto; }
+/* Beside the plan, not behind it. */
+@media (min-width: 48rem) {
+  .map-shows { left: calc(min(26rem, 42vw) + 1.75rem); }
+  .plan-panel ~ .trip-map .maplibregl-ctrl-attrib { max-width: calc(100vw - min(26rem, 42vw) - 3rem); }
+}
+.day-switch { display: flex; align-items: center; padding: 0.25rem; background: rgb(26 37 80 / 0.92); border: 1px solid var(--day); border-radius: 2rem; font-size: 0.875rem; }
+.day-switch span { min-width: 6rem; text-align: center; font-weight: 500; color: var(--day); }
+.day-switch button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; }
+.day-switch button:hover:not(:disabled) { background: rgb(150 172 255 / 0.14); }
+.day-switch button:disabled { opacity: 0.35; }
+.journey-switch { display: flex; padding: 0.25rem; background: rgb(26 37 80 / 0.92); border: 1px solid var(--edge); border-radius: 2rem; font-size: 0.875rem; }
+.journey-switch button { min-height: 2.25rem; padding: 0 0.875rem; border-radius: 2rem; font-weight: 500; white-space: nowrap; }
+@media (max-width: 24rem) {
+  .map-shows { right: 3.5rem; }
+  .journey-switch { font-size: 0.8125rem; }
+  .journey-switch button { padding: 0 0.5625rem; }
+}
 .journey-switch button[aria-pressed='true'] { background: var(--ink); color: var(--night); }
 
 .stay-marker { z-index: 2; }

@@ -32,6 +32,17 @@ export function pinGroups<T extends Spot>(spots: T[]): T[][] {
   }
 }
 
+/** Numbers of stops as one would say them, like 2–3 or 1, 3–5. */
+export function numberRuns(numbers: number[]): string {
+  const runs: [number, number][] = []
+  for (const n of [...numbers].sort((a, b) => a - b)) {
+    const last = runs.at(-1)
+    if (last && n === last[1] + 1) last[1] = n
+    else runs.push([n, n])
+  }
+  return runs.map(([from, to]) => (from === to ? from : `${from}–${to}`)).join(', ')
+}
+
 /** Where a place is on a flat map of the world as wide as 1. */
 const flat = ({ lat, lng }: Coords) => ({ x: lng / 360, y: Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI) })
 

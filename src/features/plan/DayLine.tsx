@@ -257,6 +257,7 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
   return (
     <li
       ref={(node) => { entry.current = node; setDropRef(node) }}
+      data-stop={item.id}
       className={`${isDropSpot ? 'drop-before' : ''}${drag.isDragging ? ' is-dragging' : ''}`}
     >
       {onLine && (index > 0 || way) && <LegRow item={item} way={way} height={gapHeight(straightKm ?? (way && straight(way)))} editing={editing} />}

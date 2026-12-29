@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { pinGroups, zoomApart } from './pinGroups'
+import { numberRuns, pinGroups, zoomApart } from './pinGroups'
 import { sampleTrip } from './sampleTrip'
 
 const at = (id: string, x: number, y = 0) => ({ id, x, y })
@@ -28,4 +28,10 @@ it('knows how far to zoom in, and when that is no use', () => {
   expect(zoomApart([pena!, { ...pena! }])).toBeNull()
   // Two in one place and one elsewhere still come apart from each other.
   expect(zoomApart([pena!, { ...pena! }, regaleira!])).toBeCloseTo(zoomApart([pena!, regaleira!])!)
+})
+
+it('writes the numbers of stops in a group', () => {
+  expect(numberRuns([3, 2])).toBe('2–3')
+  expect(numberRuns([4, 1, 3, 5, 10])).toBe('1, 3–5, 10')
+  expect(numberRuns([7])).toBe('7')
 })

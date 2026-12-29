@@ -19,6 +19,7 @@ for (const [width, height] of [[1431, 1072], [375, 760]] as const) {
     await page.setViewportSize({ width, height })
     await page.goto('/example')
     if (width < 768) await page.getByRole('button', { name: 'Map', exact: true }).click()
+    await page.getByRole('button', { name: 'All days' }).click()
     await expect(page.locator('.travel-badge:visible').first()).toBeVisible()
     // Lets the map settle on the whole trip.
     await page.waitForTimeout(500)

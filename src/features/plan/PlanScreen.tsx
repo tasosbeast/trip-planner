@@ -86,7 +86,10 @@ function middle(places: { coords: Coords | null }[]): Coords | null {
 
 export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, readOnly = false }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(start?.stop ?? null)
-  const [focusedDay, setFocusedDay] = useState<number | null>(start?.view === 'map' ? start.day ?? null : null)
+  /** null is all days. Until you choose, the map shows the day you came for, or else the first with a place on it. */
+  const [chosenDay, setFocusedDay] = useState<number | 'auto' | null>(start?.day ?? bar?.day ?? 'auto')
+  const firstDay = trip.items.reduce<number | null>((first, i) => (i.coords && i.dayIndex !== null && (first === null || i.dayIndex < first) ? i.dayIndex : first), null)
+  const focusedDay = chosenDay === 'auto' ? firstDay : chosenDay
   const [view, setView] = useState<'plan' | 'map'>(start?.view ?? 'plan')
   const [target, setTarget] = useState<number | null>(null)
   /** Where a stop is being added, in the plan itself. */
@@ -159,8 +162,8 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     setSelectedId((now) => (now === id ? null : id))
     setJourney(false)
     const day = items.find((i) => i.id === id)?.dayIndex ?? null
-    // Keep the overview unless a different day is in focus, which would hide the stop.
-    setFocusedDay((current) => (current === null ? null : day))
+    // Keep the overview unless a different day is in focus, which would hide the stop. An idea has no day of its own.
+    setFocusedDay((current) => (current === null ? null : day ?? current))
   }, [items])
 
   /** Bookings are real, so they keep their dates while the days of the plan move. */
@@ -170,7 +173,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     editor.addDay(at)
     setAdding(null)
     const follow = (day: number | null) => (day !== null && day >= at ? day + 1 : day)
-    setFocusedDay(follow)
+    setFocusedDay((day) => (day === 'auto' ? day : follow(day)))
     setTarget(follow)
     // What these would undo is counted in the days as they were.
     setRemoved(null)
@@ -183,7 +186,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     editor?.removeDay(at)
     setAdding(null)
     const follow = (day: number | null) => (day === null || day < at ? day : day === at ? null : day - 1)
-    setFocusedDay(follow)
+    setFocusedDay((day) => (day === 'auto' ? day : follow(day)))
     setTarget(follow)
     setRemoved(null)
     setPlanned(null)
@@ -231,7 +234,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     editor.add({ ...item, travelMode: mode })
     setSelectedId(item.id)
     setJourney(false)
-    setFocusedDay((current) => (current === null ? null : item.dayIndex))
+    setFocusedDay((current) => (current === null ? null : item.dayIndex ?? current))
   }
 
   /** The same for a place that is not on the day yet. beforeId is null for the end of the day. */
@@ -392,7 +395,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
     onAdded: () => setAdding(null),
     onMoveTo: (id, day) => {
       editor.move(id, day, null)
-      setFocusedDay((current) => (current === null ? null : day))
+      setFocusedDay((current) => (current === null ? null : day ?? current))
       setFocusId(id)
     },
   } : undefined
@@ -493,7 +496,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               currency={trip.currency}
               focused={focusedDay === index}
               onFocus={() => {
-                setFocusedDay(focusedDay === index ? null : index)
+                setFocusedDay(chosenDay === index ? null : index)
                 setSelectedId(null)
                 setTarget(index)
               }}
@@ -536,6 +539,15 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
         selectedId={selectedId}
         onSelect={select}
         onOpenBooking={openBooking}
+        onFocusDay={(day) => {
+          setFocusedDay(day)
+          setSelectedId(null)
+          setJourney(false)
+          if (day === null) return
+          setTarget(day)
+          // The list shows the same day.
+          if (panel.current) goToDay(panel.current, day, false)
+        }}
         journey={journey}
         onJourney={setJourney}
         visible={view === 'map'}

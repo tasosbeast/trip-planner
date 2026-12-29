@@ -4,8 +4,10 @@ test('zooming in close tilts the map, zooming out lays it flat again', async ({ 
   await page.route('https://tiles.openfreemap.org/**', (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] } }))
   await page.goto('/example')
   const compass = page.locator('.maplibregl-ctrl-compass .maplibregl-ctrl-icon')
+  // One day is seen from close by, all of them from above.
+  await expect(compass).toHaveAttribute('style', /rotateX\(45deg\)/)
+  await page.getByRole('button', { name: 'All days' }).click()
   await expect(compass).toHaveAttribute('style', /rotateX\(0deg\)/)
-  await page.getByRole('button', { name: 'Destination' }).click()
   await page.waitForTimeout(1500)
   await page.mouse.move(860, 400)
   const wheel = async (by: number) => {

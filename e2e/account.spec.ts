@@ -147,6 +147,6 @@ test('new people meet the example first', async ({ page }) => {
   await expect(page.getByRole('form')).toBeVisible()
   await shot(page, 'first-wide')
   await page.getByRole('link', { name: 'Look at an example trip' }).click()
-  // The city fills the map, and the flight waits behind its button.
-  await expect(page.getByRole('button', { name: 'Destination' })).toHaveAttribute('aria-pressed', 'true')
+  // The first day fills the map, and the flight waits behind its button.
+  await expect(page.getByRole('button', { name: 'One day' })).toHaveAttribute('aria-pressed', 'true')
 })
