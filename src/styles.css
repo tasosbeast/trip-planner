@@ -56,17 +56,17 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 .day-strip button[aria-current] small { color: inherit; }
 .day-strip button:focus-visible { outline-offset: -2px; }
 
-.day { margin-bottom: 2.25rem; }
+.day { margin-bottom: 2.75rem; }
 .day-heading .stop-menu > button { width: 2.25rem; padding: 0; justify-content: center; color: var(--ink-soft); background: transparent; }
 .day-heading .stop-menu > button:is(:hover, [aria-expanded='true']) { color: var(--ink); background: rgb(150 172 255 / 0.12); }
 .day-heading:has(.stop-menu-list) { position: relative; z-index: 5; }
 .day-heading {
-  display: flex; align-items: center; gap: 0.875rem; margin-bottom: 0.75rem;
+  display: flex; align-items: center; gap: 0.875rem; margin-bottom: 0.375rem;
   color: var(--ink-soft); font-size: 0.875rem; font-variant-numeric: tabular-nums;
 }
-.day-heading h2 { flex: 1; font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.015em; color: var(--day, var(--ink)); }
+.day-heading h2 { flex: 1; font-size: 1.25rem; font-weight: 500; letter-spacing: -0.015em; color: var(--day, var(--ink)); }
 .day-heading h2 button {
-  min-height: 2.25rem; padding: 0 0.875rem; margin-left: -0.375rem; border-radius: 2rem; font-weight: inherit;
+  min-height: 2.5rem; padding: 0 1rem; margin-left: -0.375rem; border-radius: 2rem; font-weight: inherit;
   background: color-mix(in srgb, var(--day) 13%, transparent); transition: background 0.2s, color 0.2s;
 }
 .day-heading h2 button:hover { background: color-mix(in srgb, var(--day) 24%, transparent); }
@@ -74,7 +74,6 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
   background: var(--day); color: var(--night);
   box-shadow: 0 0 1.75rem color-mix(in srgb, var(--day) 45%, transparent);
 }
-.day-heading .cost { color: var(--ink); font-weight: 500; }
 
 .stops { list-style: none; isolation: isolate; }
 .stops li { position: relative; scroll-margin-block: 1rem; }
@@ -93,10 +92,10 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 }
 .day.is-focused .leg::before { filter: drop-shadow(0 0 5px var(--day)); }
 .leg-icon {
-  position: absolute; left: calc(var(--rail) / 2 - 0.875rem); display: grid; place-items: center;
-  width: 1.75rem; height: 1.75rem; border-radius: 0.625rem; background: var(--raised); color: var(--day);
+  position: absolute; left: calc(var(--rail) / 2 - 0.75rem); display: grid; place-items: center;
+  width: 1.5rem; height: 1.5rem; border-radius: 0.5rem; background: var(--panel); color: var(--day);
 }
-.leg-mode { color: var(--ink); }
+.leg-icon svg { width: 1rem; height: 1rem; }
 /* Close to its heading, which it belongs to. */
 .weather {
   --tone: #a3b1de; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 0.875rem; margin: 0 0 1rem; padding: 0.75rem 1rem 0.75rem 0.875rem;
@@ -125,13 +124,19 @@ button { font: inherit; font-variation-settings: inherit; color: inherit; backgr
 .today .weather { margin: 1rem 0 0; font-size: 1rem; }
 .weather.is-expected { margin: 1.25rem 0 0; }
 .weather-credit { margin-top: 2rem; font-size: 0.8125rem; color: var(--ink-soft); }
-.day-travel { display: flex; flex-wrap: wrap; gap: 0 0.875rem; margin: -0.375rem 0 0.75rem 0.5rem; font-size: 0.875rem; color: var(--ink-soft); }
-.leg-time { color: var(--ink); white-space: nowrap; }
-.terminal .station { border-color: transparent; background: var(--ink); color: var(--night); }
+/* What there is to know of a day, quieter than its stops. */
+.day-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.875rem; margin: 0 0 0.875rem 0.25rem; font-size: 0.875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.day-travel { display: flex; flex-wrap: wrap; gap: 0 0.875rem; }
+.weather-line { display: flex; align-items: center; gap: 0.4375rem; min-height: 2.25rem; text-align: left; }
+.weather-line svg { flex: none; }
+.weather-line:is(:hover, [aria-expanded='true']) { color: var(--ink); }
+.weather-line[aria-expanded='true'] > :last-child { rotate: 180deg; }
+.leg-time { white-space: nowrap; }
+.terminal .station { border-color: transparent; background: var(--raised); color: var(--ink); }
 .terminal-name small { font-size: 0.8125rem; font-weight: 350; color: var(--ink-soft); }
 .terminal .station svg { width: 1rem; height: 1rem; }
-button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 0.25em; cursor: pointer; }
-button.leg-time:hover { text-decoration-color: currentColor; }
+button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit; text-decoration: underline; text-decoration-color: rgb(150 172 255 / 0.35); text-underline-offset: 0.25em; cursor: pointer; }
+:is(button.leg-time, .leg-pick):hover { color: var(--ink); text-decoration-color: currentColor; }
 .route-list { list-style: none; display: grid; gap: 0.5rem; padding: 0; }
 .route-pick {
   display: grid; grid-template-columns: auto 1fr auto 4rem; align-items: center; gap: 0.75rem; width: 100%;
@@ -170,10 +175,12 @@ button.leg-time:hover { text-decoration-color: currentColor; }
   box-shadow: 0 0 1.25rem color-mix(in srgb, var(--day, var(--ink)) 60%, transparent);
 }
 .stop-text { padding-top: 0.25rem; }
-.stop-title, .terminal-name { display: block; font-weight: 450; }
+.stop-title { display: block; font-size: 1.0625rem; font-weight: 550; }
+.terminal-name { display: block; font-weight: 400; }
 .stop-notes { display: block; font-size: 0.8125rem; color: var(--ink-soft); }
 .stop-clock { padding-top: 0.25rem; text-align: right; white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .stop-clock > * { display: block; }
+.stop-clock time { color: var(--ink); font-weight: 500; }
 .stop-stay { font-size: 0.8125rem; }
 .stop.is-draggable .stop-clock:hover time { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .empty { color: var(--ink-soft); }
@@ -295,8 +302,9 @@ button.leg-time:hover { text-decoration-color: currentColor; }
   position: absolute; inset: calc(100% + 0.375rem) 0 auto; padding: 0.375rem 0.875rem 0.625rem; font-size: 0.875rem; color: var(--ink-soft);
   background: var(--raised); border: 1px solid var(--edge); border-radius: 1.25rem; box-shadow: 0 1rem 2.5rem rgb(3 6 20 / 0.55);
 }
-.plan-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
-.plan-tools .button { flex: 1 0 auto; min-height: 2.5rem; padding: 0 0.875rem; font-size: 0.875rem; }
+.plan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin-bottom: 1.25rem; }
+.plan-tools .link { min-height: 2.5rem; font-size: 0.875rem; color: var(--ink-soft); }
+.plan-tools .button { flex: none; min-height: 2.5rem; padding: 0 0.875rem; font-size: 0.875rem; }
 /* An open menu covers what follows it. */
 .trip-header:has(.stop-menu-list) { position: relative; z-index: 8; }
 .first-steps { margin-bottom: 2rem; padding: 0.875rem; border: 1px solid var(--edge); border-radius: 1.25rem; }
@@ -351,7 +359,7 @@ option { background: var(--panel); color: var(--ink); }
   width: max-content; max-width: 18rem; padding: 0.5rem 1rem; color: var(--night); background: var(--ink); border-radius: 1rem;
   font-weight: 500; cursor: grabbing;
 }
-.leg-pick { margin-left: -0.25rem; font-size: 0.8125rem; }
+.leg-pick { margin-left: -0.25rem; font-size: 0.8125rem; color: inherit; }
 
 .stop-details { position: relative; padding: 0.5rem 0 0.25rem calc(var(--rail) + 0.75rem); font-size: 0.875rem; color: var(--ink-soft); }
 .stop-details.on-line::before {
@@ -621,6 +629,7 @@ option { background: var(--panel); color: var(--ink); }
 }
 .booking-row:hover { background: rgb(150 172 255 / 0.09); }
 .booking-icon { display: grid; place-items: center; width: var(--rail); height: var(--rail); border-radius: 0.625rem; background: var(--ink); color: var(--night); }
+.on-day .booking-icon { background: var(--raised); color: var(--ink); }
 .booking-text { min-width: 0; overflow-wrap: anywhere; }
 .booking-text small { font-size: 0.8125rem; color: var(--ink-soft); }
 .booking-row time { font-size: 0.875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
@@ -914,7 +923,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 
 /* Fingers need more room than a mouse. */
 @media (pointer: coarse) {
-  .add-stop, .stop-actions > :not(.stop-menu), .stop-menu > button, .stop-menu-list > *, .stop-fixes button, .meal-find, .meal-skip, .add-more select, .leg-pick, button.leg-time, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button { min-height: 2.75rem; }
+  .add-stop, .stop-actions > :not(.stop-menu), .stop-menu > button, .stop-menu-list > *, .stop-fixes button, .meal-find, .meal-skip, .add-more select, .leg-pick, button.leg-time, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button, .weather-line, .plan-tools :is(.link, .button) { min-height: 2.75rem; }
   .trip-map .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
   .stop::before { inset-block: -0.4375rem; }
   .today-list .link, .today-gap a, .today-stay > .link, .today-ways a, .today-current a { display: inline-flex; align-items: center; min-height: 2.75rem; }
@@ -943,6 +952,9 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
   .trip-header p { margin-top: 0.25rem; font-size: 0.875rem; }
   .add-place:not(:has(+ .plan-tools)), .plan-tools { margin-bottom: 1.125rem; }
   .day-heading { gap: 0.625rem; }
+  /* So that dates stay on one line. */
+  .day-heading h2 { font-size: clamp(1rem, 4.6vw, 1.25rem); }
+  .day-heading h2 button { padding: 0 0.75rem; }
   .route-pick { grid-template-columns: auto 1fr auto auto; gap: 0.625rem; }
   .day-strip { top: -1rem; margin-inline: -1.25rem; }
   .trip-map { visibility: hidden; }

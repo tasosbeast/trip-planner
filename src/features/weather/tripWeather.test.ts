@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { newBooking } from '../bookings/bookingOps'
 import { newItem } from '../plan/planOps'
 import { dayAreas } from './tripWeather'
-import { conditions, forecastText, typicalText } from './words'
+import { conditions, forecastText, shortText, typicalText } from './words'
 
 const LISBON = { lat: 38.71, lng: -9.14 }
 const PORTO = { lat: 41.15, lng: -8.61 }
@@ -40,4 +40,11 @@ it('says it in words', () => {
   expect(forecastText({ date: '', code: 0, min: 20, max: 20.3, rain: 4 })).toBe('Clear sky, 20°')
   expect(typicalText({ min: 14.4, max: 26.3, rain: 0.31 })).toBe('Usually 14 to 26° at this time of year, rain on about 3 days in 10')
   expect(typicalText({ min: 24, max: 33, rain: 0.02 })).toContain('hardly any rain')
+})
+
+it('one line above a day says only what matters', () => {
+  expect(shortText({ typical: { min: 14.4, max: 24.3, rain: 0.22 } })).toBe('Usually 14 to 24°, rain 2 days in 10')
+  expect(shortText({ typical: { min: 24, max: 33, rain: 0.02 } })).toBe('Usually 24 to 33°, hardly any rain')
+  expect(shortText({ forecast: { date: '2027-05-12', code: 61, min: 12.4, max: 23.6, rain: 70 } })).toBe('Light rain, 12 to 24°, 70% rain')
+  expect(shortText({})).toBeNull()
 })

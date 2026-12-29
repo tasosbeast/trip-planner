@@ -11,7 +11,7 @@ import { formatMoney } from '../../lib/money'
 import { formatMinutes } from '../../lib/travelTime'
 import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { DayWeather } from '../weather/useTripWeather'
-import { WeatherCard } from '../weather/Weather'
+import { WeatherLine } from '../weather/Weather'
 import type { PlanEditor } from './editor'
 import { MealPrompt } from './MealPrompt'
 import { hasHours, type HoursProblem } from './hoursCheck'
@@ -141,13 +141,14 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
           </StopMenu>
         )}
       </div>
-      {color && totalKm > 0 && (
-        <p className="day-travel">
-          <span title={legs.every((way) => way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>
-          {travel > 0 && <span>About {formatMinutes(travel)} of travel</span>}
-        </p>
-      )}
-      <WeatherCard weather={weather} />
+      <WeatherLine weather={weather}>
+        {color && totalKm > 0 && (
+          <p className="day-travel">
+            <span title={legs.every((way) => way.route) ? 'Along the roads' : 'Partly in a straight line'}>{formatKm(totalKm)}</span>
+            {travel > 0 && <span>About {formatMinutes(travel)} of travel</span>}
+          </p>
+        )}
+      </WeatherLine>
       <DayBookings entries={bookings.filter((b) => !onLine.includes(b.booking.id))} onOpen={onOpenBooking} />
 
       {items.length > 0 && (

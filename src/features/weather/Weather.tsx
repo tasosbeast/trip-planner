@@ -1,11 +1,11 @@
 import {
-  Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudRainWind, CloudSnow, CloudSun, CloudSunRain, Droplet, Sun, Thermometer, ThermometerSun, type LucideIcon,
+  ChevronDown, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudRainWind, CloudSnow, CloudSun, CloudSunRain, Droplet, Sun, Thermometer, ThermometerSun, type LucideIcon,
 } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Forecast, Typical } from '../../services/weather'
 import type { Conditions } from '../packing/packing'
 import type { DayWeather } from './useTripWeather'
-import { conditionsText, forecastText, rainChance, rainyDays, rainyDaysText, skyOf, typicalText, type SkyKind } from './words'
+import { conditionsText, forecastText, rainChance, rainyDays, rainyDaysText, shortText, skyOf, typicalText, type SkyKind } from './words'
 
 type Tone = 'sunny' | 'dull' | 'wet' | 'icy' | 'stormy'
 type Look = { Icon: LucideIcon; tone: Tone }
@@ -73,6 +73,28 @@ function TypicalCard({ typical }: { typical: Typical }) {
 export function WeatherCard({ weather }: { weather: DayWeather | undefined }) {
   if (weather?.forecast) return <ForecastCard forecast={weather.forecast} />
   return weather?.typical ? <TypicalCard typical={weather.typical} /> : null
+}
+
+/** One quiet line above a day's stops, next to what else is known of the day. It opens the card. */
+export function WeatherLine({ weather, children }: { weather: DayWeather | undefined; children?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const card = useId()
+  const text = weather && shortText(weather)
+  if (!text) return children ? <div className="day-facts">{children}</div> : null
+  const { Icon } = weather.forecast ? LOOKS[skyOf(weather.forecast.code)?.kind ?? 'cloudy'] : lookOf({ ...weather.typical!, rainy: weather.typical!.rain >= 0.2 })
+  return (
+    <>
+      <div className="day-facts">
+        <button type="button" className="weather-line" aria-expanded={open} aria-controls={open ? card : undefined} onClick={() => setOpen(!open)}>
+          <Icon size={18} strokeWidth={1.6} aria-hidden />
+          <span>{text}</span>
+          <ChevronDown size={14} aria-hidden />
+        </button>
+        {children}
+      </div>
+      {open && <div id={card}><WeatherCard weather={weather} /></div>}
+    </>
+  )
 }
 
 /** What to pack for, over the whole trip. */

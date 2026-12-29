@@ -49,4 +49,13 @@ export function conditions(days: DayWeather[]): Conditions | null {
 
 export const conditionsText = ({ min, max, rainy }: Conditions) => `Expect ${degrees(min, max)}${rainy ? ', with some rain' : ''}.`
 
+/** The same, short enough for one line above a day. */
+export function shortText({ forecast, typical }: DayWeather): string | null {
+  if (forecast) {
+    const chance = rainChance(forecast)
+    return [skyOf(forecast.code)?.text, degrees(forecast.min, forecast.max), chance !== null && `${chance}% rain`].filter(Boolean).join(', ')
+  }
+  return typical ? `Usually ${degrees(typical.min, typical.max)}, ${rainyDaysText(typical).replace('on about ', '')}` : null
+}
+
 export const typicalText = (typical: Typical) => `Usually ${degrees(typical.min, typical.max)} at this time of year, ${rainyDaysText(typical)}`
