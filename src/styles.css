@@ -757,6 +757,9 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 }
 .auth h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); }
 .auth-intro p { margin: 1.25rem 0 2rem; font-size: 1.125rem; color: var(--ink-soft); }
+.auth-intro .auth-price { margin: 2rem 0 0.5rem; font-weight: 500; color: var(--ink); }
+.auth-uses { margin: 0; padding-left: 1.125rem; line-height: 1.6; color: var(--ink-soft); }
+.auth-uses li { margin-top: 0.25rem; }
 
 .auth h2:focus { outline: none; }
 .auth-choice { display: none; }

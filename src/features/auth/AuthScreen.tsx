@@ -121,6 +121,16 @@ export function AuthScreen() {
             <button type="button" className="button quiet" onClick={() => start('sign-in')}>Sign in</button>
           </div>
         )}
+        {!invited && (
+          <>
+            <p className="auth-price">Free to use. No card needed.</p>
+            <ul className="auth-uses">
+              <li>See each day on a map, with the travel time between stops</li>
+              <li>Keep tickets, stays, budget and packing list in one place</li>
+              <li>Share the trip, and plan it with the people coming along</li>
+            </ul>
+          </>
+        )}
       </div>
       <form className={`sheet fields ${open ? '' : 'is-waiting'}`} aria-labelledby="auth-title" onSubmit={submit} onFocus={() => setOpen(true)}>
         {accountDeleted && <p className="form-note" role="status">Your account is deleted.</p>}

@@ -8,7 +8,7 @@ type Point = [number, number]
 /** Four days in Lisbon, placed on the picture where the text and the form leave room. */
 const DAYS: { stops: Point[]; walks: number[] }[] = [
   { stops: [[1150, 140], [1041, 308], [1105, 455], [1180, 606]], walks: [1] },
-  { stops: [[130, 1015], [430, 968], [705, 1098], [880, 1064], [1000, 996]], walks: [2] },
+  { stops: [[130, 1125], [430, 1085], [705, 1165], [880, 1130], [1000, 1070]], walks: [2] },
   { stops: [[1180, 606], [1296, 862], [1190, 1000], [1085, 1120]], walks: [1] },
   { stops: [[95, 215], [430, 168], [735, 120], [905, 190], [1041, 308]], walks: [2] },
 ]
