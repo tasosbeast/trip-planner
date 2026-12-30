@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { PlanItem } from '../../lib/types'
 import { newItem } from './planOps'
-import { arrivals, earliestTimes, isTooSoon, offeredTime, overlaps, tooSoon } from './timing'
+import { arrivals, earliestTimes, guesses, isTooSoon, offeredTime, overlaps, tooSoon } from './timing'
 import type { Leg } from './useLegs'
 
 const DATE = '2027-01-04'
@@ -60,4 +60,9 @@ it('says what a set time overlaps, but still lets you choose it', () => {
   // How long you stay is up to you, and then nothing is guessed.
   expect(overlaps([{ ...tower, visitMinutes: 45 }, cafe], [walk('Cafe', 4)], DATE).size).toBe(0)
   expect(overlaps([tower, stop('Cafe', { time: '12:30' })], [walk('Cafe', 4)], DATE).size).toBe(0)
+})
+
+it('guesses when you get to stops without a time, to the nearest five minutes', () => {
+  const items = [stop('Palace', { time: '10:00', visitMinutes: 60 }), stop('Garden', { visitMinutes: 30 }), stop('Tower', { time: '15:00' })]
+  expect([...guesses(items, [walk('Garden', 13), walk('Tower', 10)], DATE)]).toEqual([['Garden', '11:15']])
 })

@@ -81,6 +81,11 @@ export function arrivals(items: PlanItem[], legs: Leg[], date: string): Map<stri
   return times
 }
 
+/** About when you get to the stops without a time of their own, as the calendar shows them. */
+export function guesses(items: PlanItem[], legs: Leg[], date: string): Map<string, string> {
+  return new Map([...arrivals(items, legs, date)].flatMap(([id, { arrive, isSet }]) => (isSet ? [] : [[id, timeOf(near(arrive))]])))
+}
+
 /**
  * The soonest you can be at each stop of a day: when you get to the ones before it, how long you
  * said you stay there, and the way. A stay you did not fill in is not guessed, so it counts as nothing.

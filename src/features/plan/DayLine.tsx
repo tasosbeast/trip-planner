@@ -71,6 +71,8 @@ type Props = {
   problems?: Map<string, HoursProblem>
   /** Times you cannot make after the stops before them, by stop. */
   tooSoon?: Map<string, TooSoon> | undefined
+  /** About when you get to stops without a time, by stop. */
+  guesses?: Map<string, string>
   items: PlanItem[]
   legs?: Leg[]
   weather?: DayWeather | undefined
@@ -88,7 +90,7 @@ type Props = {
   editing?: Editing | undefined
 }
 
-export function DayLine({ day, title, date, problems, tooSoon, items, legs = [], weather, bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
+export function DayLine({ day, title, date, problems, tooSoon, guesses, items, legs = [], weather, bookings = [], meals = [], onOpenBooking = () => {}, currency, color, focused, onFocus, selectedId, onSelect, editing }: Props) {
   const headingId = useId()
   const { setNodeRef } = useDroppable({ id: `day:${day ?? 'ideas'}`, data: { day } satisfies DropData, disabled: !editing })
   const distances = straightLegs(items)
@@ -164,6 +166,7 @@ export function DayLine({ day, title, date, problems, tooSoon, items, legs = [],
               date={date}
               problem={problems?.get(item.id)}
               soon={tooSoon?.get(item.id)}
+              guess={guesses?.get(item.id)}
               index={index}
               straightKm={distances[index] ?? null}
               way={ways[index] ?? null}
@@ -210,6 +213,7 @@ type StopProps = {
   date: string | undefined
   problem: HoursProblem | undefined
   soon: TooSoon | undefined
+  guess: string | undefined
   index: number
   straightKm: number | null
   way: Leg | null
@@ -227,7 +231,7 @@ type StopProps = {
   isDropSpot: boolean
 }
 
-function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previous, previousId, next, leavesBy, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
+function Stop({ item, date, problem, soon, guess, index, straightKm, way, onLine, previous, previousId, next, leavesBy, afterNextId, currency, selected, onSelect, editing, isDropSpot }: StopProps) {
   const button = useRef<HTMLButtonElement>(null)
   const entry = useRef<HTMLLIElement>(null)
   const timeField = useRef<HTMLInputElement>(null)
@@ -282,9 +286,9 @@ function Stop({ item, date, problem, soon, index, straightKm, way, onLine, previ
           {item.notes && <span className="stop-notes">{item.notes}</span>}
           {!(selected && hasFixes) && warnings}
         </span>
-        {(item.time || item.visitMinutes !== null) && (
+        {(item.time || guess || item.visitMinutes !== null) && (
           <span className="stop-clock">
-            {item.time && <time>{item.time}</time>}
+            {item.time ? <time>{item.time}</time> : guess && <span className="stop-guess">about {guess}</span>}
             {item.visitMinutes !== null && <span className="stop-stay">{formatMinutes(item.visitMinutes)}</span>}
           </span>
         )}
@@ -409,7 +413,7 @@ function TerminalRow({ terminal, label, onOpen }: { terminal: Terminal; /** For 
     <button type="button" className="stop terminal" data-stay={isStay ? terminal.booking.id : undefined} onClick={() => onOpen(terminal.booking.id)}>
       <span className="station" aria-hidden="true"><BookingIcon kind={terminal.booking.kind} /></span>
       <span className="stop-text"><span className="terminal-name">{isStay && <><small>{label}</small> </>}{terminal.name}</span></span>
-      {isStay && terminal.time && <span className="stop-clock"><time>{terminal.time}</time></span>}
+      {isStay && terminal.time && <span className="stop-clock"><time>{label === 'Check out' ? `by ${terminal.time}` : terminal.time}</time></span>}
     </button>
   )
 }

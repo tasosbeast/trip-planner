@@ -24,7 +24,7 @@ export function bookingsOnDay(bookings: Booking[], date: string): DayBooking[] {
     if (startDate === endDate) return entry(KIND_LABELS[kind], [startTime, endTime].filter(Boolean).join(' to ') || null, startTime ?? endTime)
     if (date === startDate) return entry(start, startTime)
     // You leave one stay before you get to the next.
-    if (date === endDate) return entry(end, endTime, endTime ?? (kind === 'stay' ? '10' : null))
+    if (date === endDate) return entry(end, endTime && (kind === 'stay' ? `by ${endTime}` : endTime), endTime ?? (kind === 'stay' ? '10' : null))
     return kind === 'stay' ? entry('Staying', null) : []
   })
   return found.sort((a, b) => a.sort.localeCompare(b.sort)).map(({ booking, label, time }) => ({ booking, label, time }))

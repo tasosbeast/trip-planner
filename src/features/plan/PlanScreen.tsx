@@ -35,7 +35,7 @@ import { FirstStepsList } from './FirstStepsList'
 import { goToDay } from './goToDay'
 import { newItem, suggestMode, type Arrangement } from './planOps'
 import { RouteChooser } from './RouteChooser'
-import { earliestTimes, offeredTime, overlaps, tooSoon, type Earliest } from './timing'
+import { earliestTimes, guesses, offeredTime, overlaps, tooSoon, type Earliest } from './timing'
 import { StopMenu } from './StopMenu'
 import { TripMap } from './TripMap'
 import { useLegs, type Leg } from './useLegs'
@@ -145,6 +145,10 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
   const late = useMemo(
     () => new Map([...days.flatMap((date, day) => [...overlaps(itemsForDay(items, day), legs.filter((l) => l.day === day), date)]), ...tooSoon(items, earliest)]),
     [items, legs, days, earliest],
+  )
+  const guessed = useMemo(
+    () => new Map(days.flatMap((date, day) => [...guesses(itemsForDay(items, day), legs.filter((l) => l.day === day), date)])),
+    [items, legs, days],
   )
   const checks = hoursToCheck(items, days, today())
   const beginning = bar ? firstSteps(trip, today()) : null
@@ -485,6 +489,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
               date={date}
               problems={problems}
               tooSoon={editor && late}
+              guesses={guessed}
               color={dayColor(index)}
               items={itemsForDay(items, index)}
               legs={legs.filter((l) => l.day === index)}

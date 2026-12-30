@@ -181,8 +181,10 @@ button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit
 .stop-clock { padding-top: 0.25rem; text-align: right; white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .stop-clock > * { display: block; }
 .stop-clock time { color: var(--ink); font-weight: 500; }
-.stop-stay { font-size: 0.8125rem; }
-.stop.is-draggable .stop-clock:hover time { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.stop-stay, .stop-guess { font-size: 0.8125rem; }
+/* In line with the name, whose letters are larger. */
+.stop-guess { padding-top: 0.1875rem; }
+.stop.is-draggable .stop-clock:hover :is(time, .stop-guess) { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .empty { color: var(--ink-soft); }
 
 .ideas { margin: 0; border-top: 1px solid var(--edge); padding-top: 1.5rem; }

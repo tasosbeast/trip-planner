@@ -12,7 +12,7 @@ it('shows a stay on the day it starts, every night, and the day it ends', () => 
   expect(labels('2027-05-11', stay)).toEqual([])
   expect(labels('2027-05-12', stay)).toEqual(['Hotel/Check in/15:00'])
   expect(labels('2027-05-13', stay)).toEqual(['Hotel/Staying/null'])
-  expect(labels('2027-05-14', stay)).toEqual(['Hotel/Check out/11:00'])
+  expect(labels('2027-05-14', stay)).toEqual(['Hotel/Check out/by 11:00'])
   expect(labels('2027-05-15', stay)).toEqual([])
 })
 
