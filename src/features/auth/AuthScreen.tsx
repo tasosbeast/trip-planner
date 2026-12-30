@@ -114,22 +114,17 @@ export function AuthScreen() {
         <h1>{invited ? 'You are invited to a trip' : 'See the whole trip before you go'}</h1>
         <p>{invited ? 'Create an account or sign in to see it and join.' : 'Every day as a line on the map, planned together.'}</p>
         <Link to="/example" className={`button ${open ? 'quiet' : 'primary'}`}>Look at an example trip</Link>
+        <p className="auth-badge">
+          <a href="https://www.indieappcircle.com/apps/j57df36zbdajn0m1tm2128gs618mzwzn?utm_source=badge&utm_content=proof&ref=THQOwe" target="_blank" rel="noopener">
+            <img src="https://www.indieappcircle.com/badge/j57df36zbdajn0m1tm2128gs618mzwzn.svg?theme=dark&variant=proof" alt="Tested by real indie developers on IndieAppCircle" width="240" height="54" />
+          </a>
+        </p>
         {!open && (
           <div className="auth-choice">
             {hasGoogle() && <GoogleButton onPress={() => void google()} />}
             <button type="button" className="button quiet" onClick={() => start('create')}>Create an account</button>
             <button type="button" className="button quiet" onClick={() => start('sign-in')}>Sign in</button>
           </div>
-        )}
-        {!invited && (
-          <>
-            <p className="auth-price">Free to use. No card needed.</p>
-            <ul className="auth-uses">
-              <li>See each day on a map, with the travel time between stops</li>
-              <li>Keep tickets, stays, budget and packing list in one place</li>
-              <li>Share the trip, and plan it with the people coming along</li>
-            </ul>
-          </>
         )}
       </div>
       <form className={`sheet fields ${open ? '' : 'is-waiting'}`} aria-labelledby="auth-title" onSubmit={submit} onFocus={() => setOpen(true)}>
