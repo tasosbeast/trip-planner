@@ -382,6 +382,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
       <AddPlace
         within={title}
         days={dayLabels}
+        items={items}
         target={adding?.day ?? null}
         onTarget={setTarget}
         near={near}
@@ -437,6 +438,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
           {editing && (
             <AddPlace
               days={dayLabels}
+              items={items}
               target={safeTarget}
               onTarget={setTarget}
               near={near}

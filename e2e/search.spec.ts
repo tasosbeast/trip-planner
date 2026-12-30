@@ -58,3 +58,23 @@ test('the search in a form says so too', async ({ page }) => {
   await expect(finder.getByRole('button', { name: 'Lisbon Cathedral Lisbon' })).toBeVisible()
   await expect(finder.getByText('Searching for places…')).toHaveCount(0)
 })
+
+for (const width of [375, 1280]) {
+  test(`says when a place is already in the trip, and still adds it, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 })
+    await page.route('https://photon.komoot.io/**', (route) => route.fulfill({ json: { features: [
+      { properties: { osm_type: 'W', osm_id: 7, name: 'Tower of Belém', city: 'Lisbon', osm_key: 'tourism', osm_value: 'attraction' }, geometry: { coordinates: [-9.2159, 38.6916] } },
+      { properties: { osm_type: 'N', osm_id: 8, name: 'Belém Tower Kiosk', city: 'Lisbon', osm_key: 'amenity', osm_value: 'cafe' }, geometry: { coordinates: [-9.2125, 38.6935] } },
+    ] } }))
+    await page.goto('/example')
+    await search(page).fill('Tower of Belém')
+    const results = page.locator('.place-results button')
+    await expect(results.nth(0).locator('.already')).toHaveText('Already on Thursday 13 May, as Belém Tower')
+    await expect(results.nth(1).locator('.already')).toHaveCount(0)
+    expect((await new AxeBuilder({ page }).include('.add-place').analyze()).violations.map((v) => v.id)).toEqual([])
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/already-${width}.png` })
+    // Going twice is fine.
+    await results.nth(0).click()
+    await expect(page.locator('.stop-title', { hasText: 'Tower of Belém' })).toHaveCount(1)
+  })
+}

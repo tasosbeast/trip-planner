@@ -5,12 +5,15 @@ import type { LinkedPlace } from '../../services/googlePlace'
 import type { Place } from '../../services/places'
 import { linkStatus, useGoogleLink } from '../../services/useGoogleLink'
 import { usePlaceSearch } from '../../services/usePlaceSearch'
+import { alreadyText } from './already'
 import { newItem } from './planOps'
 import type { PlanItem } from '../../lib/types'
 
 type Props = {
   /** Labels by day index. */
   days: string[]
+  /** What is in the trip, to say when a place is there already. */
+  items: PlanItem[]
   target: number | null
   onTarget: (day: number | null) => void
   near: Coords | null
@@ -25,7 +28,7 @@ type Props = {
   onDone?: (byKey: boolean) => void
 }
 
-export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef, within, onDone }: Props) {
+export function AddPlace({ days, items, target, onTarget, near, onAdd, others, inputRef, within, onDone }: Props) {
   const [text, setText] = useState('')
   /** What belongs to the search lies over the plan, and only while you use it. */
   const [open, setOpen] = useState(within !== undefined)
@@ -81,6 +84,11 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
   const name = linked?.name ?? typed
   const hasResults = (linked?.places ?? places ?? []).length > 0
 
+  const already = (place: Place | LinkedPlace) => {
+    const text = alreadyText(place, items, days)
+    return text && <small className="already">{text}</small>
+  }
+
   function add(place: Place | LinkedPlace | null) {
     const address = place?.address ?? linked?.address
     onAdd(newItem({
@@ -127,6 +135,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
                 <button type="button" onClick={() => add(place)}>
                   <span>{place.name}</span>
                   <small>{place.where}</small>
+                  {already(place)}
                 </button>
               </li>
             ))}
@@ -135,6 +144,7 @@ export function AddPlace({ days, target, onTarget, near, onAdd, others, inputRef
                 <button type="button" onClick={() => add(place)}>
                   <span>{place.name}</span>
                   {place.address && <small>{place.address}</small>}
+                  {already(place)}
                 </button>
               </li>
             ))}
