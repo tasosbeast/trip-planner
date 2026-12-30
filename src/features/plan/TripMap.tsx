@@ -192,6 +192,9 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
   const [attempt, setAttempt] = useState(0)
   const [badges, setBadges] = useState<Badge[]>([])
   const arrangeBadges = useRef<(() => void) | null>(null)
+  /** Finds the places of the badges again, once the pins and their groups have theirs. */
+  const moveBadges = useRef<(() => void) | null>(null)
+  const pinBoxes = useRef<{ strong: Box[]; faded: Box[] }>({ strong: [], faded: [] })
   const badgeBoxes = useRef<Box[]>([])
   const nameGroups = useRef<(() => void) | null>(null)
   const groupOf = useRef<((id: string) => HTMLElement | null) | null>(null)
@@ -378,7 +381,6 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
     // The chosen way keeps its place, and the others make room for it.
     const byWeight = [...placed].sort((a, b) => Number(b.id === activeLeg) - Number(a.id === activeLeg))
     const update = () => {
-      const pins: { x: number; y: number }[] = []
       const shown = byWeight.flatMap((badge) => {
         const { id, element, from, to, day } = badge
         const [start, end] = [map.project(from), map.project(to)]
@@ -386,13 +388,12 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
         element.classList.toggle('is-quiet', activeLeg !== null && id !== activeLeg)
         element.hidden = focusedDay !== null && day !== focusedDay
         if (element.hidden) return []
-        pins.push(start, end)
         element.hidden = length < MIN_BADGE_LEG_PX && id !== activeLeg
         return element.hidden ? [] : [{ badge, isShort: length < MIN_TIME_LEG_PX }]
       })
       const found = placeBadges(shown.map(({ badge, isShort }) => ({
-        width: isShort ? badge.shortWidth : badge.width, shortWidth: badge.shortWidth, at: (t: number) => map.project(badge.at(t)),
-      })), pins)
+        width: isShort ? badge.shortWidth : badge.width, shortWidth: badge.shortWidth, at: (t: number) => map.project(badge.at(t)), must: badge.id === activeLeg,
+      })), pinBoxes.current.strong, pinBoxes.current.faded)
       shown.forEach(({ badge, isShort }, i) => {
         const spot = found[i]
         badge.element.hidden = !spot
@@ -419,7 +420,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
       placed.forEach((badge, i) => Object.assign(badge, { width: widths[i], shortWidth: shortWidths[i] }))
       update()
     }
-    map.on('move', update)
+    moveBadges.current = update
     setBadges(placed.map((leg) => {
       const { id, element, mode, day } = leg
       element.style.setProperty('--day', dayColor(day))
@@ -428,7 +429,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
       return { id, element, mode, lines, time: formatMinutes(minutes), about: label }
     }))
     return () => {
-      map.off('move', update)
+      moveBadges.current = null
       arrangeBadges.current = null
       badgeBoxes.current = []
       setBadges([])
@@ -557,7 +558,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
   useEffect(() => {
     if (!map) return
     const pins = [...stopsShown.current, ...staysShown.current]
-    const groups = new Map<string, { marker: Marker; button: HTMLButtonElement; members: Shown[]; center: Coords; width: number }>()
+    const groups = new Map<string, { marker: Marker; button: HTMLButtonElement; members: Shown[]; center: Coords; width: number; /** Without words. */ short: number }>()
     let popup: Popup | null = null
 
     /** Lets you choose from a list where zooming in does not help. */
@@ -671,15 +672,24 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
           event.stopPropagation()
           open(members, button, event.detail === 0)
         })
-        button.classList.add('is-named')
         const marker = new Marker({ element: button }).setLngLat(center).addTo(map)
-        groups.set(key, { button, members, center, marker, width: count.offsetWidth })
+        const short = count.offsetWidth
+        button.classList.add('is-named')
+        groups.set(key, { button, members, center, marker, width: count.offsetWidth, short })
       }
       for (const [key, { marker }] of groups) {
         if (keys.has(key)) continue
         marker.remove()
         groups.delete(key)
       }
+      const boxes = [
+        ...pins.filter((p) => !p.element.hidden).map((p) => ({ faded: p.faded, box: { ...map.project(p.coords), width: PIN, height: PIN } })),
+        // With its numbers, but not yet in words, which only come where there is room left.
+        ...[...groups.values()].map((g) => ({ faded: g.members[0]!.faded, box: { ...map.project(g.center), width: g.short, height: PIN } })),
+      ]
+      const only = (faded: boolean) => boxes.filter((b) => b.faded === faded).map((b) => b.box)
+      pinBoxes.current = { strong: only(false), faded: only(true) }
+      moveBadges.current?.()
       name()
       placeLabel(map.getContainer())
     }
