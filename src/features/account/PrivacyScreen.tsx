@@ -11,6 +11,7 @@ const SERVICES: { name: string; url: string; gets: string }[] = [
   { name: 'FOSSGIS', url: 'https://www.fossgis.de/datenschutzerkl%C3%A4rung/', gets: 'Finds the way between two stops, or a stop and your stay, on foot, by bike or by car. While you walk with the app, it gets where you are when you start and when you leave the way.' },
   { name: 'OpenStreetMap', url: 'https://osmfoundation.org/wiki/Privacy_Policy', gets: 'Finds opening hours. It gets the name and spot of a place.' },
   { name: 'Open-Meteo', url: 'https://open-meteo.com/en/terms', gets: 'Tells the weather. It gets the area of a day, to about 10 km.' },
+  { name: 'IndieAppCircle', url: 'https://www.indieappcircle.com/', gets: 'Shows its badge on the first page, so it sees that someone opened that page.' },
   { name: 'Nager.Date', url: 'https://date.nager.at/', gets: 'Lists public holidays. It gets a country and a year.' },
 ]
 
