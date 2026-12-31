@@ -305,7 +305,6 @@ button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit
   background: var(--raised); border: 1px solid var(--edge); border-radius: 1.25rem; box-shadow: 0 1rem 2.5rem rgb(3 6 20 / 0.55);
 }
 .plan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; }
-.plan-tools .link { min-height: 2.5rem; font-size: 0.875rem; color: var(--ink-soft); }
 .plan-tools .button { flex: none; min-height: 2.5rem; padding: 0 0.875rem; font-size: 0.875rem; }
 /* An open menu covers what follows it. */
 .trip-header:has(.stop-menu-list) { position: relative; z-index: 8; }
@@ -939,7 +938,7 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 
 /* Fingers need more room than a mouse. */
 @media (pointer: coarse) {
-  .add-stop, .stop-actions > :not(.stop-menu), .stop-menu > button, .stop-menu-list > *, .stop-fixes button, .meal-find, .meal-skip, .add-more select, .leg-pick, button.leg-time, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button, .weather-line, .plan-tools :is(.link, .button) { min-height: 2.75rem; }
+  .add-stop, .stop-actions > :not(.stop-menu), .stop-menu > button, .stop-menu-list > *, .stop-fixes button, .meal-find, .meal-skip, .add-more select, .leg-pick, button.leg-time, .toast .link, .placing-hint .link, .day-heading h2 button, .trip-actions .button, .weather-line, .plan-tools .button { min-height: 2.75rem; }
   .trip-map .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
   .stop::before { inset-block: -0.4375rem; }
   .today-list .link, .today-gap a, .today-stay > .link, .today-ways a, .today-current a { display: inline-flex; align-items: center; min-height: 2.75rem; }

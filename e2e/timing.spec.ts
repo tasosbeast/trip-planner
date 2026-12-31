@@ -15,7 +15,7 @@ test('a stop cannot start before you have finished the one before it and got the
     code: 'Ok', waypoints: [{ distance: 1 }, { distance: 1 }], routes: [{ distance: 1000, duration: 900, geometry: { coordinates: [[-9.2068, 38.6979], [-9.2033, 38.6975]] } }],
   } }))
   await page.goto('/example')
-  await expect(day(page).getByRole('button', { name: /ways to get to Pastéis de Belém/ })).toHaveText('15 min', { timeout: 15_000 })
+  await expect(day(page).getByRole('button', { name: /ways to get to Pastéis de Belém/ })).toHaveText('about 15 min', { timeout: 15_000 })
 
   await edit(page, 'Jerónimos Monastery')
   await form(page).getByLabel('Time').fill('11:00')

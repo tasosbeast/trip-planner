@@ -80,7 +80,7 @@ export function RouteChooser({ leg, onChoose, onClose }: Props) {
         </section>
       )}
       <p className="form-note">
-        Driving times leave out traffic, and public transport is a typical daytime journey. For your exact time, look at{' '}
+        Driving takes longer in traffic, which is not counted here. Public transport is a typical daytime journey. For your exact time, look at{' '}
         <a href={directionsUrl(leg.from, leg.to, 'bus')} target="_blank" rel="noreferrer">Google Maps</a>.
       </p>
       <div className="actions"><button type="button" className="button quiet" onClick={onClose}>Close</button></div>

@@ -120,13 +120,11 @@ export function useLegs(items: PlanItem[], bookings: Booking[], tripStart: strin
 
 export const legKm = ({ from, to, route }: Pick<Leg, 'from' | 'to' | 'route'>) => route?.km ?? distanceKm(from, to)
 
-/** How long it takes, and how sure that is: roads are measured, traffic is not known. */
+/** How long it takes. Always "about", as nobody knows exactly, and the note says how it was found. */
 export function legTime({ from, to, route }: Pick<Leg, 'from' | 'to' | 'route'>, mode: TravelMode) {
-  if (route?.parts) return { minutes: route.minutes, label: `about ${formatMinutes(route.minutes)}`, note: 'A typical daytime journey from the timetables' }
-  const minutes = route ? routeMinutes(route.minutes, mode) : travelMinutes(distanceKm(from, to), mode)
-  const time = formatMinutes(minutes)
-  if (!route) return { minutes, label: `about ${time}`, note: 'Estimated from the distance, including usual waiting time' }
-  return mode === 'car' || mode === 'taxi'
-    ? { minutes, label: `from ${time}`, note: 'Along the roads, without traffic' }
-    : { minutes, label: time, note: 'Along the roads' }
+  const minutes = route?.parts ? route.minutes : route ? routeMinutes(route.minutes, mode) : travelMinutes(distanceKm(from, to), mode)
+  const note = route?.parts ? 'A typical daytime journey from the timetables'
+    : !route ? 'Estimated from the distance, including usual waiting time'
+    : mode === 'car' || mode === 'taxi' ? 'Along the roads, without traffic' : 'Along the roads'
+  return { minutes, label: `about ${formatMinutes(minutes)}`, note }
 }
