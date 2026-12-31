@@ -87,6 +87,21 @@ test('pointing at a stop in the list shows it on the map, and the other way roun
   await expect(page.locator('.pin-label:visible')).toHaveCount(1)
 })
 
+test('the airport has an icon that says its name and opens the ticket', async ({ page }) => {
+  await page.setViewportSize({ width: 1363, height: 800 })
+  await page.goto('/example')
+  await shows(page, 'All days').click()
+  // Used twice, but there once.
+  const airport = page.getByRole('button', { name: 'Flight: Lisbon (LIS)' })
+  await expect(airport).toHaveCount(1)
+  await page.waitForTimeout(500)
+  await airport.hover()
+  await expect(page.locator('.pin-label.is-pointer')).toHaveText('Lisbon (LIS)')
+  await shot(page, 'airport')
+  await airport.click()
+  await expect(page.getByRole('dialog', { name: 'Athens to Lisbon' })).toBeVisible()
+})
+
 test('pointing at the hotel in the list shows it on the map, and the other way round', async ({ page }) => {
   await page.setViewportSize({ width: 1363, height: 800 })
   await page.goto('/example')

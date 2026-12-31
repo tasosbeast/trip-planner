@@ -242,7 +242,7 @@ button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit
 }
 .pin-label.is-below { top: calc(100% + 0.5rem); bottom: auto; }
 
-.trip-map :is(.pin, .stay-marker)[hidden] { display: none; }
+.trip-map :is(.pin, .stay-marker, .end-marker)[hidden] { display: none; }
 
 /* Pins that would cover each other: a stack of cards, so it does not read as the round number of a stop. */
 .pin-group { z-index: 2; display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; }
@@ -259,7 +259,7 @@ button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit
 .is-named .pin-days { display: none; }
 /* The stop or stay you point at in the list, or here. */
 .trip-map .is-pointed { z-index: 5; }
-.is-pointed :is(.pin-dot, .pin-count, .stay-pin) { opacity: 1 !important; outline: 2px solid var(--ink); outline-offset: 2px; }
+.is-pointed :is(.pin-dot, .pin-count, .stay-pin, .end-pin) { opacity: 1 !important; outline: 2px solid var(--ink); outline-offset: 2px; }
 .is-pointed > .pin-label:not(.is-pointer) { display: none; }
 .pin-label.is-pointer { pointer-events: none; }
 :is([data-stop].is-pointed .stop, .terminal.is-pointed)::before, .booking-row.is-pointed { background: rgb(150 172 255 / 0.14); }
@@ -654,8 +654,10 @@ option { background: var(--panel); color: var(--ink); }
 /* Beside the plan, not behind it. */
 @media (min-width: 48rem) {
   .map-shows { left: calc(min(26rem, 42vw) + 1.75rem); }
-  .plan-panel ~ .trip-map .maplibregl-ctrl-attrib { max-width: calc(100vw - min(26rem, 42vw) - 3rem); }
+  .plan-panel ~ .trip-map .maplibregl-ctrl-attrib { max-width: calc(100vw - min(26rem, 42vw) - 4.5rem); }
 }
+/* The plan is narrow here, and dates stay on one line. */
+@media (min-width: 48rem) and (max-width: 62rem) { .day-heading h2 { font-size: 1rem; } }
 .day-switch { display: flex; align-items: center; padding: 0.25rem; background: rgb(26 37 80 / 0.92); border: 1px solid var(--day); border-radius: 2rem; font-size: 0.875rem; }
 .day-switch span { min-width: 6rem; text-align: center; font-weight: 500; color: var(--day); }
 .day-switch button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; }
@@ -670,6 +672,13 @@ option { background: var(--panel); color: var(--ink); }
 }
 .journey-switch button[aria-pressed='true'] { background: var(--ink); color: var(--night); }
 
+/* Airports, stations and ports: at the end of a white line, so in the same white, but under the stops. */
+.end-marker { z-index: 1; display: grid; justify-items: center; }
+.end-pin { position: relative; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--night); color: var(--ink); border: 2px solid var(--ink); }
+.end-pin svg { width: 0.875rem; height: 0.875rem; }
+.end-pin.is-away { opacity: 0.4; }
+/* Easier to press than it is large. */
+.end-pin::after { content: ''; position: absolute; inset: -0.625rem; }
 .stay-marker { z-index: 2; display: grid; justify-items: center; }
 .stay-pin { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.75rem; background: var(--ink); color: var(--night); box-shadow: 0 0 1.25rem rgb(238 242 255 / 0.4); }
 .stay-pin.is-away { opacity: 0.4; box-shadow: none; }

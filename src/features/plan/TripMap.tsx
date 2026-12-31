@@ -27,6 +27,10 @@ const TILT = 45
 const MIN_BADGE_LEG_PX = 76
 /** Below this length, the badge shows only its icon. */
 const MIN_TIME_LEG_PX = 150
+/** A pin without a number. */
+const DOT = 16
+/** How large an airport or a station is, in pixels. */
+const END = 26
 /** How far to the right of the road a line runs, and how far apart lines on the same road are. */
 const [LANE_START, LANE_WIDTH] = [3, 5.5]
 const laneOffset = (lane: number) => LANE_START + LANE_WIDTH * lane
@@ -58,6 +62,8 @@ type Props = {
 }
 
 type StayPin = { id: string; title: string; element: HTMLElement; away: boolean }
+/** An airport, station or port of your tickets. */
+type EndPin = { id: string; bookingId: string; kind: BookingKind; title: string; coords: Coords; element: HTMLElement; away: boolean }
 /** A stop or a stay as it stands on the map. */
 type Shown = { id: string; title: string; coords: Coords; element: HTMLElement; color: string; faded: boolean; isStay: boolean; /** As in the list. null for ideas, stays and days that are not in focus. */ number: number | null }
 /** Pins in one place, to choose from. */
@@ -83,6 +89,21 @@ const locatedStays = (trip: Trip, focusedDay: number | null) => {
 const locatedJourneys = (trip: Trip) =>
   sortBookings(trip.bookings).flatMap(({ id, kind, title, from, to, fromCoords, toCoords, startDate, endDate }) =>
     fromCoords && toCoords ? [{ id, kind, title, from, to, startDate, endDate, arc: flightArc(fromCoords, toCoords) }] : [])
+
+/** Where the tickets leave and arrive, each place once. One you use on the day in focus comes before others. */
+function locatedEnds(journeys: ReturnType<typeof locatedJourneys>, date: string | null) {
+  const ends = new Map<string, Omit<EndPin, 'element'>>()
+  for (const { id, kind, title, from, to, arc, startDate, endDate } of journeys) {
+    for (const [name, coords, on] of [[from, arc[0], startDate], [to, arc.at(-1), endDate]] as const) {
+      if (!coords) continue
+      const key = `end:${kind}:${coords.lat.toFixed(3)},${coords.lng.toFixed(3)}`
+      const away = date !== null && (date < startDate || date > endDate)
+      const known = ends.get(key)
+      if (!known || (known.away && !away) || on === date) ends.set(key, { id: key, bookingId: id, kind, title: name || title, coords, away: away && (known?.away ?? true) })
+    }
+  }
+  return [...ends.values()]
+}
 
 const toCoords = ([lng, lat]: [number, number]): Coords => ({ lng, lat })
 const CREDIT = 'Routes <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">FOSSGIS</a> <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a> <a href="https://transitous.org/sources/" target="_blank" rel="noreferrer">Transitous</a>'
@@ -181,6 +202,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
   const picked = useRef<string | null>(null)
   const stopsShown = useRef<Shown[]>([])
   const staysShown = useRef<Shown[]>([])
+  const endsShown = useRef<EndPin[]>([])
   const [choice, setChoice] = useState<Choice | null>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
@@ -203,6 +225,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
   const lastDay = useRef<number | null>(null)
   useEffect(() => { if (focusedDay !== null) lastDay.current = focusedDay }, [focusedDay])
   const [stayPins, setStayPins] = useState<StayPin[]>([])
+  const [endPins, setEndPins] = useState<EndPin[]>([])
   const [journeyPins, setJourneyPins] = useState<JourneyPin[]>([])
   const journeys = useMemo(() => locatedJourneys(trip), [trip])
   /** The way to the chosen stop stands out. A first stop may have none. */
@@ -554,6 +577,24 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
     }
   }, [map, trip, focusedDay])
 
+  useEffect(() => {
+    if (!map) return
+    const placed = locatedEnds(journeys, date).map((end) => {
+      const element = document.createElement('div')
+      element.className = 'end-marker'
+      element.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') pointAt.current(end.id) })
+      element.addEventListener('pointerleave', () => pointAt.current(null))
+      return { ...end, element, marker: new Marker({ element }).setLngLat(end.coords).addTo(map) }
+    })
+    endsShown.current = placed
+    setEndPins(placed)
+    return () => {
+      endsShown.current = []
+      setEndPins([])
+      placed.forEach(({ marker }) => marker.remove())
+    }
+  }, [map, journeys, date])
+
   // Pins that cover each other become one with their number. This comes after the pins themselves are made.
   useEffect(() => {
     if (!map) return
@@ -595,7 +636,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
 
     /** Says in words what is here where that covers nothing else. */
     const name = () => {
-      const alone = pins.filter((p) => !p.element.hidden).map((p) => ({ ...map.project(p.coords), width: PIN, height: PIN }))
+      const alone = [...pins, ...endsShown.current].filter((p) => !p.element.hidden).map((p) => ({ ...map.project(p.coords), width: PIN, height: PIN }))
       const all = [...groups.values()].map((group) => ({ group, box: { ...map.project(group.center), width: PIN, height: PIN } }))
       for (const own of all) {
         const wide = { ...own.box, width: own.group.width }
@@ -683,12 +724,23 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
         groups.delete(key)
       }
       const boxes = [
-        ...pins.filter((p) => !p.element.hidden).map((p) => ({ faded: p.faded, box: { ...map.project(p.coords), width: PIN, height: PIN } })),
+        ...pins.filter((p) => !p.element.hidden).map((p) => {
+          const size = p.isStay || p.number !== null ? PIN : DOT
+          return { faded: p.faded, box: { ...map.project(p.coords), width: size, height: size } }
+        }),
         // With its numbers, but not yet in words, which only come where there is room left.
         ...[...groups.values()].map((g) => ({ faded: g.members[0]!.faded, box: { ...map.project(g.center), width: g.short, height: PIN } })),
       ]
+      const ends: Box[] = []
+      // A stop at the airport says enough. The end of the line is then under it.
+      for (const { element, coords, away } of endsShown.current) {
+        const box = { ...map.project(coords), width: END, height: END }
+        element.hidden = boxes.some((b) => (away || !b.faded) && touch(b.box, box, 0)) || ends.some((e) => touch(e, box, 0))
+        if (!element.hidden) ends.push(box)
+      }
       const only = (faded: boolean) => boxes.filter((b) => b.faded === faded).map((b) => b.box)
-      pinBoxes.current = { strong: only(false), faded: only(true) }
+      // A travel time matters more than all of the icon at its end.
+      pinBoxes.current = { strong: only(false), faded: [...only(true), ...ends] }
       moveBadges.current?.()
       name()
       placeLabel(map.getContainer())
@@ -721,7 +773,7 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
       now = id
       clear()
       clear = () => {}
-      const place = [...stopsShown.current, ...staysShown.current].find((s) => s.id === id)
+      const place = [...stopsShown.current, ...staysShown.current, ...endsShown.current].find((s) => s.id === id)
       if (!id || !place) return
       const pin = place.element.hidden ? groupOf.current?.(id) : place.element
       // A stay is on every day you sleep there.
@@ -847,6 +899,15 @@ export function TripMap({ trip, legs, focusedDay, onFocusDay, selectedId, onSele
             </div>
           )}
         </div>
+      )}
+      {endPins.map(({ id, bookingId, kind, title, element, away }) =>
+        createPortal(
+          <button type="button" className={`end-pin${away ? ' is-away' : ''}`} aria-label={`${KIND_LABELS[kind]}: ${title}`} onClick={() => onOpenBooking(bookingId)}>
+            <BookingIcon kind={kind} />
+          </button>,
+          element,
+          id,
+        ),
       )}
       {stayPins.map(({ id, title, element, away }) =>
         createPortal(
