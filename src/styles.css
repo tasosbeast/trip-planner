@@ -304,7 +304,7 @@ button.leg-time { padding: 0.25rem 0; border: 0; background: none; font: inherit
   position: absolute; inset: calc(100% + 0.375rem) 0 auto; padding: 0.375rem 0.875rem 0.625rem; font-size: 0.875rem; color: var(--ink-soft);
   background: var(--raised); border: 1px solid var(--edge); border-radius: 1.25rem; box-shadow: 0 1rem 2.5rem rgb(3 6 20 / 0.55);
 }
-.plan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin-bottom: 1.25rem; }
+.plan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; }
 .plan-tools .link { min-height: 2.5rem; font-size: 0.875rem; color: var(--ink-soft); }
 .plan-tools .button { flex: none; min-height: 2.5rem; padding: 0 0.875rem; font-size: 0.875rem; }
 /* An open menu covers what follows it. */
@@ -1029,7 +1029,9 @@ dialog.sheet::backdrop { background: rgb(4 7 20 / 0.7); backdrop-filter: blur(6p
 .hours-closed, .hours-list { list-style: none; }
 .hours-closed { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.875rem; }
 .hours-list { display: grid; gap: 0.5rem; }
-.hours-list .food-pick { width: 100%; }
+.hours-list .food-pick { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1rem; width: calc(100% + 1.5rem); margin-right: -0.75rem; }
+.hours-list .food-pick > * { grid-column: 1; }
+.hours-list .food-pick > .hours-do { grid-column: 2; grid-row: 1 / span 3; padding: 0.375rem 0.75rem; font-size: 0.875rem; font-weight: 500; border: 1px solid #5c6da8; border-radius: 1rem; }
 
 .public-transport h3 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 500; }
 .journey-steps { list-style: none; display: grid; gap: 0.375rem; margin: 0.5rem 0 0.625rem; padding: 0; font-size: 0.875rem; color: var(--ink-soft); }

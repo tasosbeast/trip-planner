@@ -13,7 +13,7 @@ export function HoursList({ checks, dayLabels, onOpen, onClose }: Props) {
     <div className="fields">
       <div>
         <h2>Opening hours</h2>
-        <p className="form-note">{checks.length === 0 ? 'All the stops on your days are confirmed.' : 'Confirm these before you go. Places without hours give no warnings.'}</p>
+        <p className="form-note">{checks.length === 0 ? 'All the stops on your days are confirmed.' : 'Press a place to look up its hours and save them. The plan then warns you when a visit does not fit.'}</p>
       </div>
       <ul className="hours-list">
         {checks.map(({ item, why }) => (
@@ -22,6 +22,7 @@ export function HoursList({ checks, dayLabels, onOpen, onClose }: Props) {
               <span>{item.title}</span>
               <small>{dayLabels[item.dayIndex ?? -1]}</small>
               <small>{why}</small>
+              <span className="hours-do">{why.startsWith('Not known') ? 'Add hours' : 'Confirm'}</span>
             </button>
           </li>
         ))}

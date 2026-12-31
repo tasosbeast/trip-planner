@@ -99,7 +99,7 @@ for (const size of [{ width: 360, height: 623 }, { width: 1440, height: 900 }]) 
     const button = page.getByRole('button', { name: 'Plan my days' })
     await expect(button).toBeVisible()
     // Beside it, as in a trip with places whose hours are not known.
-    await page.locator('.plan-tools').evaluate((tools) => tools.insertAdjacentHTML('beforeend', '<button type="button" class="button quiet">Opening hours: 25 to check</button>'))
+    await page.locator('.plan-tools').evaluate((tools) => tools.insertAdjacentHTML('beforeend', '<button type="button" class="button quiet">Check opening hours (25)</button>'))
     await page.getByRole('button', { name: 'More about this trip' }).click()
     await page.getByRole('button', { name: 'Show me around' }).click()
     await around(page).getByRole('button', { name: 'Next' }).click()

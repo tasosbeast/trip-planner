@@ -37,15 +37,16 @@ test('pasted hours warn about a visit and offer a time that works', async ({ pag
 
 test('the list of hours to check gets shorter as they are confirmed', async ({ page }) => {
   await page.goto('/example')
-  const button = page.getByRole('button', { name: /to check/ })
+  const button = page.getByRole('button', { name: /^Check opening hours/ })
   const before = Number((await button.textContent())?.match(/\d+/)?.[0])
   await button.click()
-  await page.getByRole('button', { name: /Gulbenkian Museum.*not confirmed/ }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /São Jorge Castle.*Add hours$/ })).toBeVisible()
+  await page.getByRole('button', { name: /Gulbenkian Museum.*not confirmed.*Confirm$/ }).click()
   await page.getByRole('button', { name: 'Confirm hours' }).click()
   await expect(page.getByRole('dialog').getByRole('button', { name: /São Jorge Castle/ })).toBeVisible()
   await expect(page.getByRole('dialog').getByText('Gulbenkian Museum')).toHaveCount(0)
   await page.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(button).toHaveText(`Opening hours: ${before - 1} to check`)
+  await expect(button).toHaveText(`Check opening hours (${before - 1})`)
 })
 
 test('a new stop brings its hours from OpenStreetMap, and confirming them is saved', async ({ page }) => {

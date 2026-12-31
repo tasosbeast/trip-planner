@@ -464,7 +464,7 @@ export function PlanScreen({ trip, start, bar, actions, editor, bookingEditor, r
           {editing && (items.length > 0 || checks.length > 0) && (
             <div className="plan-tools">
               {items.length > 0 && <button type="button" className="button quiet" onClick={() => setPlanning(true)}>Plan my days</button>}
-              {checks.length > 0 && <button type="button" className="link" onClick={() => setCheckingHours(true)}>Opening hours: {checks.length} to check</button>}
+              {checks.length > 0 && <button type="button" className="button quiet" onClick={() => setCheckingHours(true)}>Check opening hours ({checks.length})</button>}
             </div>
           )}
 

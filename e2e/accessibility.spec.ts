@@ -20,7 +20,7 @@ test('the plan is accessible on a phone', async ({ page }) => {
   await page.goto('/example')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await check(page, 'plan')
-  await page.getByRole('button', { name: /^Opening hours: / }).click()
+  await page.getByRole('button', { name: /^Check opening hours/ }).click()
   await check(page, 'hours to check')
   await page.getByRole('dialog').getByRole('button', { name: /MAAT|São Jorge/ }).first().click()
   await page.getByLabel(/^Paste the hours/).fill('Wed 9:00-13:00, 15:00-19:00')
