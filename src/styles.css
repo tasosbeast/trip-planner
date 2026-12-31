@@ -363,6 +363,8 @@ option { background: var(--panel); color: var(--ink); }
   font-weight: 500; cursor: grabbing;
 }
 .leg-pick { margin-left: -0.25rem; font-size: 0.8125rem; color: inherit; }
+/* Otherwise it is as wide as its longest choice. */
+@supports not (field-sizing: content) { .leg-pick { max-width: 8.5rem; } }
 
 .stop-details { position: relative; padding: 0.5rem 0 0.25rem calc(var(--rail) + 0.75rem); font-size: 0.875rem; color: var(--ink-soft); }
 .stop-details.on-line::before {

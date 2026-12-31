@@ -9,6 +9,7 @@ import { formatDay } from '../../lib/dates'
 import { dayText, isKnown, weekdayOf } from '../../lib/hours'
 import { formatMoney } from '../../lib/money'
 import { formatMinutes } from '../../lib/travelTime'
+import { profileFor } from '../../services/routes'
 import type { Coords, PlanItem, Meal, TravelMode } from '../../lib/types'
 import type { DayWeather } from '../weather/useTripWeather'
 import { WeatherLine } from '../weather/Weather'
@@ -371,6 +372,13 @@ function HoursText({ item: { hours }, date }: { item: PlanItem; date: string | u
 
 const straight = ({ from, to }: Leg) => distanceKm(from, to)
 
+const COMPARE = 'compare'
+
+/** To choose at a glance. Of trains and the like nobody knows here whether there are any, so those have no time. */
+function roughTime({ from, to }: Leg, mode: TravelMode) {
+  return profileFor(mode, from, to) ? `, ${legTime({ from, to, route: null }, mode).label}` : ''
+}
+
 /** The line to a stop, or to the airport, with how you travel along it. */
 function LegRow({ item, way, height, editing }: { item?: PlanItem; way: Leg | null; height: number; editing: Editing | undefined }) {
   const mode = way ? way.mode : item?.travelMode ?? null
@@ -388,10 +396,14 @@ function LegRow({ item, way, height, editing }: { item?: PlanItem; way: Leg | nu
           className="leg-pick"
           aria-label={`How you get to ${name}`}
           value={mode ?? ''}
-          onChange={(e) => choose((e.target.value || null) as TravelMode | null)}
+          onChange={(e) => {
+            if (e.target.value === COMPARE) return way && editing.onCompare(way.id)
+            choose((e.target.value || null) as TravelMode | null)
+          }}
         >
           <option value="">Choose transport</option>
-          {Object.entries(TRAVEL_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          {Object.entries(TRAVEL_LABELS).map(([id, label]) => <option key={id} value={id}>{label}{id !== mode && way && roughTime(way, id as TravelMode)}</option>)}
+          {way && <option value={COMPARE}>Compare all ways…</option>}
         </select>
       ) : (
         mode && <span className="leg-mode">{TRAVEL_LABELS[mode]}</span>

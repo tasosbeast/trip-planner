@@ -28,6 +28,20 @@ test('walking, cycling and driving follow the roads, and can be compared', async
   await expect(page.getByLabel('How you get to Miradouro da Graça')).toHaveValue('car')
 })
 
+test('the menu of transport has the times, and leads to all ways', async ({ page }) => {
+  await page.goto('/example')
+  const menu = day(page).getByLabel('How you get to Miradouro da Graça')
+  await expect(menu).toBeVisible()
+  const choices = await menu.locator('option').allTextContents()
+  // The one you chose has its time next to it, and nobody knows here whether there is a metro.
+  expect(choices).toContain('Walk')
+  expect(choices).toContain('Metro')
+  for (const mode of ['Bike', 'Car', 'Taxi']) expect(choices.find((c) => c.startsWith(mode))).toMatch(/, about \d+ min$/)
+  await menu.selectOption('Compare all ways…')
+  await expect(page.getByRole('dialog', { name: 'Ways to get there' })).toBeVisible()
+  await expect(menu).toHaveValue('walk')
+})
+
 test('when routes do not load, times are estimates', async ({ page }) => {
   await page.goto('/example')
   await expect(day(page).getByRole('button', { name: /ways to get to Miradouro da Graça/ })).toHaveText(/^about /)
